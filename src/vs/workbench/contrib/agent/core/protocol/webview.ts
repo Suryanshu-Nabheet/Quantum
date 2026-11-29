@@ -3,8 +3,10 @@ import { ConfigResult } from "agent-config";
 import { ProfileDescription } from "../config/ProfileLifecycleManager";
 import type {
   BrowserSerializedAgentConfig,
+  ContextItem,
   ContextItemWithId,
   ContextProviderName,
+  Session,
 } from "../index.js";
 
 export type ToWebviewFromIdeOrCoreProtocol = {
@@ -36,6 +38,9 @@ export type ToWebviewFromIdeOrCoreProtocol = {
   getWebviewHistoryLength: [undefined, number];
   getCurrentSessionId: [undefined, string];
 
-  sessionUpdate: [{ sessionInfo: any }, void];
-  toolCallPartialOutput: [{ toolCallId: string; contextItems: any[] }, void];
+  sessionUpdate: [{ sessionInfo: Session }, void];
+  toolCallPartialOutput: [
+    { toolCallId: string; contextItems: ContextItem[] },
+    void,
+  ];
 };
