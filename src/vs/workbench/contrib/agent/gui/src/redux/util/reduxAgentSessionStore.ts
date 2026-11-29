@@ -3,6 +3,7 @@ import type { IAgentSessionStore } from "workbench/common/agentSessionStore";
 import { selectSelectedChatModel } from "../slices/configSlice";
 import {
   addPromptCompletionPair,
+  updateToolCallOutput,
   errorToolCall,
   recoverMarkdownJsonToolCallOnLastAssistant,
   resetNextCodeBlockToApplyIndex,
@@ -104,8 +105,12 @@ export class ReduxAgentSessionStore implements IAgentSessionStore {
     this.dispatch(streamUpdate(chunks));
   }
 
-  errorToolCall(toolCallId: string, output: ContextItem[]): void {
+  errorToolCall(toolCallId: string, output?: ContextItem[]): void {
     this.dispatch(errorToolCall({ toolCallId, output }));
+  }
+
+  updateToolCallOutput(toolCallId: string, contextItems: ContextItem[]): void {
+    this.dispatch(updateToolCallOutput({ toolCallId, contextItems }));
   }
 
   setToolGenerated(toolCallId: string): void {

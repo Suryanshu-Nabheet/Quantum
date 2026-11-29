@@ -78,8 +78,10 @@ export interface IAgentSessionStore {
 	addPromptCompletionPair(log: PromptLog[]): void;
 	/** Fold one streamed chunk into the live assistant message. */
 	streamUpdate(chunks: ChatMessage[]): void;
-	/** Mark a tool call errored with its rendered output. */
-	errorToolCall(toolCallId: string, output: ContextItem[]): void;
+	/** Mark a tool call errored, with optional rendered output. */
+	errorToolCall(toolCallId: string, output?: ContextItem[]): void;
+	/** Attach rendered output items to a tool call without changing its status. */
+	updateToolCallOutput(toolCallId: string, contextItems: ContextItem[]): void;
 	/** Mark generating tool calls as ready for execution. */
 	setToolGenerated(toolCallId: string): void;
 	/** Reset which code block the accept-all flow is pointing at. */
