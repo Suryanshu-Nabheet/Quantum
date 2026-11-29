@@ -25,9 +25,7 @@ class VertexAI extends BaseLLM {
   private clientPromise: Promise<any>;
 
   protected useOpenAIAdapterFor: (LlmApiRequestType | "*")[] = [
-    "chat",
     "embed",
-    "list",
     "rerank",
     "streamChat",
     "streamFim",

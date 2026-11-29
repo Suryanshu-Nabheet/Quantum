@@ -86,9 +86,7 @@ class Gemini extends BaseLLM {
   }
 
   protected useOpenAIAdapterFor: (LlmApiRequestType | "*")[] = [
-    "chat",
     "embed",
-    "list",
     "rerank",
     "streamChat",
     "streamFim",
