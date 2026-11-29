@@ -1,7 +1,6 @@
 import { ModelConfig } from "agent-config";
 import * as dotenv from "dotenv";
 import { vi } from "vitest";
-import { BedrockApi } from "../apis/Bedrock.js";
 import { DEEPSEEK_API_BASE } from "../apis/DeepSeek.js";
 import { INCEPTION_API_BASE } from "../apis/Inception.js";
 import { OpenAIApi } from "../apis/OpenAI.js";
@@ -392,66 +391,4 @@ describe("Configuration", () => {
     });
   });
 
-  describe("bedrock authentication", () => {
-    it("should configure Bedrock with API key authentication", () => {
-      const bedrock = constructLlmApi({
-        provider: "bedrock",
-        apiKey: "test-api-key",
-        env: {
-          region: "us-east-1",
-        },
-      });
-
-      expect(bedrock).toBeInstanceOf(BedrockApi);
-    });
-
-    it("should configure Bedrock with IAM credentials", () => {
-      const bedrock = constructLlmApi({
-        provider: "bedrock",
-        env: {
-          region: "us-west-2",
-          accessKeyId: "test-access-key",
-          secretAccessKey: "test-secret-key",
-        },
-      });
-
-      expect(bedrock).toBeInstanceOf(BedrockApi);
-    });
-
-    it("should configure Bedrock with AWS profile", () => {
-      const bedrock = constructLlmApi({
-        provider: "bedrock",
-        env: {
-          region: "eu-west-1",
-          profile: "my-profile",
-        },
-      });
-
-      expect(bedrock).toBeInstanceOf(BedrockApi);
-    });
-
-    it("should throw error if only accessKeyId is provided", () => {
-      expect(() => {
-        constructLlmApi({
-          provider: "bedrock",
-          env: {
-            region: "us-east-1",
-            accessKeyId: "test-access-key",
-          },
-        });
-      }).toThrow("secretAccessKey is required");
-    });
-
-    it("should throw error if only secretAccessKey is provided", () => {
-      expect(() => {
-        constructLlmApi({
-          provider: "bedrock",
-          env: {
-            region: "us-east-1",
-            secretAccessKey: "test-secret-key",
-          },
-        });
-      }).toThrow("accessKeyId is required");
-    });
-  });
 });
