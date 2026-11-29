@@ -18,6 +18,7 @@ import type {
 import { z } from "zod";
 import { OpenAIConfigSchema } from "../types.js";
 import { customFetch } from "../util.js";
+import { isOfficialOpenAiApi } from "../util/openaiApi.js";
 import {
   BaseLlmApi,
   CreateRerankResponse,
@@ -58,12 +59,15 @@ export class OpenAIApi implements BaseLlmApi {
     }
 
     // o-series models - only apply for official OpenAI API
-    const isOfficialOpenAIAPI = this.apiBase === "https://api.openai.com/v1/";
-    if (isOfficialOpenAIAPI) {
+    if (isOfficialOpenAiApi(this.apiBase)) {
       if (body.model.startsWith("o") || body.model.includes("gpt-5")) {
         // a) use max_completion_tokens instead of max_tokens
-        body.max_completion_tokens = body.max_tokens;
-        body.max_tokens = undefined;
+        // Only move when the caller has not already moved it — this body may
+        // have been transformed by the core-side modifyChatBody first.
+        if (body.max_tokens !== undefined) {
+          body.max_completion_tokens = body.max_tokens;
+          body.max_tokens = undefined;
+        }
 
         // b) use "developer" message role rather than "system"
         body.messages = body.messages.map((message) => {
@@ -83,8 +87,7 @@ export class OpenAIApi implements BaseLlmApi {
   }
 
   protected shouldUseResponsesEndpoint(model: string): boolean {
-    const isOfficialOpenAIAPI = this.apiBase === "https://api.openai.com/v1/";
-    return isOfficialOpenAIAPI && isResponsesModel(model);
+    return isOfficialOpenAiApi(this.apiBase) && isResponsesModel(model);
   }
 
   modifyCompletionBody<
