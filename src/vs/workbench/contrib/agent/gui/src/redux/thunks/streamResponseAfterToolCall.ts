@@ -8,6 +8,7 @@ import {
 } from "../slices/sessionSlice";
 import { ThunkApiType } from "../store";
 import { runAgentDriver } from "./streamModelTurn";
+import { createReduxAgentSessionStore } from "../util/reduxAgentSessionStore";
 import { streamThunkWrapper } from "./streamThunkWrapper";
 import { appendToolResultMessage } from "../util/toolResultMessages";
 
@@ -122,6 +123,7 @@ export const streamResponseAfterToolCall = createAsyncThunk<
         // the driver would wait on the lock this call already holds.
         await runAgentDriver({
           depth: depth + 1,
+          store: createReduxAgentSessionStore(dispatch, getState),
           dispatch,
           extra,
           getState,

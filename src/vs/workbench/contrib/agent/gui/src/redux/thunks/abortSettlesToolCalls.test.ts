@@ -4,6 +4,7 @@ import { getEmptyRootState, createMockStore } from "../../util/test/mockStore";
 import { RootState } from "../store";
 import { selectCurrentToolCalls } from "../selectors/selectToolCalls";
 import { runAgentDriver } from "./streamModelTurn";
+import { createReduxAgentSessionStore } from "../util/reduxAgentSessionStore";
 
 const claude: ModelDescription = {
   title: "Claude 3.5 Sonnet",
@@ -75,7 +76,13 @@ describe("aborted stream settles in-flight tool calls", () => {
 
     const driver = mockStore.dispatch(
       (async (dispatch: any, getState: any, extra: any) =>
-        runAgentDriver({ depth: 0, dispatch, extra, getState } as any)) as any,
+        runAgentDriver({
+          depth: 0,
+          store: createReduxAgentSessionStore(dispatch, getState),
+          dispatch,
+          extra,
+          getState,
+        } as any)) as any,
     );
     // Abort only after the stream is live, so the controller the driver captured is the one aborted.
     await started;

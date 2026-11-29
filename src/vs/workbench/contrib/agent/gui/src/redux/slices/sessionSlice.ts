@@ -41,6 +41,7 @@ import {
 import { v4 as uuidv4 } from "uuid";
 import { QueuedMessage } from "../util/messageQueue";
 import { type InlineErrorMessageType } from "../../components/mainInput/InlineErrorMessage";
+import type { AgentChatHistoryItemWithMessageId } from "workbench/common/agentSessionStore";
 import { toolCallCtxItemToCtxItemWithId } from "../../pages/gui/ToolCallDiv/utils";
 import { addToolCallDeltaToState, isEditTool } from "../../util/toolCallState";
 import { RootState } from "../store";
@@ -202,9 +203,7 @@ export function handleStreamingToolCallUpdates(
 
 // We need this to handle reorderings (e.g. a mid-array deletion) of the messages array.
 // The proper fix is adding a UUID to all chat messages, but this is the temp workaround.
-export type ChatHistoryItemWithMessageId = ChatHistoryItem & {
-  message: ChatMessage & { id: string };
-};
+export type ChatHistoryItemWithMessageId = AgentChatHistoryItemWithMessageId;
 
 type SessionState = {
   lastSessionId?: string;
