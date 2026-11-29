@@ -160,6 +160,15 @@ export function getProviderPresentation(
 	);
 }
 
+/** Stable id/title pairs shared with the native prompt pipeline. */
+export const PROVIDER_PRESENTATION_ENTRIES: ReadonlyArray<{
+	id: string;
+	title: string;
+}> = PROVIDERS.map((provider) => ({
+	id: provider.id,
+	title: provider.title,
+}));
+
 export function getProviderPresentationExact(
 	providerId: string | undefined | null,
 ): ProviderPresentation | undefined {
