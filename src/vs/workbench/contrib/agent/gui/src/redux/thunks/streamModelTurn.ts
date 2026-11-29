@@ -630,14 +630,14 @@ async function runPostStreamToolPhase({
   }
 
   if (selectCurrentToolCalls(getState()).length === 0) {
-    const last = getState().session.history.at(-1);
+    const last = store.session.history.at(-1);
     if (last?.message.role === "assistant") {
       const recovered = tryParseMarkdownJsonToolCall(
         renderChatMessage(last.message),
         activeTools,
       );
       if (recovered) {
-        dispatch(recoverMarkdownJsonToolCallOnLastAssistant(recovered));
+        store.recoverMarkdownJsonToolCallOnLastAssistant(recovered);
       }
     }
   }
@@ -656,31 +656,21 @@ async function runPostStreamToolPhase({
           throw new Error("Tool arguments must be a JSON object");
         }
       } catch {
-        dispatch(errorToolCall({ toolCallId: tc.toolCallId }));
-        dispatch(
-          updateToolCallOutput({
-            toolCallId: tc.toolCallId,
-            contextItems: [
-              {
-                icon: "problems",
-                name: "Incomplete Tool Call",
-                description: "",
-                content:
-                  "The tool call was not run because its arguments were not a valid JSON object. Retry the call with a valid JSON object and the required arguments.",
-                hidden: false,
-              },
-            ],
-          }),
-        );
+        store.errorToolCall(tc.toolCallId);
+        store.updateToolCallOutput(tc.toolCallId, [
+          {
+            icon: "problems",
+            name: "Incomplete Tool Call",
+            description: "",
+            content:
+              "The tool call was not run because its arguments were not a valid JSON object. Retry the call with a valid JSON object and the required arguments.",
+            hidden: false,
+          },
+        ]);
         continue;
       }
     }
-    dispatch(
-      setToolGenerated({
-        toolCallId: tc.toolCallId,
-        tools: state1.config.config.tools,
-      }),
-    );
+    store.setToolGenerated(tc.toolCallId);
   }
 
   // 2. Pre-process args to catch invalid args before checking policies
@@ -741,7 +731,7 @@ async function runPostStreamToolPhase({
       );
     }
 
-    dispatch(setInactive());
+    store.setInactive();
     return "stop";
   } else {
     const generatedCalls4 = selectPendingToolCalls(getState());
@@ -766,37 +756,32 @@ async function runPostStreamToolPhase({
           });
         }
         for (const planCall of planCalls) {
-          dispatch(
-            errorToolCall({
-              toolCallId: planCall.toolCallId,
-              output: [
-                {
-                  name: "Plan",
-                  description: "Plan must be submitted separately",
-                  content:
-                    "The plan was not created because other tools were called in the same turn. After those calls finish, call create_plan by itself.",
-                  hidden: true,
-                },
-              ],
-            }),
-          );
+          store.errorToolCall(planCall.toolCallId, [
+            {
+              name: "Plan",
+              description: "Plan must be submitted separately",
+              content:
+                "The plan was not created because other tools were called in the same turn. After those calls finish, call create_plan by itself.",
+              hidden: true,
+            },
+          ]);
         }
         const anchorId = otherIds.at(-1) ?? planCalls.at(-1)?.toolCallId;
         if (!anchorId || streamAborter.signal.aborted) {
           return "stop";
         }
-        dispatch(resetNextCodeBlockToApplyIndex());
+        store.resetNextCodeBlockToApplyIndex();
         if (
           !canResumeAfterToolCall(
             getState().session.history,
             anchorId,
-            getState().config.config.ui?.resumeAfterToolRejection,
+            store.config.ui?.resumeAfterToolRejection,
           )
         ) {
           return "stop";
         }
-        if (!getState().session.isStreaming) {
-          dispatch(setActive());
+        if (!store.session.isStreaming) {
+          store.setActive();
         }
         return "continue";
       }
@@ -812,18 +797,18 @@ async function runPostStreamToolPhase({
         return "stop";
       }
       const anchorId = pendingIds[pendingIds.length - 1];
-      dispatch(resetNextCodeBlockToApplyIndex());
+      store.resetNextCodeBlockToApplyIndex();
       if (
         !canResumeAfterToolCall(
           getState().session.history,
           anchorId,
-          getState().config.config.ui?.resumeAfterToolRejection,
+          store.config.ui?.resumeAfterToolRejection,
         )
       ) {
         return "stop";
       }
-      if (!getState().session.isStreaming) {
-        dispatch(setActive());
+      if (!store.session.isStreaming) {
+        store.setActive();
       }
       return "continue";
     } else {
@@ -839,18 +824,18 @@ async function runPostStreamToolPhase({
         }
         // Finalize exactly as the resume thunk did, then let the loop take
         // the next turn instead of re-entering streamModelTurn recursively.
-        dispatch(resetNextCodeBlockToApplyIndex());
+        store.resetNextCodeBlockToApplyIndex();
         if (
           !canResumeAfterToolCall(
             getState().session.history,
             lastToolCallId,
-            getState().config.config.ui?.resumeAfterToolRejection,
+            store.config.ui?.resumeAfterToolRejection,
           )
         ) {
           return "stop";
         }
-        if (!getState().session.isStreaming) {
-          dispatch(setActive());
+        if (!store.session.isStreaming) {
+          store.setActive();
         }
         return "continue";
       }
