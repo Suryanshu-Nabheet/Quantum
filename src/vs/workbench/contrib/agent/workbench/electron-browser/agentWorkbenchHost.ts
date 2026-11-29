@@ -25,6 +25,8 @@ import { IAgentWorkbenchHost } from '../common/agentWorkbenchHost.js';
 import { IAgentPlanEditorService } from '../common/agentPlanEditorService.js';
 import type { IAgentPlanViewData } from '../common/agentPlanEditorService.js';
 import type { ApplyState, ApplyToFilePayload, BaseSessionMetadata, Session } from '../../core/index.js';
+import { AgentFileEditReview } from './agentFileEditReview.js';
+import { getSCMRepository, getWorkspaceDiff } from './agentScmBridge.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
 import { ICodeEditorService } from '../../../../../editor/browser/services/codeEditorService.js';
@@ -36,13 +38,12 @@ import { QueryBuilder } from '../../../../services/search/common/queryBuilder.js
 import { IMarkerService } from '../../../../../platform/markers/common/markers.js';
 import { EditorsOrder } from '../../../../common/editor.js';
 import { IEditorGroupsService } from '../../../../services/editor/common/editorGroupsService.js';
-import { extUri, relativePath } from '../../../../../base/common/resources.js';
+
 import { ICommandDetectionCapability, TerminalCapability } from '../../../../../platform/terminal/common/capabilities/capabilities.js';
 import { ITerminalService } from '../../../terminal/browser/terminal.js';
 import { IDebugService } from '../../../debug/common/debug.js';
 import { ISCMRepository, ISCMService, ISCMResource } from '../../../scm/common/scm.js';
 import { IUntitledTextResourceEditorInput } from '../../../../common/editor.js';
-import { linesDiffComputers } from '../../../../../editor/common/diff/linesDiffComputers.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { generateUuid } from '../../../../../base/common/uuid.js';
 import { INativeEnvironmentService } from '../../../../../platform/environment/common/environment.js';
@@ -58,10 +59,6 @@ import {
 	AGENT_BROWSER_NOTIFY_SUBMIT_COMMAND,
 } from '../common/agentBrowserBridge.js';
 
-const MAX_AGENT_DIFF_FILES = 100;
-const MAX_AGENT_DIFF_BYTES = 900 * 1024;
-const MAX_AGENT_DIFF_FILE_BYTES = 1024 * 1024;
-const AGENT_DIFF_CONCURRENCY = 8;
 const ACTIVE_AGENT_SESSION_STORAGE_KEY = 'quantum.agent.activeSessionId';
 
 const NATIVE_IDE_OPERATIONS = new Set([
@@ -78,20 +75,10 @@ const NATIVE_IDE_OPERATIONS = new Set([
 	'reportError', 'closeSidebar',
 ]);
 
-interface IAgentFileEdit {
-	readonly resource: URI;
-	readonly original: string;
-	readonly modified: string;
-	readonly toolCallId?: string;
-	written: boolean;
-	finishing?: boolean;
-}
-
 /** Implements IDE operations on the workbench side of the native runtime boundary. */
 export class AgentWorkbenchHost extends Disposable {
 	declare readonly _serviceBrand: undefined;
-	private readonly preparingEdits = new Map<string, string | undefined>();
-	private readonly fileEdits = new Map<string, IAgentFileEdit>();
+	private readonly fileEditReview: AgentFileEditReview;
 
 	constructor(
 		@IAgentNativeService private readonly agentService: IAgentNativeService,
@@ -124,6 +111,7 @@ export class AgentWorkbenchHost extends Disposable {
 	) {
 		super();
 		this.queryBuilder = instantiationService.createInstance(QueryBuilder);
+		this.fileEditReview = this._register(instantiationService.createInstance(AgentFileEditReview));
 		this._register(agentService.registerHostRequestHandler(request => this.handleRequest(request.requestKind, request.messageType, request.data)));
 		this._register(agentService.onDidReceiveCoreMessage(message => this.postCoreMessageToSettings(message)));
 		this._register(agentService.onDidReceiveRuntimeChunk(chunk => {
@@ -402,25 +390,7 @@ export class AgentWorkbenchHost extends Disposable {
 	}
 
 	private async revertAgentEdit(data: Record<string, unknown> | undefined): Promise<void> {
-		if (typeof data?.filepath !== 'string' || typeof data.expectedContent !== 'string' ||
-			(data.createdFile !== true && typeof data.originalContent !== 'string')) {
-			throw new Error('Invalid Agent edit review.');
-		}
-		const resource = this.toResource(data.filepath);
-		const filepath = resource.toString();
-		const resolved = await this.invokeCoreRequest('apply/resolveFile', { filepath });
-		const current = await this.fileService.readFile(resource, { limits: { size: MAX_AGENT_DIFF_FILE_BYTES } });
-		if (resolved !== filepath || this.textFileService.isDirty(resource) || current.value.toString() !== data.expectedContent) {
-			throw new Error('This file has changed since the Agent edited it. Review the current file before reverting.');
-		}
-		if (data.createdFile === true) {
-			await this.fileService.del(resource, { useTrash: false });
-		} else {
-			await this.fileService.writeFile(resource, VSBuffer.fromString(data.originalContent as string), { etag: current.etag, mtime: current.mtime });
-		}
-		if (typeof data.streamId === 'string') {
-			this.fileEdits.delete(data.streamId);
-		}
+		await this.fileEditReview.revert(data, filepath => this.resolveFileEdit(filepath));
 	}
 
 	private async prepareFileEdit(payload: unknown): Promise<void> {
@@ -431,93 +401,29 @@ export class AgentWorkbenchHost extends Disposable {
 			(request.expectedOriginalContent !== undefined && typeof request.expectedOriginalContent !== 'string')) {
 			throw new Error('Invalid Agent file edit.');
 		}
-		const { streamId, toolCallId, filepath } = request;
-		if (this.preparingEdits.has(streamId) || this.fileEdits.has(streamId)) {
+		if (this.fileEditReview.isActive(request.streamId)) {
 			throw new Error('This file edit is already active.');
 		}
-		this.preparingEdits.set(streamId, toolCallId);
-		this.sendApplyState({ streamId, toolCallId, filepath, status: 'streaming' });
-		try {
-			const result = await this.invokeCoreRequest('apply/prepareFile', request) as { filepath: string; original: string; modified: string };
-			if (!this.preparingEdits.has(streamId)) {
-				return;
-			}
-			const resource = this.toResource(result.filepath);
-			this.fileEdits.set(streamId, { resource, original: result.original, modified: result.modified, toolCallId, written: false });
-			this.sendApplyState({
-				streamId, toolCallId, filepath: resource.toString(), status: 'done',
-				originalFileContent: result.original, fileContent: result.modified,
-				numDiffs: result.original === result.modified ? 0 : 1,
-			});
-		} catch (error) {
-			if (this.preparingEdits.has(streamId) && !toolCallId) {
-				const message = error instanceof Error ? error.message : String(error);
-				this.sendApplyState({ streamId, filepath, status: 'closed', error: message });
-				this.notificationService.error(message);
-			}
-			throw error;
-		} finally {
-			this.preparingEdits.delete(streamId);
-		}
+		await this.fileEditReview.prepare(
+			request,
+			filepath => this.resolveFileEdit(filepath),
+			edit => this.invokeCoreRequest('apply/prepareFile', edit) as Promise<{ filepath: string; original: string; modified: string }>,
+			state => this.sendApplyState(state),
+		);
 	}
 
 	private async finishFileEdit(streamId: unknown, accept: boolean): Promise<void> {
-		if (typeof streamId !== 'string') {
-			throw new Error('An Agent file edit ID is required.');
-		}
-		const edit = this.fileEdits.get(streamId);
-		if (!edit) {
-			if (!accept && this.preparingEdits.has(streamId)) {
-				const toolCallId = this.preparingEdits.get(streamId);
-				this.preparingEdits.delete(streamId);
-				await this.invokeCoreRequest('cancelApply', streamId);
-				this.sendApplyState({ streamId, toolCallId, status: 'closed' });
-			}
-			return;
-		}
+		await this.fileEditReview.finish(
+			streamId,
+			accept,
+			filepath => this.resolveFileEdit(filepath),
+			id => this.invokeCoreRequest('cancelApply', id) as Promise<void>,
+			state => this.sendApplyState(state),
+		);
+	}
 
-		if (edit.finishing) {
-			return;
-		}
-		edit.finishing = true;
-		const filepath = edit.resource.toString();
-		try {
-			if (accept !== edit.written) {
-				const resolved = await this.invokeCoreRequest('apply/resolveFile', { filepath });
-				const current = await this.fileService.readFile(edit.resource, { limits: { size: MAX_AGENT_DIFF_FILE_BYTES } });
-				const expected = edit.written ? edit.modified : edit.original;
-				if (resolved !== filepath || this.textFileService.isDirty(edit.resource) || current.value.toString() !== expected) {
-					throw new Error('The file changed after the edit was prepared. Review it again before applying changes.');
-				}
-				const contents = accept ? edit.modified : edit.original;
-				if (contents !== expected) {
-					await this.fileService.writeFile(edit.resource, VSBuffer.fromString(contents), { etag: current.etag, mtime: current.mtime });
-				}
-			}
-		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
-			if (edit.toolCallId && !edit.written) {
-				this.fileEdits.delete(streamId);
-				this.sendApplyState({ streamId, toolCallId: edit.toolCallId, filepath, status: 'closed', error: message });
-			} else {
-				this.notificationService.error(message);
-			}
-			throw error;
-		} finally {
-			edit.finishing = false;
-		}
-
-		if (accept && edit.toolCallId && !edit.written) {
-			for (const [priorId, prior] of this.fileEdits) {
-				if (priorId !== streamId && prior.written && prior.resource.toString() === filepath) {
-					this.fileEdits.delete(priorId);
-				}
-			}
-			edit.written = true;
-		} else {
-			this.fileEdits.delete(streamId);
-		}
-		this.sendApplyState({ streamId, toolCallId: edit.toolCallId, filepath, status: 'closed', fileContent: edit.modified });
+	private async resolveFileEdit(filepath: string): Promise<string> {
+		return this.invokeCoreRequest('apply/resolveFile', { filepath }) as Promise<string>;
 	}
 
 	private invokeCoreRequest(messageType: string, data: unknown): Promise<unknown> {
@@ -627,7 +533,7 @@ export class AgentWorkbenchHost extends Disposable {
 				}
 			}
 			case 'getDiff':
-				return this.getWorkspaceDiff(data?.includeUnstaged !== false);
+				return getWorkspaceDiff(this.scmService, this.fileService, data?.includeUnstaged !== false);
 			case 'getIdeSettings':
 				return {};
 			case 'getBrowserPages':
@@ -960,110 +866,7 @@ export class AgentWorkbenchHost extends Disposable {
 	}
 
 	private getSCMRepository(resource: unknown): ISCMRepository | undefined {
-		const uri = this.toResource(resource);
-		const repository = this.scmService.getRepository(uri);
-		if (repository) {
-			return repository;
-		}
-
-		for (const candidate of this.scmService.repositories) {
-			if (candidate.provider.isHidden !== true && extUri.isEqual(candidate.provider.rootUri, uri)) {
-				return candidate;
-			}
-		}
-
-		return undefined;
-	}
-
-	private async getWorkspaceDiff(includeUnstaged: boolean): Promise<string[]> {
-		const resources: Array<{ root: URI; resource: ISCMResource; groupId: string }> = [];
-		for (const repository of this.scmService.repositories) {
-			const root = repository.provider.rootUri;
-			if (!root) {
-				continue;
-			}
-			for (const group of repository.provider.groups) {
-				const staged = /staged/i.test(`${group.id} ${group.label}`);
-				if (!includeUnstaged && !staged) {
-					continue;
-				}
-				for (const resource of group.resources) {
-					resources.push({ root, resource, groupId: group.id });
-				}
-			}
-		}
-		const results: string[] = [];
-		let size = 0;
-		for (let index = 0; index < Math.min(resources.length, MAX_AGENT_DIFF_FILES); index += AGENT_DIFF_CONCURRENCY) {
-			const batch = await Promise.all(resources.slice(index, index + AGENT_DIFF_CONCURRENCY).map(item => this.createResourceDiff(item.root, item.resource, item.groupId)));
-			for (const patch of batch) {
-				if (!patch) { continue; }
-				const patchSize = new TextEncoder().encode(patch).byteLength;
-				if (size + patchSize > MAX_AGENT_DIFF_BYTES) { return results; }
-				results.push(patch);
-				size += patchSize;
-			}
-		}
-		return results;
-	}
-
-	private async createResourceDiff(root: URI, resource: ISCMResource, groupId: string): Promise<string | undefined> {
-		const modifiedUri = resource.sourceUri;
-		const relative = relativePath(root, modifiedUri) ?? modifiedUri.path;
-		const deleted = !!resource.decorations.strikeThrough || /delete/i.test(`${resource.contextValue ?? ''} ${groupId}`);
-		const added = !resource.multiDiffEditorOriginalUri && !deleted || /untracked|added/i.test(`${resource.contextValue ?? ''} ${groupId}`);
-		let original = '';
-		let modified = '';
-		try {
-			if (!added && !deleted) {
-				const originalUri = resource.multiDiffEditorOriginalUri ?? await resource.resourceGroup.provider.getOriginalResource(modifiedUri) ?? undefined;
-				if (!originalUri) {
-					return undefined;
-				}
-				original = (await this.fileService.readFile(originalUri, { limits: { size: MAX_AGENT_DIFF_FILE_BYTES } })).value.toString();
-			}
-			if (!deleted) {
-				modified = (await this.fileService.readFile(modifiedUri, { limits: { size: MAX_AGENT_DIFF_FILE_BYTES } })).value.toString();
-			}
-		} catch {
-			return undefined;
-		}
-
-		const originalLines = original.split(/\r?\n/);
-		const modifiedLines = modified.split(/\r?\n/);
-		if (original.endsWith('\n')) { originalLines.pop(); }
-		if (modified.endsWith('\n')) { modifiedLines.pop(); }
-		const changes = linesDiffComputers.getDefault().computeDiff(originalLines, modifiedLines, {
-			ignoreTrimWhitespace: false,
-			maxComputationTimeMs: 1000,
-			computeMoves: false,
-		}).changes;
-		const lines = [`diff --git a/${relative} b/${relative}`, `--- ${added ? '/dev/null' : `a/${relative}`}`, `+++ ${deleted ? '/dev/null' : `b/${relative}`}`];
-		if (added && modifiedLines.length) {
-			lines.push(`@@ -0,0 +1,${modifiedLines.length} @@`, ...modifiedLines.map(line => `+${line}`));
-		} else if (deleted && originalLines.length) {
-			lines.push(`@@ -1,${originalLines.length} +0,0 @@`, ...originalLines.map(line => `-${line}`));
-		} else {
-			let previousOriginalEnd = 0;
-			let previousModifiedEnd = 0;
-			for (const change of changes) {
-				const originalStart = Math.max(previousOriginalEnd, change.original.startLineNumber - 4);
-				const modifiedStart = Math.max(previousModifiedEnd, change.modified.startLineNumber - 4);
-				const originalEnd = Math.min(originalLines.length, change.original.endLineNumberExclusive + 2);
-				const modifiedEnd = Math.min(modifiedLines.length, change.modified.endLineNumberExclusive + 2);
-				const hunk: string[] = [];
-				for (let index = originalStart; index < change.original.startLineNumber - 1; index++) { hunk.push(` ${originalLines[index]}`); }
-				for (let index = change.original.startLineNumber - 1; index < change.original.endLineNumberExclusive - 1; index++) { hunk.push(`-${originalLines[index]}`); }
-				for (let index = change.modified.startLineNumber - 1; index < change.modified.endLineNumberExclusive - 1; index++) { hunk.push(`+${modifiedLines[index]}`); }
-				for (let index = change.original.endLineNumberExclusive - 1; index < originalEnd; index++) { hunk.push(` ${originalLines[index]}`); }
-				const originalCount = originalEnd - originalStart;
-				const modifiedCount = modifiedEnd - modifiedStart;
-				lines.push(`@@ -${originalStart + 1},${originalCount} +${modifiedStart + 1},${modifiedCount} @@`, ...hunk);
-				previousOriginalEnd = originalEnd;
-				previousModifiedEnd = modifiedEnd;
-			}
-		}
-		return lines.length > 3 ? lines.join('\n') : undefined;
+		return getSCMRepository(this.scmService, this.toResource(resource));
 	}
 
 	private async executeLocationProvider(command: string, location: any): Promise<Array<{ filepath: string; range: unknown }>> {
