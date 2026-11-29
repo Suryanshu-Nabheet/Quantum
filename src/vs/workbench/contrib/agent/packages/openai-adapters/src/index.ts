@@ -2,23 +2,17 @@ import dotenv from "dotenv";
 import { z } from "zod";
 import { AiSdkApi } from "./apis/AiSdk.js";
 import { AnthropicApi } from "./apis/Anthropic.js";
-import { AskSageApi } from "./apis/AskSage.js";
 import { AzureApi } from "./apis/Azure.js";
-import { BedrockApi } from "./apis/Bedrock.js";
-import { CohereApi } from "./apis/Cohere.js";
 import { CometAPIApi } from "./apis/CometAPI.js";
 import { DeepSeekApi } from "./apis/DeepSeek.js";
 import { GeminiApi } from "./apis/Gemini.js";
 import { InceptionApi } from "./apis/Inception.js";
-import { JinaApi } from "./apis/Jina.js";
 import { LlamastackApi } from "./apis/LlamaStack.js";
-import { MockApi } from "./apis/Mock.js";
 import { MoonshotApi } from "./apis/Moonshot.js";
 import { OpenAIApi } from "./apis/OpenAI.js";
 import { OpenRouterApi } from "./apis/OpenRouter.js";
 import { RelaceApi } from "./apis/Relace.js";
 import { VertexAIApi } from "./apis/VertexAI.js";
-import { WatsonXApi } from "./apis/WatsonX.js";
 import { BaseLlmApi } from "./apis/base.js";
 import { LLMConfig, OpenAIConfigSchema } from "./types.js";
 import { appendPathToUrlIfNotPresent } from "./util/appendPathToUrl.js";
@@ -100,20 +94,12 @@ export function constructLlmApi(config: LLMConfig): BaseLlmApi | undefined {
       return new OpenAIApi(config);
     case "azure":
       return new AzureApi(config);
-    case "bedrock":
-      return new BedrockApi(config);
-    case "cohere":
-      return new CohereApi(config);
     case "cometapi":
       return new CometAPIApi(config);
-    case "askSage":
-      return new AskSageApi(config);
     case "anthropic":
       return new AnthropicApi(config);
     case "gemini":
       return new GeminiApi(config);
-    case "jina":
-      return new JinaApi(config);
     case "deepseek":
       return new DeepSeekApi(config);
     case "moonshot":
@@ -122,8 +108,6 @@ export function constructLlmApi(config: LLMConfig): BaseLlmApi | undefined {
       return new RelaceApi(config);
     case "inception":
       return new InceptionApi(config);
-    case "watsonx":
-      return new WatsonXApi(config);
     case "vertexai":
       return new VertexAIApi(config);
     case "llamastack":
@@ -188,8 +172,6 @@ export function constructLlmApi(config: LLMConfig): BaseLlmApi | undefined {
       if (config.apiBase)
         config.apiBase = appendPathToUrlIfNotPresent(config.apiBase, "v1");
       return openAICompatible("http://localhost:11434/v1/", config);
-    case "mock":
-      return new MockApi();
     case "huggingface-inference-api":
       // Check if it's an OpenAI-compatible router
       if (config.apiBase && isHuggingFaceOpenAICompatible(config.apiBase)) {
