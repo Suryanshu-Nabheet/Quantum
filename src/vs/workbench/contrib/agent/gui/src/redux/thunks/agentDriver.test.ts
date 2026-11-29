@@ -6,6 +6,8 @@ import { getEmptyRootState } from "../../util/test/mockStore";
 import { createMockStore } from "../../util/test/mockStore";
 import { RootState } from "../store";
 import { runAgentDriver } from "./streamModelTurn";
+import { createReduxAgentSessionStore } from "../util/reduxAgentSessionStore";
+
 // Imported as a namespace so the spy observes real call sites in the driver.
 import * as resumeModule from "./streamResponseAfterToolCall";
 
@@ -112,6 +114,10 @@ describe("runAgentDriver", () => {
 
     await runAgentDriver({
       depth: 0,
+      store: createReduxAgentSessionStore(
+        mockStore.dispatch as any,
+        mockStore.getState as any,
+      ),
       dispatch: mockStore.dispatch as any,
       extra: { hostBridge: mockHostBridge } as any,
       getState: mockStore.getState as any,

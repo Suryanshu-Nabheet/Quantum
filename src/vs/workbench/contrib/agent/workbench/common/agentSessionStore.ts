@@ -18,6 +18,14 @@ import type {
 } from '../../core/index.js';
 
 /**
+ * History item with the webview's message id extension. The id is additive
+ * to the core contract and survives the native store.
+ */
+export type AgentChatHistoryItemWithMessageId = ChatHistoryItem & {
+	message: ChatMessage & { id: string };
+};
+
+/**
  * The session operations the agent turn driver performs. Everything else in
  * the webview session slice is UI projection and stays out of this contract.
  *
@@ -29,7 +37,7 @@ export interface IAgentSessionStore {
 	/** Streaming state the driver reads between phases. */
 	readonly session: {
 		readonly id: string;
-		readonly history: readonly ChatHistoryItem[];
+		readonly history: readonly AgentChatHistoryItemWithMessageId[];
 		readonly isStreaming: boolean;
 		/** Bumped when the user stops; an in-flight driver must not continue. */
 		readonly streamEpoch: number;

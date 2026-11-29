@@ -76,6 +76,8 @@ import {
   withAgentIdleResumeNudge,
 } from "core/llm/streamContinuation";
 import { injectQueuedMessageIfReady } from "./drainMessageQueue";
+import type { IAgentSessionStore } from "workbench/common/agentSessionStore";
+import { createReduxAgentSessionStore } from "../util/reduxAgentSessionStore";
 
 let driverTail: Promise<void> = Promise.resolve();
 
@@ -132,6 +134,7 @@ export const streamModelTurn = createAsyncThunk<
     await runAgentDriver({
       legacySlashCommandData,
       depth,
+      store: createReduxAgentSessionStore(dispatch, getState),
       dispatch,
       extra,
       getState,
@@ -175,12 +178,14 @@ async function runTurnWithOverloadRetry<T>(
 export async function runAgentDriver({
   legacySlashCommandData,
   depth,
+  store,
   dispatch,
   extra,
   getState,
 }: {
   legacySlashCommandData?: ToCoreProtocol["llm/streamChat"][0]["legacySlashCommandData"];
   depth: number;
+  store: IAgentSessionStore;
   dispatch: AppDispatch;
   extra: ThunkApiType["extra"];
   getState: () => RootState;
@@ -190,11 +195,12 @@ export async function runAgentDriver({
     releaseDriver = resolve;
   });
   driverTail = driverTail.then(() => settled);
-  const initialSession = getState().session;
-  const streamEpoch = initialSession.streamEpoch ?? 0;
+  const initialSession = store.session;
+  const initialSessionId = initialSession.id;
+  const streamEpoch = initialSession.streamEpoch;
   const userMessageId = initialSession.history.findLast(({ message }) => message.role === "user")?.message.id;
   try {
-    const selectedChatModel = selectSelectedChatModel(getState());
+    const selectedChatModel = store.config.selectedChatModel;
 
     if (!selectedChatModel) {
       throw new Error("No chat model selected");
@@ -210,37 +216,37 @@ export async function runAgentDriver({
     let failureResumes = 0;
     let unstartedResumes = 0;
     for (;;) {
-      if ((getState().session.streamEpoch ?? 0) !== streamEpoch) {
+      if (store.session.streamEpoch !== streamEpoch) {
         return;
       }
       // A continuation must not start after the user cancelled. cancelStream
       // clears isStreaming; the first turn sets it itself, so only continuations
       // are checked.
-      if (currentDepth > depth && !getState().session.isStreaming) {
+      if (currentDepth > depth && !store.session.isStreaming) {
         ensureAgentTurnInactive(dispatch, getState);
         return;
       }
       if (
         isAgentStepLimitReached(
           currentDepth,
-          getState().config.config.ui,
+          store.config.ui,
           process.env.NODE_ENV === "test",
         )
       ) {
-        const maxSteps = resolveMaxAgentSteps(getState().config.config.ui);
+        const maxSteps = resolveMaxAgentSteps(store.config.ui);
         const message = agentStepLimitMessage(maxSteps);
         if (process.env.NODE_ENV === "test") {
           console.error(message, JSON.stringify(getState(), null, 2));
           throw new Error(message);
         }
-        dispatch(setInlineErrorMessage("max-agent-steps"));
-        dispatch(setInactive());
+        store.setInlineErrorMessage("max-agent-steps");
+        store.setInactive();
         return;
       }
-      dispatch(setAgentStepDepth(currentDepth));
+      store.setAgentStepDepth(currentDepth);
 
       const isCurrentTurn = () =>
-        (getState().session.streamEpoch ?? 0) === streamEpoch;
+        store.session.streamEpoch === streamEpoch;
       let receivedChunks = false;
       const streamOutcome = await runTurnWithOverloadRetry(
         selectedChatModel,
@@ -251,6 +257,7 @@ export async function runAgentDriver({
           return runStreamModelTurnLocked({
             legacySlashCommandData,
             depth: currentDepth,
+            store,
             dispatch,
             extra,
             getState,
@@ -262,8 +269,8 @@ export async function runAgentDriver({
         () => isCurrentTurn() && !receivedChunks,
       );
       if (!isCurrentTurn()) {
-        const session = getState().session;
-        if (session.id === initialSession.id &&
+        const session = store.session;
+        if (session.id === initialSessionId &&
             session.history.findLast(({ message }) => message.role === "user")?.message.id === userMessageId) {
           settleInterruptedToolCalls(dispatch, getState());
         }
@@ -285,18 +292,16 @@ export async function runAgentDriver({
 
       if (next === "continue") {
         resumeAfterIdle = false;
-        if ((getState().session.streamEpoch ?? 0) === streamEpoch) {
+        if (store.session.streamEpoch === streamEpoch) {
           await injectQueuedMessageIfReady("break", dispatch, extra, getState);
         }
         currentDepth += 1;
         continue;
       }
 
-      const state = getState();
-      if (state.session.isStreaming && state.session.mode === "agent") {
-        const history = state.session.history;
-        const todos = state.session.todos ?? [];
-        const continuation = getAgentContinuationReason(history, todos, {
+      const session = store.session;
+      if (session.isStreaming && session.mode === "agent") {
+        const continuation = getAgentContinuationReason(session.history, session.todos, {
           idle: idleResumes,
           unfinished: unfinishedResumes,
           failedTools: failureResumes,
@@ -316,8 +321,8 @@ export async function runAgentDriver({
       }
 
       if (
-        (getState().session.streamEpoch ?? 0) === streamEpoch &&
-        getState().session.isStreaming &&
+        store.session.streamEpoch === streamEpoch &&
+        store.session.isStreaming &&
         (await injectQueuedMessageIfReady("done", dispatch, extra, getState))
       ) {
         resumeAfterIdle = false;
@@ -329,20 +334,20 @@ export async function runAgentDriver({
         continue;
       }
 
-      const finished = getState();
+      const finished = store.session;
       if (
-        (finished.session.streamEpoch ?? 0) === streamEpoch &&
-        finished.session.isStreaming &&
-        finished.session.mode === "agent" &&
-        finished.session.todos.some((todo) => todo.status !== "done") &&
+        finished.streamEpoch === streamEpoch &&
+        finished.isStreaming &&
+        finished.mode === "agent" &&
+        finished.todos.some((todo) => todo.status !== "done") &&
         agentStoppedBeforeFinishing(
-          finished.session.history,
-          finished.session.todos,
+          finished.history,
+          finished.todos,
         )
       ) {
         // Keep unfinished tasks visible and resumable instead of silently
         // marking the whole checklist complete when continuation is exhausted.
-        dispatch(setInlineErrorMessage("max-agent-steps"));
+        store.setInlineErrorMessage("max-agent-steps");
       }
       ensureAgentTurnInactive(dispatch, getState);
       return;
@@ -355,6 +360,7 @@ export async function runAgentDriver({
 async function runStreamModelTurnLocked({
   legacySlashCommandData,
   depth,
+  store,
   dispatch,
   extra,
   getState,
@@ -364,6 +370,7 @@ async function runStreamModelTurnLocked({
 }: {
   legacySlashCommandData?: ToCoreProtocol["llm/streamChat"][0]["legacySlashCommandData"];
   depth: number;
+  store: IAgentSessionStore;
   dispatch: AppDispatch;
   extra: ThunkApiType["extra"];
   getState: () => RootState;
@@ -461,15 +468,10 @@ async function runStreamModelTurnLocked({
 
   // parallel tool calls will cause issues with this
   // because there will be multiple tool messages, so which one should have applied rules?
-  dispatch(
-    setAppliedRulesAtIndex({
-      index: appliedRuleIndex,
-      appliedRules: appliedRules,
-    }),
-  );
+  store.setAppliedRulesAtIndex(appliedRuleIndex, appliedRules);
 
-  dispatch(setActive());
-  dispatch(setInlineErrorMessage(undefined));
+  store.setActive();
+  store.setInlineErrorMessage(undefined);
 
   const streamAborter = getState().session.streamAborter;
   const precompiledRes = await extra.hostBridge.request("llm/assembleChat", {
@@ -486,8 +488,8 @@ async function runStreamModelTurnLocked({
   }
   if (precompiledRes.status === "error") {
     if (precompiledRes.error.includes("Not enough context")) {
-      dispatch(setInlineErrorMessage("out-of-context"));
-      dispatch(setInactive());
+      store.setInlineErrorMessage("out-of-context");
+      store.setInactive();
       return;
     } else {
       throw new Error(precompiledRes.error);
@@ -502,12 +504,14 @@ async function runStreamModelTurnLocked({
   } =
     precompiledRes.content;
 
-  dispatch(setIsPruned(didPrune));
-  dispatch(setContextPercentage(contextPercentage));
-  dispatch(setContextUsage(contextUsage ? {
-    ...contextUsage,
-    modelKey: JSON.stringify([selectedChatModel.provider, selectedChatModel.model, selectedChatModel.title]),
-  } : undefined));
+  store.setIsPruned(didPrune);
+  store.setContextUsage({
+    percentage: contextPercentage,
+    usage: contextUsage ? {
+      ...contextUsage,
+      modelKey: JSON.stringify([selectedChatModel.provider, selectedChatModel.model, selectedChatModel.title]),
+    } : undefined,
+  });
 
   try {
     let gen = extra.hostBridge.llmStreamChat(
@@ -546,7 +550,7 @@ async function runStreamModelTurnLocked({
     renderBatch.flushNow();
 
     if (next.done && next.value && isCurrent()) {
-      dispatch(addPromptCompletionPair([next.value]));
+      store.addPromptCompletionPair([next.value]);
     }
   } catch (e) {
     if (!isStreamDroppedError(e)) {
