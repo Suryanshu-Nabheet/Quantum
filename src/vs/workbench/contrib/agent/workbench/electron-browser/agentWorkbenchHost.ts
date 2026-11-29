@@ -42,7 +42,7 @@ import { IEditorGroupsService } from '../../../../services/editor/common/editorG
 import { ICommandDetectionCapability, TerminalCapability } from '../../../../../platform/terminal/common/capabilities/capabilities.js';
 import { ITerminalService } from '../../../terminal/browser/terminal.js';
 import { IDebugService } from '../../../debug/common/debug.js';
-import { ISCMRepository, ISCMService, ISCMResource } from '../../../scm/common/scm.js';
+import { ISCMRepository, ISCMService } from '../../../scm/common/scm.js';
 import { IUntitledTextResourceEditorInput } from '../../../../common/editor.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { generateUuid } from '../../../../../base/common/uuid.js';

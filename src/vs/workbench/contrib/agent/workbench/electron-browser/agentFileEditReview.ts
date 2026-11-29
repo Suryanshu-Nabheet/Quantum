@@ -49,7 +49,16 @@ export class AgentFileEditReview extends Disposable {
 		prepareFile: (request: Partial<ApplyToFilePayload>) => Promise<{ filepath: string; original: string; modified: string }>,
 		sendApplyState: (state: ApplyState) => void,
 	): Promise<void> {
-		const { streamId, toolCallId, filepath } = request;
+		// The caller validates the payload before delegating; assert the
+		// invariant here so the destructured fields are guaranteed strings.
+		if (!request.streamId || !request.filepath || !request.text) {
+			throw new Error('Invalid Agent file edit.');
+		}
+		const { streamId, toolCallId, filepath } = request as typeof request & {
+			streamId: string;
+			filepath: string;
+			text: string;
+		};
 		this.preparingEdits.set(streamId, toolCallId);
 		sendApplyState({ streamId, toolCallId, filepath, status: 'streaming' });
 		try {
