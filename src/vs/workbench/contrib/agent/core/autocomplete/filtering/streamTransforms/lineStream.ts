@@ -3,7 +3,7 @@ import { distance } from "fastest-levenshtein";
 import { DiffLine } from "../../..";
 import { LineStream } from "../../../diff/util";
 
-import { headerIsMarkdown, isMarkdownFile } from "../../../utils/markdownUtils";
+import { headerIsMarkdown, isMarkdownFile } from "../../../util/markdownUtils";
 
 export { filterCodeBlockLines } from "./filterCodeBlock";
 
