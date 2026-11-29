@@ -22,7 +22,6 @@ export interface IMessenger<
   ToProtocol extends IProtocol,
   FromProtocol extends IProtocol,
 > {
-  onError(handler: (message: Message, error: Error) => void): void;
   send<T extends keyof FromProtocol>(
     messageType: T,
     data: FromProtocol[T][0],
@@ -64,12 +63,6 @@ export class InProcessMessenger<
     keyof FromProtocol,
     (message: Message) => any
   >();
-
-  protected _onErrorHandlers: ((message: Message, error: Error) => void)[] = [];
-
-  onError(handler: (message: Message, error: Error) => void) {
-    this._onErrorHandlers.push(handler);
-  }
 
   invoke<T extends keyof ToProtocol>(
     messageType: T,
@@ -118,7 +111,9 @@ export class InProcessMessenger<
 
   on<T extends keyof ToProtocol>(
     messageType: T,
-    handler: (message: Message<ToProtocol[T][0]>) => ToProtocol[T][1],
+    handler: (
+      message: Message<ToProtocol[T][0]>,
+    ) => Promise<ToProtocol[T][1]> | ToProtocol[T][1],
   ): void {
     this.myTypeListeners.set(messageType, handler);
   }
