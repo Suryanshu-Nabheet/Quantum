@@ -406,3 +406,41 @@ export function buildStreamContinuationMessages(
     },
   ];
 }
+
+/** Max silence from the model stream before a turn is treated as stalled. */
+export const STREAM_IDLE_TIMEOUT_MS = 600_000;
+
+/**
+ * True when a stream error means the connection dropped mid-response. Dropped
+ * streams keep whatever partial output arrived, so callers settle in-flight
+ * tool calls instead of failing the whole turn.
+ */
+export function isStreamDroppedError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
+  return (
+    message.includes("premature close") ||
+    message.includes("stopped responding")
+  );
+}
+
+/**
+ * Awaits the next chunk from a stream, rejecting if the stream stays silent
+ * longer than `timeoutMs`. Prevents a stalled provider connection from
+ * holding the agent stream lock indefinitely.
+ */
+export function nextWithStreamIdleTimeout<T>(
+  pending: Promise<T>,
+  timeoutMs: number = STREAM_IDLE_TIMEOUT_MS,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(
+        new Error(
+          `The model stopped responding for ${timeoutMs / 1000}s. Stop the turn and try again.`,
+        ),
+      );
+    }, timeoutMs);
+  });
+  return Promise.race([pending, timeout]).finally(() => clearTimeout(timer));
+}

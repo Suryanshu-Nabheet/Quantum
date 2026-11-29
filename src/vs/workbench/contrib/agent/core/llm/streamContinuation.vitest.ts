@@ -4,8 +4,10 @@ import {
   assistantMessageHasIncompleteToolCalls,
   assistantReplyIsUnfinished,
   buildStreamContinuationMessages,
+  isStreamDroppedError,
   isTruncatedFinishReason,
   mergeAssistantStreamChunk,
+  nextWithStreamIdleTimeout,
   shouldContinueLlmStream,
   shouldResumeAgentAfterIdleReply,
   withAgentIdleResumeNudge,
@@ -274,3 +276,24 @@ function render(message: { role: string; content?: unknown }): string {
   }
   return "";
 }
+
+describe("isStreamDroppedError", () => {
+  it("classifies connection drops", () => {
+    expect(isStreamDroppedError(new Error("Premature close"))).toBe(true);
+    expect(isStreamDroppedError(new Error("The model stopped responding for 600s."))).toBe(true);
+  });
+
+  it("rejects other stream failures", () => {
+    expect(isStreamDroppedError(new Error("401 Unauthorized"))).toBe(false);
+    expect(isStreamDroppedError("premature close")).toBe(false);
+    expect(isStreamDroppedError(undefined)).toBe(false);
+  });
+});
+
+describe("nextWithStreamIdleTimeout", () => {
+  it("passes through the awaited value when the stream is active", async () => {
+    await expect(
+      nextWithStreamIdleTimeout(Promise.resolve("chunk")),
+    ).resolves.toBe("chunk");
+  });
+});
