@@ -72,6 +72,7 @@ import {
 import { renderChatMessage } from "core/util/messageContent";
 import { BuiltInToolNames } from "core/tools/builtIn";
 import {
+  isStreamDroppedError,
   withAgentIdleResumeNudge,
 } from "core/llm/streamContinuation";
 import { injectQueuedMessageIfReady } from "./drainMessageQueue";
@@ -548,11 +549,7 @@ async function runStreamModelTurnLocked({
       dispatch(addPromptCompletionPair([next.value]));
     }
   } catch (e) {
-    const message = e instanceof Error ? e.message.toLowerCase() : "";
-    const dropped =
-      message.includes("premature close") ||
-      message.includes("stopped responding");
-    if (!dropped) {
+    if (!isStreamDroppedError(e)) {
       throw e;
     }
     const toolCallsToCancel = selectCurrentToolCalls(getState());
