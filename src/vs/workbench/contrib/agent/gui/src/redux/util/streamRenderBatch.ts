@@ -1,9 +1,8 @@
 import { ChatMessage } from "core";
-import { streamUpdate } from "../slices/sessionSlice";
-import { AppDispatch } from "../store";
+import type { IAgentSessionStore } from "workbench/common/agentSessionStore";
 
 /** Coalesce high-frequency stream chunks; flush on the next microtask for low latency. */
-export function createStreamRenderBatcher(dispatch: AppDispatch, isCurrent: () => boolean) {
+export function createStreamRenderBatcher(store: Pick<IAgentSessionStore, "streamUpdate">, isCurrent: () => boolean) {
   let pending: ChatMessage[] = [];
   let scheduled = false;
 
@@ -14,7 +13,7 @@ export function createStreamRenderBatcher(dispatch: AppDispatch, isCurrent: () =
     const batch = pending;
     pending = [];
     if (isCurrent()) {
-      dispatch(streamUpdate(batch));
+      store.streamUpdate(batch);
     }
   };
 

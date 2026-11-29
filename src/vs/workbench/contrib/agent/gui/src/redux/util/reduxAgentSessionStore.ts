@@ -37,7 +37,7 @@ export class ReduxAgentSessionStore implements IAgentSessionStore {
       history: s.history,
       isStreaming: s.isStreaming,
       streamEpoch: s.streamEpoch ?? 0,
-      streamAborter: s.streamAborter.signal,
+      streamAborter: s.streamAborter,
       todos: s.todos ?? [],
       mode: s.mode,
       hasReasoningEnabled: s.hasReasoningEnabled,

@@ -37,6 +37,7 @@ import {
   selectCurrentToolCalls,
   selectPendingToolCalls,
 } from "../selectors/selectToolCalls";
+import { findAllCurToolCalls } from "../util";
 import { getBaseSystemMessage } from "../util/getBaseSystemMessage";
 import { planBriefBlock } from "core/tools/implementations/createPlan";
 import { todosSystemBlock } from "core/tools/implementations/writeTodos";
@@ -272,7 +273,7 @@ export async function runAgentDriver({
         const session = store.session;
         if (session.id === initialSessionId &&
             session.history.findLast(({ message }) => message.role === "user")?.message.id === userMessageId) {
-          settleInterruptedToolCalls(dispatch, getState());
+          settleInterruptedToolCalls(store);
         }
         return;
       }
@@ -283,6 +284,7 @@ export async function runAgentDriver({
 
       const next = await runPostStreamToolPhase({
         depth: currentDepth,
+        store,
         dispatch,
         extra,
         getState,
@@ -473,7 +475,7 @@ async function runStreamModelTurnLocked({
   store.setActive();
   store.setInlineErrorMessage(undefined);
 
-  const streamAborter = getState().session.streamAborter;
+  const streamAborter = store.session.streamAborter;
   const precompiledRes = await extra.hostBridge.request("llm/assembleChat", {
     messages,
     options: completionOptions,
@@ -533,7 +535,7 @@ async function runStreamModelTurnLocked({
     }
 
     const isCurrent = () => getState().session.streamEpoch === state.session.streamEpoch;
-    const renderBatch = createStreamRenderBatcher(dispatch, isCurrent);
+    const renderBatch = createStreamRenderBatcher(store, isCurrent);
     let next = await nextWithIdleTimeout(gen.next());
     while (!next.done) {
       if (streamAborter.signal.aborted) {
@@ -561,22 +563,17 @@ async function runStreamModelTurnLocked({
       if (tc.status !== "generating" && tc.status !== "generated") {
         continue;
       }
-      dispatch(
-        errorToolCall({
-          toolCallId: tc.toolCallId,
-          output: [
-            {
-              name: "Tool Call Error",
-              description: "Stream dropped",
-              content:
-                "The stream dropped before this tool call finished. The arguments were not executed. Re-issue the call in smaller pieces.",
-              icon: "problems",
-            },
-          ],
-        }),
-      );
+      store.errorToolCall(tc.toolCallId, [
+        {
+          name: "Tool Call Error",
+          description: "Stream dropped",
+          content:
+            "The stream dropped before this tool call finished. The arguments were not executed. Re-issue the call in smaller pieces.",
+          icon: "problems",
+        },
+      ]);
     }
-    const last = getState().session.history.at(-1);
+    const last = store.session.history.at(-1);
     const hasPartial =
       toolCallsToCancel.length > 0 ||
       (last?.message.role === "assistant" &&
@@ -589,31 +586,27 @@ async function runStreamModelTurnLocked({
   return { streamAborter, activeTools };
 }
 
-function settleInterruptedToolCalls(dispatch: AppDispatch, state: RootState) {
+function settleInterruptedToolCalls(store: IAgentSessionStore) {
   // An interrupted stream leaves calls in "generating", which the resume gate
   // never treats as settled. Settle them as errored so the next turn is not wedged.
-  for (const tc of selectCurrentToolCalls(state)) {
+  for (const tc of findAllCurToolCalls([...store.session.history])) {
     if (tc.status === "generating") {
-      dispatch(
-        errorToolCall({
-          toolCallId: tc.toolCallId,
-          output: [
-            {
-              name: "Tool Call Interrupted",
-              description: "Stream interrupted",
-              content:
-                "This tool call was interrupted before its arguments finished streaming. Re-issue it if it is still needed.",
-              icon: "problems",
-            },
-          ],
-        }),
-      );
+      store.errorToolCall(tc.toolCallId, [
+        {
+          name: "Tool Call Interrupted",
+          description: "Stream interrupted",
+          content:
+            "This tool call was interrupted before its arguments finished streaming. Re-issue it if it is still needed.",
+          icon: "problems",
+        },
+      ]);
     }
   }
 }
 
 async function runPostStreamToolPhase({
   depth,
+  store,
   dispatch,
   extra,
   getState,
@@ -621,6 +614,7 @@ async function runPostStreamToolPhase({
   activeTools,
 }: {
   depth: number;
+  store: IAgentSessionStore;
   dispatch: AppDispatch;
   extra: ThunkApiType["extra"];
   getState: () => RootState;
@@ -631,7 +625,7 @@ async function runPostStreamToolPhase({
   // 1. Mark generating tool calls as generated
   const state1 = getState();
   if (streamAborter.signal.aborted) {
-    settleInterruptedToolCalls(dispatch, state1);
+    settleInterruptedToolCalls(store);
     return "stop";
   }
 
