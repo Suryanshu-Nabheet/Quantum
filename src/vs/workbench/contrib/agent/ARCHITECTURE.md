@@ -26,19 +26,24 @@ import Electron service implementations.
   history on disk. The webview renders a Redux projection and performs
   one-step model and tool execution in `gui/src/redux/thunks`.
 - `core` owns provider adapters, prompts, tool and MCP implementations, and
-  history storage. `workbench/common/agentTurnPolicy.ts` owns shared turn
-  decisions, and `workbench/runtime/AgentRuntime.ts` constructs Core and the
-  runtime inside the Node worker.
+  history storage. `core/llm/prompting` owns message assembly and the base
+  system message (webview re-exports it). `workbench/common/agentTurnPolicy.ts`
+  owns shared turn decisions, and `workbench/common/agentSessionStore.ts`
+  defines the session-store seam the turn driver operates through.
 - `workbench/electron-browser` maps Agent requests to IDE services such as
   editors, files, terminals, SCM, browser views, and secret storage.
 - `workbench/electron-main` creates and disposes the worker for each window.
 
 The workbench routes history list/load/save/delete/clear operations, stores the
 active session id, and restores the selected session before passing it to the
-webview; Core stores transcript, todo, and plan data. Turn orchestration,
-approval handling, and the live session projection still run in the React
-webview. Moving the chat surface, turn orchestration, and session mutations
-into native workbench code remains unfinished.
+webview; Core stores transcript, todo, and plan data. The turn driver
+(`gui/src/redux/thunks/streamModelTurn.ts`) performs every session read and
+write through `IAgentSessionStore`; `ReduxAgentSessionStore` is the current
+backend and a parity suite proves it identical to direct dispatch. The
+tool-execution thunks still take the dispatch pair and migrate next. Moving
+the chat surface and session mutations into native workbench code remains
+unfinished, but the driver is backend-agnostic: a native store implements the
+same seam without driver changes.
 
 ## Runtime constraints
 
