@@ -342,11 +342,6 @@ export class Core {
   private registerMessageHandlers() {
     const on = this.messenger.on.bind(this.messenger);
 
-    // Note, the workbench in-process messenger doesn't do anything with this
-    this.messenger.onError((message, err) => {
-      void this.ide.showToast("error", err.message);
-    });
-
     on("abort", (msg) => {
       this.abortById(msg.data ?? msg.messageId);
     });
