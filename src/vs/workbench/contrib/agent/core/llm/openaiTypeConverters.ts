@@ -997,11 +997,9 @@ export function toResponsesInput(messages: ChatMessage[]): ResponseInput {
 }
 
 export type LlmApiRequestType =
-  | "chat"
   | "streamChat"
   | "complete"
   | "streamComplete"
   | "streamFim"
   | "embed"
   | "rerank"
-  | "list";
