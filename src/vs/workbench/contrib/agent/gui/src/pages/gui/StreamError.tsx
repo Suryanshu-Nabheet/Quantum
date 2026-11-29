@@ -246,7 +246,6 @@ const StreamErrorDialog = ({ error }: StreamErrorProps) => {
           <ToggleDiv
             title="View error output"
             testId="error-output-toggle"
-            defaultOpen
             contentClassName="mt-2 min-w-0 opacity-100"
           >
             <div className="flex flex-col gap-0 rounded-sm">

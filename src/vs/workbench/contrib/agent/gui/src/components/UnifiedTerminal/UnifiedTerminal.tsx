@@ -258,15 +258,25 @@ export function UnifiedTerminalCommand({
   displayLines = 8,
 }: UnifiedTerminalCommandProps) {
   const dispatch = useAppDispatch();
-  const [isExpanded, setIsExpanded] = useState(toolCallState?.status !== "errored");
   const [outputExpanded, setOutputExpanded] = useState(false);
   const commandPanelRef = useRef<HTMLDivElement>(null);
+  // Matches the thinking block: expanded while the command is live so the
+  // user can watch output stream, auto-collapsed once it settles. A manual
+  // toggle always wins over the auto-collapse.
+  const [userToggled, setUserToggled] = useState(false);
+  const [userOpen, setUserOpen] = useState(false);
 
   // Determine running state
   const isRunning = toolCallState?.status === "calling" || status === "running";
   const hasOutput = output.length > 0;
   const callStatus = toolCallState?.status;
   const hasNotRun = callStatus === "generating" || callStatus === "generated" || callStatus === "canceled";
+  // A command is live while calling, or when it has no tool-call status yet
+  // (statuses like "awaiting approval" also keep the panel visible).
+  const callSettled = callStatus === "done" || callStatus === "errored" || callStatus === "canceled";
+  const statusSettled = status === "completed" || status === "failed" || status === "background";
+  const settled = callStatus !== undefined ? callSettled : statusSettled;
+  const isExpanded = userToggled ? userOpen : isRunning || !settled;
   const commandLabel = isRunning
     ? "Running command"
     : callStatus === "canceled"
@@ -279,11 +289,10 @@ export function UnifiedTerminalCommand({
         ? "Run command"
             : "Ran command";
 
-  useEffect(() => {
-    if (callStatus === "errored") {
-      setIsExpanded(false);
-    }
-  }, [callStatus]);
+  const toggleExpanded = () => {
+    setUserToggled(true);
+    setUserOpen((open) => !open);
+  };
 
   // Process terminal content for line limiting
   const processedTerminalContent = useMemo(() => {
@@ -364,7 +373,7 @@ export function UnifiedTerminalCommand({
         <button
           type="button"
           aria-expanded={isExpanded}
-          onClick={() => setIsExpanded((expanded) => !expanded)}
+          onClick={toggleExpanded}
           className="agent-activity-row text-description border-0 bg-transparent p-0 text-left hover:brightness-125"
         >
           <ActivityLabel
