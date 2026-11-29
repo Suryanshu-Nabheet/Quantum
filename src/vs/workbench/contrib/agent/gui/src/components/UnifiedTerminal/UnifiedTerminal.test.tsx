@@ -135,24 +135,32 @@ describe("UnifiedTerminalCommand", () => {
       />,
     );
 
-    // Should initially be expanded and show output
-    expect(container.textContent).toMatch(/Test 1 passed/);
-
-    // Find and click the collapse chevron (SVG icon)
+    // A settled command starts collapsed, like the thinking block: the user
+    // opens it to view output.
     const toggle = screen.getByRole("button", { name: "Ran command" });
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    {
-      await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const panel = container.querySelector(".terminal-command-collapsible");
+    expect(panel).toHaveClass("terminal-command-collapsed");
 
-      // Keep the panel mounted so its height can animate, but hide it accessibly.
-      await waitFor(() => {
-        const panel = container.querySelector(".terminal-command-collapsible");
-        expect(panel).toHaveClass("terminal-command-collapsed");
-        expect(panel).toHaveAttribute("aria-hidden", "true");
-        expect(panel).toHaveProperty("inert", true);
-        expect(container.textContent).toMatch(/Test 1 passed/);
-      });
-    }
+    // Expand and show output
+    await user.click(toggle);
+    await waitFor(() => {
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(container.querySelector(".terminal-command-collapsible")).not.toHaveClass(
+        "terminal-command-collapsed",
+      );
+      expect(container.textContent).toMatch(/Test 1 passed/);
+    });
+
+    // Collapse again; the panel stays mounted but hidden accessibly.
+    await user.click(toggle);
+    await waitFor(() => {
+      const collapsedPanel = container.querySelector(".terminal-command-collapsible");
+      expect(collapsedPanel).toHaveClass("terminal-command-collapsed");
+      expect(collapsedPanel).toHaveAttribute("aria-hidden", "true");
+      expect(collapsedPanel).toHaveProperty("inert", true);
+      expect(container.textContent).toMatch(/Test 1 passed/);
+    });
   });
 
   test("shows collapsible output for long content", async () => {
@@ -165,6 +173,8 @@ describe("UnifiedTerminalCommand", () => {
       />,
     );
 
+    // Completed commands start collapsed; open the panel to reach the output.
+    await user.click(screen.getByRole("button", { name: "Ran command" }));
     expect(screen.getByRole("button", { name: "Show 10 earlier lines" })).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/Line 1\n/);
     expect(container.textContent).toMatch(/Line 25/);
@@ -178,13 +188,16 @@ describe("UnifiedTerminalCommand", () => {
   });
 
   test("renders ANSI colors and formatting", async () => {
-    const { container } = await renderWithProviders(
+    const { user, container } = await renderWithProviders(
       <UnifiedTerminalCommand
         command={MOCK_COMMAND}
         output={MOCK_ANSI_OUTPUT}
         status="completed"
       />,
     );
+
+    // Completed commands start collapsed; open the panel to see the output.
+    await user.click(screen.getByRole("button", { name: "Ran command" }));
 
     // Should render ANSI content (check the container text since ANSI splits across elements)
     expect(container.textContent).toMatch(/Test passed/);
@@ -221,13 +234,16 @@ describe("UnifiedTerminalCommand", () => {
   });
 
   test("shows copy and run in terminal buttons when not running", async () => {
-    const { container } = await renderWithProviders(
+    const { user, container } = await renderWithProviders(
       <UnifiedTerminalCommand
         command={MOCK_COMMAND}
         output={MOCK_OUTPUT}
         status="completed"
       />,
     );
+
+    // Completed commands start collapsed; open the panel to reach the toolbar.
+    await user.click(screen.getByRole("button", { name: "Ran command" }));
 
     // Look for toolbar elements - they may be hidden by responsive classes but exist in DOM
     const toolbarArea = container.querySelector('[class*="gap-2"]');
@@ -349,6 +365,8 @@ describe("UnifiedTerminalCommand", () => {
       />,
     );
 
+    // Completed commands start collapsed; open the panel to reach the output.
+    await user.click(screen.getByRole("button", { name: "Ran command" }));
     expect(container.textContent).not.toMatch(/Line 1\n/);
 
     await user.click(screen.getByText("Show 15 earlier lines"));

@@ -15,7 +15,9 @@ interface ConversationSummaryProps {
 }
 
 export default function ConversationSummary(props: ConversationSummaryProps) {
-  const [open, setOpen] = useState(true);
+  // Collapsed by default, like the thinking block: the header names it and
+  // the user opens the summary when they want it.
+  const [open, setOpen] = useState(false);
   const isLoading = useAppSelector(
     (state) => state.session.compactionLoading[props.index] || false,
   );
