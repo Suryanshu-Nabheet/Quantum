@@ -59,3 +59,20 @@ into native workbench code remains unfinished.
 Startup time, memory, and packaged size have not been measured against a
 pre-migration baseline. Record those measurements before making performance or
 size claims.
+
+## Bundle baseline (2026-11-29, dev build with source maps)
+
+`npm run esbuild` emits `out/agent/meta/esbuild.json`; `npm run
+esbuild:visualize` renders it. First recorded baseline:
+
+- `runtime/AgentRuntime.js` 18.3 MB (28.9 MB map), `agentRuntimeWorker.js`
+  ~8 KB (worker shell only).
+- Largest input groups: `js-tiktoken` 5.5 MB (token counting for
+  gpt-family models — the active code path, not dead weight),
+  agent core ~1.4 MB, `@google/genai` 0.8 MB, `@xenova/transformers`
+  0.8 MB, `zod` 0.7 MB, `@smithy/core` 0.7 MB (AWS SDK chain).
+- Local packages in `out/agent-packages/` total 1.3 MB.
+- Core vitest suite: 113 files / 1739 tests in ~43 s; `tsc:check` ~4.5 s.
+
+Cold-start and resident-memory numbers still need an app-level run; use
+this bundle data as the size reference point until those are recorded.
