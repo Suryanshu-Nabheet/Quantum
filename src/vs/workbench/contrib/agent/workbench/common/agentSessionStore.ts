@@ -41,7 +41,8 @@ export interface IAgentSessionStore {
 		readonly isStreaming: boolean;
 		/** Bumped when the user stops; an in-flight driver must not continue. */
 		readonly streamEpoch: number;
-		readonly streamAborter: AbortSignal;
+		/** Controller for the active stream; the driver passes it to providers and the system-tool interceptor. */
+		readonly streamAborter: AbortController;
 		readonly todos: readonly import('../../core/index.js').TodoItem[];
 		readonly mode: string;
 		readonly hasReasoningEnabled: boolean | undefined;
