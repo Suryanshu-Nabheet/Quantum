@@ -55,6 +55,9 @@ const baseConfig = {
   ],
   minify: flags.includes("--minify"),
   sourcemap: flags.includes("--sourcemap"),
+  // Dev/watch builds emit the bundle graph for `esbuild:visualize`. The
+  // packaged (minified) runtime stays map-free per the runtime constraints.
+  metafile: !flags.includes("--minify"),
   loader: {
     // eslint-disable-next-line @typescript-eslint/naming-convention
     ".node": "file",
@@ -92,6 +95,26 @@ fs.writeFileSync(runtimePackagePath, JSON.stringify({ type: "commonjs" }, null, 
 void (async () => {
   // Build the native workbench runtime only. Agent is not an extension host
   // entry point and must never emit an extension.js or extension manifest.
+  const writeMetafiles = (results) => {
+    if (!baseConfig.metafile) {
+      return;
+    }
+    const metaPath = agentDistPath("meta");
+    fs.mkdirSync(metaPath, { recursive: true });
+    const merged = {
+      inputs: {},
+      outputs: {},
+    };
+    for (const result of results) {
+      Object.assign(merged.inputs, result.metafile.inputs);
+      Object.assign(merged.outputs, result.metafile.outputs);
+    }
+    fs.writeFileSync(
+      path.join(metaPath, "esbuild.json"),
+      JSON.stringify(merged, null, 2) + "\n",
+    );
+  };
+
   if (flags.includes("--watch")) {
     const contexts = await Promise.all([
       esbuild.context(nativeRuntimeConfig),
@@ -99,9 +122,10 @@ void (async () => {
     ]);
     await Promise.all(contexts.map((context) => context.watch()));
   } else {
-    await Promise.all([
+    const results = await Promise.all([
       esbuild.build(nativeRuntimeConfig),
       esbuild.build(nativeRuntimeWorkerConfig),
     ]);
+    writeMetafiles(results);
   }
 })();
