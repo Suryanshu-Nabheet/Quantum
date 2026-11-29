@@ -240,4 +240,5 @@ export {
 export { applyAnthropicCachingToOpenRouterBody } from "./apis/OpenRouterCaching.js";
 
 export { isResponsesModel } from "./apis/openaiResponses.js";
+export { isOfficialOpenAiApi } from "./util/openaiApi.js";
 export { extractBase64FromDataUrl, parseDataUrl } from "./util/url.js";

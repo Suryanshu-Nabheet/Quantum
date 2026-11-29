@@ -4,6 +4,7 @@ import {
 } from "openai/resources/index";
 
 import { streamSse } from "fetch";
+import { isOfficialOpenAiApi } from "openai-adapters";
 import {
   ResponseCreateParamsBase,
   ResponseInputItem,
@@ -223,15 +224,7 @@ class OpenAI extends BaseLLM {
   }
 
   protected isOfficialOpenAiApi(): boolean {
-    if (!this.apiBase) {
-      return false;
-    }
-    try {
-      const normalized = new URL(this.apiBase).href.replace(/\/+$/, "");
-      return normalized === "https://api.openai.com/v1";
-    } catch {
-      return false;
-    }
+    return isOfficialOpenAiApi(this.apiBase);
   }
 
   private isFireworksAiModel(model?: string): boolean {
