@@ -8,7 +8,6 @@ import VinylFile from 'vinyl';
 import log from 'fancy-log';
 import ansiColors from 'ansi-colors';
 import crypto from 'crypto';
-import through2 from 'through2';
 import { Stream } from 'stream';
 
 export interface IFetchOptions {
@@ -96,7 +95,7 @@ export async function fetchUrl(url: string, options: IFetchOptions, retries = 10
 		if (verbose) {
 			log(`Fetching ${ansiColors.cyan(url)} failed: ${e}`);
 		}
-		if (retries > 0) {
+		if (retries > 0 && !(e instanceof Error && e.message.includes('failed with status code: 403'))) {
 			await new Promise(resolve => setTimeout(resolve, retryDelay));
 			return fetchUrl(url, options, retries - 1, retryDelay);
 		}
@@ -108,8 +107,9 @@ const ghApiHeaders: Record<string, string> = {
 	Accept: 'application/vnd.github.v3+json',
 	'User-Agent': 'VSCode Build',
 };
-if (process.env.GITHUB_TOKEN) {
-	ghApiHeaders.Authorization = 'Basic ' + Buffer.from(process.env.GITHUB_TOKEN).toString('base64');
+const githubToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+if (githubToken) {
+	ghApiHeaders.Authorization = `Bearer ${githubToken}`;
 }
 const ghDownloadHeaders = {
 	...ghApiHeaders,
@@ -130,24 +130,58 @@ export interface IGitHubAssetOptions {
  * @returns a stream with the asset as file
  */
 export function fetchGithub(repo: string, options: IGitHubAssetOptions): Stream {
-	return fetchUrls(`/repos/${repo.replace(/^\/|\/$/g, '')}/releases/tags/v${options.version}`, {
-		base: 'https://api.github.com',
-		verbose: options.verbose,
-		nodeFetchOptions: { headers: ghApiHeaders }
-	}).pipe(through2.obj(async function (file, _enc, callback) {
-		const assetFilter = typeof options.name === 'string' ? (name: string) => name === options.name : options.name;
-		const asset = JSON.parse(file.contents.toString()).assets.find((a: { name: string }) => assetFilter(a.name));
-		if (!asset) {
-			return callback(new Error(`Could not find asset in release of ${repo} @ ${options.version}`));
-		}
+	const repository = repo.replace(/^\/|\/$/g, '');
+	const tag = `v${options.version}`;
+	const assetFilter = typeof options.name === 'string' ? (name: string) => name === options.name : options.name;
+	const output = es.through();
+
+	void (async () => {
+		let assetUrl: string;
 		try {
-			callback(null, await fetchUrl(asset.url, {
-				nodeFetchOptions: { headers: ghDownloadHeaders },
+			const release = await fetchUrl(`https://api.github.com/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`, {
 				verbose: options.verbose,
-				checksumSha256: options.checksumSha256
-			}));
+				nodeFetchOptions: { headers: ghApiHeaders }
+			});
+			const asset = JSON.parse(release.contents!.toString()).assets.find((asset: { name: string }) => assetFilter(asset.name));
+			if (!asset) {
+				throw new Error(`Could not find asset in release of ${repo} @ ${options.version}`);
+			}
+			assetUrl = asset.url;
 		} catch (error) {
-			callback(error);
+			if (!(error instanceof Error && error.message.includes('failed with status code: 403'))) {
+				throw error;
+			}
+
+			log(`GitHub API returned 403 for ${repo} @ ${options.version}; looking up release assets on github.com`);
+			const releasePage = await fetchUrl(`https://github.com/${repository}/releases/expanded_assets/${encodeURIComponent(tag)}`, {
+				verbose: options.verbose,
+				nodeFetchOptions: { headers: { 'User-Agent': 'VSCode Build' } }
+			});
+			const links = [...releasePage.contents!.toString().matchAll(/href=["']([^"']+)["']/g)];
+			const asset = links
+				.map(([, href]) => new URL(href, 'https://github.com'))
+				.find(url => {
+					const assetName = decodeURIComponent(url.pathname.split('/').pop() || '');
+					return url.origin === 'https://github.com'
+						&& url.pathname.startsWith(`/${repository}/releases/download/${tag}/`)
+						&& assetFilter(assetName);
+				});
+			if (!asset) {
+				throw new Error(`Could not find matching asset in GitHub release page for ${repo} @ ${options.version}`);
+			}
+			assetUrl = asset.toString();
 		}
-	}));
+
+		const file = await fetchUrl(assetUrl, {
+			nodeFetchOptions: {
+				headers: assetUrl.startsWith('https://api.github.com/') ? ghDownloadHeaders : { 'User-Agent': 'VSCode Build' }
+			},
+			verbose: options.verbose,
+			checksumSha256: options.checksumSha256
+		});
+		output.write(file);
+		output.end();
+	})().catch(error => output.emit('error', error));
+
+	return output;
 }
