@@ -200,6 +200,9 @@ export function FindAndReplaceDisplay({
   }, [currentFileContent, newFileContents, edits]);
 
   const diffStats = useMemo(() => {
+    if (fileUri && typeof editingFileContents === "undefined") {
+      return { added: 0, removed: 0 };
+    }
     if (!diffResult?.diff) {
       return { added: 0, removed: 0 };
     }
@@ -221,7 +224,7 @@ export function FindAndReplaceDisplay({
     });
 
     return { added, removed };
-  }, [diffResult?.diff]);
+  }, [diffResult?.diff, editingFileContents, fileUri]);
 
   const statusIcon = useMemo(() => {
     const status = toolCallState?.status;
@@ -314,6 +317,35 @@ export function FindAndReplaceDisplay({
       {showContent ? content : null}
     </div>
   );
+
+  if (fileUri && typeof editingFileContents === "undefined") {
+    return renderContainer(
+      <div className="text-description p-3">
+        <p className="mb-3">
+          The file will be read after you approve this tool call. This preview
+          shows only the requested replacements.
+        </p>
+        <div className="space-y-3">
+          {edits.map((edit, index) => (
+            <div className="grid gap-2" key={index}>
+              <div>
+                <span className="text-description-muted">Find:</span>
+                <pre className="bg-input mt-1 overflow-auto rounded p-2 text-xs">
+                  {edit.old_string}
+                </pre>
+              </div>
+              <div>
+                <span className="text-description-muted">Replace with:</span>
+                <pre className="bg-input mt-1 overflow-auto rounded p-2 text-xs">
+                  {edit.new_string}
+                </pre>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>,
+    );
+  }
 
   if (diffResult?.error) {
     return (

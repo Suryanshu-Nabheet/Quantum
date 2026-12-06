@@ -1,8 +1,10 @@
 import { Tool } from "../..";
+import { ToolPolicy } from "terminal-security";
 import { validateMultiEdit } from "../../edit/searchAndReplace/multiEditValidation";
-import { executeMultiFindAndReplace } from "../../edit/searchAndReplace/performReplace";
-import { validateSearchAndReplaceFilepath } from "../../edit/searchAndReplace/validateArgs";
+import { AgentError, AgentErrorReason } from "../../util/errors";
+import { ResolvedPath, resolveInputPath } from "../../util/pathResolver";
 import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "../builtIn";
+import { evaluateFileAccessPolicy } from "../policies/fileAccess";
 import { NO_PARALLEL_TOOL_CALLING_INSTRUCTION } from "./editFile";
 
 export interface EditOperation {
@@ -106,23 +108,34 @@ WARNINGS:
   },
   defaultToolPolicy: "allowedWithoutPermission",
   preprocessArgs: async (args, extras) => {
-    const { edits } = validateMultiEdit(args);
-    const fileUri = await validateSearchAndReplaceFilepath(
-      args.filepath,
-      extras.ide,
-    );
-
-    const editingFileContents = await extras.ide.readFile(fileUri);
-    const newFileContents = executeMultiFindAndReplace(
-      editingFileContents,
-      edits,
-    );
-
+    validateMultiEdit(args);
+    const filepath = args.filepath;
+    const resolvedPath =
+      typeof filepath === "string"
+        ? await resolveInputPath(extras.ide, filepath)
+        : null;
+    if (!resolvedPath) {
+      throw new AgentError(
+        AgentErrorReason.FileNotFound,
+        `File "${String(filepath ?? "")}" does not exist or is not accessible.`,
+      );
+    }
     return {
       ...args,
-      fileUri,
-      editingFileContents,
-      newFileContents,
+      fileUri: resolvedPath.uri,
+      resolvedPath,
     };
+  },
+  evaluateToolCallPolicy: (
+    basePolicy: ToolPolicy,
+    _: Record<string, unknown>,
+    processedArgs?: Record<string, unknown>,
+  ): ToolPolicy => {
+    const resolvedPath = processedArgs?.resolvedPath as
+      | ResolvedPath
+      | undefined;
+    return resolvedPath
+      ? evaluateFileAccessPolicy(basePolicy, resolvedPath.isWithinWorkspace)
+      : basePolicy;
   },
 };

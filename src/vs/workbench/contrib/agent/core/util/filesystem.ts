@@ -249,6 +249,10 @@ class FileSystemIde implements IDE {
     return Promise.resolve(undefined);
   }
 
+  getCurrentFilePath(): Promise<undefined> {
+    return Promise.resolve(undefined);
+  }
+
   getBranch(dir: string): Promise<string> {
     return Promise.resolve("");
   }

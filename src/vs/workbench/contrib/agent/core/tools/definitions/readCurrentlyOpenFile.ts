@@ -1,5 +1,8 @@
+import { ToolPolicy } from "terminal-security";
 import { Tool } from "../..";
+import { ResolvedPath, resolveOutputPath } from "../../util/pathResolver";
 import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "../builtIn";
+import { evaluateFileAccessPolicy } from "../policies/fileAccess";
 
 export const readCurrentlyOpenFileTool: Tool = {
   type: "function",
@@ -20,6 +23,43 @@ export const readCurrentlyOpenFileTool: Tool = {
     },
   },
   defaultToolPolicy: "allowedWithoutPermission",
+  preprocessArgs: async (_, { ide }) => {
+    if (!ide.getCurrentFilePath) {
+      return { pathResolutionFailed: true };
+    }
+    const currentFile = await ide.getCurrentFilePath();
+    if (!currentFile) {
+      return {};
+    }
+    if (currentFile.isUntitled) {
+      return {
+        resolvedPath: {
+          uri: currentFile.path,
+          displayPath: currentFile.path,
+          isAbsolute: true,
+          isWithinWorkspace: false,
+        } satisfies ResolvedPath,
+      };
+    }
+    return {
+      resolvedPath: await resolveOutputPath(ide, currentFile.path),
+    };
+  },
+  evaluateToolCallPolicy: (
+    basePolicy: ToolPolicy,
+    _: Record<string, unknown>,
+    processedArgs?: Record<string, unknown>,
+  ): ToolPolicy => {
+    if (processedArgs?.pathResolutionFailed) {
+      return "disabled";
+    }
+    const resolvedPath = processedArgs?.resolvedPath as
+      | ResolvedPath
+      | undefined;
+    return resolvedPath
+      ? evaluateFileAccessPolicy(basePolicy, resolvedPath.isWithinWorkspace)
+      : basePolicy;
+  },
   systemMessageDescription: {
     prefix: `To view the user's currently open file, use the ${BuiltInToolNames.ReadCurrentlyOpenFile} tool.
 If the user is asking about a file and you don't see any code, use this to check the current file`,

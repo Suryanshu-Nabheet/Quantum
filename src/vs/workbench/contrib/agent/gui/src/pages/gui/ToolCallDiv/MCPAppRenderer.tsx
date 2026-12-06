@@ -9,9 +9,8 @@ import {
   buildAllowAttribute,
 } from "@modelcontextprotocol/ext-apps/app-bridge";
 import { ToolCallState } from "core";
-import { getToolNameFromMCPServer } from "core/tools/mcpToolName";
-import { generateOpenAIToolCallId } from "core/tools/systemMessageTools/systemToolUtils";
 import { renderContextItems } from "core/util/messageContent";
+import { useStore } from "react-redux";
 import {
   useCallback,
   useContext,
@@ -22,8 +21,13 @@ import {
 } from "react";
 import { HostBridgeContext } from "../../../context/HostBridge";
 import { useAppDispatch } from "../../../redux/hooks";
+import type { RootState } from "../../../redux/store";
 import { streamResponseThunk } from "../../../redux/thunks/streamResponse";
 import { CHAT_UI_TEXT_CLASS } from "../../../styles/chatLayout";
+import {
+  callMCPAppTool,
+  type MCPAppToolApprovalRequest,
+} from "../../../util/mcpAppToolCall";
 
 /**
  * Build a CSP meta tag content string from McpUiResourceCsp configuration.
@@ -97,11 +101,19 @@ export function McpAppRenderer({
 }) {
   const hostBridge = useContext(HostBridgeContext);
   const dispatch = useAppDispatch();
+  const reduxStore = useStore<RootState>();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const appBridgeRef = useRef<AppBridge | null>(null);
+  const approvalResolvers = useRef(
+    new Map<number, (approved: boolean) => void>(),
+  );
+  const nextApprovalId = useRef(0);
   const [iframeHeight, setIframeHeight] = useState(300);
   const [isInitialized, setIsInitialized] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [pendingApprovals, setPendingApprovals] = useState<
+    (MCPAppToolApprovalRequest & { id: number })[]
+  >([]);
 
   const html = toolCallState.mcpUiState?.content.text;
   const uiMeta = toolCallState.mcpUiState?.content._meta?.ui;
@@ -115,6 +127,37 @@ export function McpAppRenderer({
 
   const [permissionWarningDismissed, setPermissionWarningDismissed] =
     useState(false);
+
+  const requestMcpAppApproval = useCallback(
+    (request: MCPAppToolApprovalRequest) =>
+      new Promise<boolean>((resolve) => {
+        const id = ++nextApprovalId.current;
+        approvalResolvers.current.set(id, resolve);
+        setPendingApprovals((pending) => [...pending, { ...request, id }]);
+      }),
+    [],
+  );
+
+  const resolveMcpAppApproval = useCallback(
+    (id: number, approved: boolean) => {
+      const resolve = approvalResolvers.current.get(id);
+      if (!resolve) return;
+      approvalResolvers.current.delete(id);
+      setPendingApprovals((pending) => pending.filter((item) => item.id !== id));
+      resolve(approved);
+    },
+    [],
+  );
+
+  useEffect(
+    () => () => {
+      for (const resolve of approvalResolvers.current.values()) {
+        resolve(false);
+      }
+      approvalResolvers.current.clear();
+    },
+    [],
+  );
 
   const restrictedPermissions = useMemo(() => {
     const restricted: string[] = [];
@@ -206,31 +249,13 @@ export function McpAppRenderer({
       return {};
     };
 
-    bridge.oncalltool = async (params: any) => {
-      const output = await hostBridge.request("tools/call", {
-        toolCall: {
-          function: {
-            name: getToolNameFromMCPServer(
-              toolCallState.tool?.group ?? "",
-              params.name,
-            ),
-            arguments: JSON.stringify(params.arguments),
-          },
-          id: generateOpenAIToolCallId(),
-          type: "function",
-        },
+    bridge.oncalltool = (params) =>
+      callMCPAppTool(params, {
+        appToolName: toolCallState.toolCall.function.name,
+        getState: () => reduxStore.getState(),
+        hostBridge,
+        requestApproval: requestMcpAppApproval,
       });
-      if (output.status === "error") {
-        throw new Error(`Failed to call tool from MCP UI: ${output.error}`);
-      }
-      return {
-        content: output.content.contextItems.map((ci) => ({
-          type: "text",
-          text: renderContextItems([ci]),
-        })),
-        isError: false,
-      };
-    };
 
     bridge.onlistresources = async () => {
       return { resources: [] };
@@ -280,7 +305,13 @@ export function McpAppRenderer({
     return () => {
       appBridgeRef.current = null;
     };
-  }, [hostBridge, dispatch]);
+  }, [
+    hostBridge,
+    dispatch,
+    reduxStore,
+    requestMcpAppApproval,
+    toolCallState.toolCall.function.name,
+  ]);
 
   // Connect bridge to iframe when it loads
   const handleIframeLoad = useCallback(async () => {
@@ -354,6 +385,10 @@ export function McpAppRenderer({
   }
 
   const cspMetaContent = buildCspMetaContent(csp);
+  const activeApproval = pendingApprovals[0];
+  const approvalArguments = activeApproval
+    ? JSON.stringify(activeApproval.arguments, null, 2) ?? "{}"
+    : "";
 
   const srcdoc = `<!DOCTYPE html>
 <html>
@@ -435,6 +470,56 @@ ${html}
             >
               Proceed Anyway
             </button>
+          </div>
+        </div>
+      )}
+
+      {activeApproval && (
+        <div
+          aria-describedby="mcp-app-tool-approval-details"
+          aria-labelledby="mcp-app-tool-approval-title"
+          aria-modal="true"
+          className="absolute inset-0 z-20 flex items-center justify-center bg-black/85 p-4"
+          role="alertdialog"
+        >
+          <div className="bg-editor border-input max-h-full w-full max-w-xl overflow-auto rounded border p-4">
+            <h2
+              className="text-foreground mb-2 text-sm font-semibold"
+              id="mcp-app-tool-approval-title"
+            >
+              Allow MCP tool call?
+            </h2>
+            <p className={`text-description mb-3 ${CHAT_UI_TEXT_CLASS}`}>
+              <span className="text-foreground font-medium">
+                {activeApproval.tool.displayTitle}
+              </span>{" "}
+              from <span className="text-foreground">{activeApproval.serverName}</span>
+              wants to run once.
+            </p>
+            <pre
+              className="bg-input text-description mb-4 max-h-48 overflow-auto rounded p-3 text-xs"
+              id="mcp-app-tool-approval-details"
+            >
+              {approvalArguments.length > 3_000
+                ? `${approvalArguments.slice(0, 3_000)}\n…`
+                : approvalArguments}
+            </pre>
+            <div className="flex justify-end gap-2">
+              <button
+                className={`border-input text-foreground hover:bg-input cursor-pointer rounded border px-3 py-1.5 ${CHAT_UI_TEXT_CLASS}`}
+                onClick={() => resolveMcpAppApproval(activeApproval.id, false)}
+                type="button"
+              >
+                Deny
+              </button>
+              <button
+                className={`bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer rounded px-3 py-1.5 ${CHAT_UI_TEXT_CLASS}`}
+                onClick={() => resolveMcpAppApproval(activeApproval.id, true)}
+                type="button"
+              >
+                Allow once
+              </button>
+            </div>
           </div>
         </div>
       )}
