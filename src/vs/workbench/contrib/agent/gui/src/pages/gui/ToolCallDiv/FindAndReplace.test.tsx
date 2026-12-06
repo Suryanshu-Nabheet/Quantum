@@ -344,5 +344,22 @@ describe("FindAndReplaceDisplay", () => {
         0,
       );
     });
+
+    it("explains that file contents are read after tool approval", () => {
+      render(
+        <FindAndReplaceDisplay
+          {...defaultProps}
+          editingFileContents={undefined}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId("toggle-find-and-replace-diff"));
+
+      expect(
+        screen.getByText(/file will be read after you approve this tool call/i),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Find:")).toBeInTheDocument();
+      expect(screen.getByText("Replace with:")).toBeInTheDocument();
+    });
   });
 });

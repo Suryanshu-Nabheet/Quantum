@@ -850,6 +850,14 @@ export interface IDE {
       contents: string;
     }
   >;
+  /** Returns the active editor path without reading or returning its contents. */
+  getCurrentFilePath?(): Promise<
+    | undefined
+    | {
+        isUntitled: boolean;
+        path: string;
+      }
+  >;
 
   getPinnedFiles(): Promise<string[]>;
 

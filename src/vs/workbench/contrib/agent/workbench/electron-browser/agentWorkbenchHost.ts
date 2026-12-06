@@ -65,7 +65,7 @@ const NATIVE_IDE_OPERATIONS = new Set([
 	'getIdeInfo', 'getWorkspaceDirs', 'resolveRealPath', 'isWorkspaceRemote', 'getIdeSettings', 'isTelemetryEnabled', 'getUniqueId',
 	'readSecrets', 'writeSecrets', 'fileExists', 'readFile', 'writeFile', 'removeFile', 'readRangeInFile',
 	'getFileStats', 'getFileResults', 'getSearchResults', 'listDir', 'openFile', 'showLines', 'saveFile',
-	'getOpenFiles', 'getPinnedFiles', 'getCurrentFile', 'getClipboardContent', 'getProblems', 'showToast', 'openUrl',
+	'getOpenFiles', 'getPinnedFiles', 'getCurrentFile', 'getCurrentFilePath', 'getClipboardContent', 'getProblems', 'showToast', 'openUrl',
 	'showVirtualFile', 'runCommand', 'readFileAsDataUrl', 'getDiff', 'getTerminalContents',
 	'getDebugLocals', 'getTopLevelCallStackSources', 'getAvailableThreads', 'getBranch', 'getRepoName', 'getGitRootPath',
 	'getGitRefs', 'getGitHistory', 'getGitCommitContext',
@@ -824,6 +824,12 @@ export class AgentWorkbenchHost extends Disposable {
 				const model = (this.editorService.activeTextEditorControl as { getModel?: () => { getValue(): string } | null } | undefined)?.getModel?.();
 				const contents = model?.getValue() ?? (await this.fileService.readFile(resource)).value.toString();
 				return { isUntitled: resource.scheme === 'untitled', path: resource.toString(), contents };
+			}
+			case 'getCurrentFilePath': {
+				const resource = this.editorService.activeEditor?.resource;
+				return resource
+					? { isUntitled: resource.scheme === 'untitled', path: resource.toString() }
+					: undefined;
 			}
 			case 'getClipboardContent':
 				return { text: await this.clipboardService.readText(), copiedAt: new Date().toISOString() };

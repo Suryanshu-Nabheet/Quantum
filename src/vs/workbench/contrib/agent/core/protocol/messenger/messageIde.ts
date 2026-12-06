@@ -209,6 +209,10 @@ export class MessageIde implements IDE {
     return this.request("getCurrentFile", undefined);
   }
 
+  getCurrentFilePath() {
+    return this.request("getCurrentFilePath", undefined);
+  }
+
   getPinnedFiles(): Promise<string[]> {
     return this.request("getPinnedFiles", undefined);
   }

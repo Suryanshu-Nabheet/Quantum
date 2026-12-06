@@ -1,5 +1,9 @@
+import { ToolPolicy } from "terminal-security";
 import { Tool } from "../..";
+import { AgentError, AgentErrorReason } from "../../util/errors";
+import { ResolvedPath, resolveInputPath } from "../../util/pathResolver";
 import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "../builtIn";
+import { evaluateFileAccessPolicy } from "../policies/fileAccess";
 
 export const NO_PARALLEL_TOOL_CALLING_INSTRUCTION =
   "You can edit several files in one turn, one call per file. The calls run one after another, so a later call sees earlier writes. Do not send two calls for the same file in one turn.";
@@ -36,6 +40,35 @@ export const editFileTool: Tool = {
     },
   },
   defaultToolPolicy: "allowedWithoutPermission",
+  preprocessArgs: async (args, { ide }) => {
+    const filepath = args.filepath;
+    if (typeof filepath !== "string" || !filepath.trim()) {
+      throw new AgentError(
+        AgentErrorReason.FileNotFound,
+        "A filepath is required to edit a file.",
+      );
+    }
+    const resolvedPath = await resolveInputPath(ide, filepath);
+    if (!resolvedPath) {
+      throw new AgentError(
+        AgentErrorReason.FileNotFound,
+        `File "${filepath}" does not exist or is not accessible.`,
+      );
+    }
+    return { resolvedPath };
+  },
+  evaluateToolCallPolicy: (
+    basePolicy: ToolPolicy,
+    _: Record<string, unknown>,
+    processedArgs?: Record<string, unknown>,
+  ): ToolPolicy => {
+    const resolvedPath = processedArgs?.resolvedPath as
+      | ResolvedPath
+      | undefined;
+    return resolvedPath
+      ? evaluateFileAccessPolicy(basePolicy, resolvedPath.isWithinWorkspace)
+      : basePolicy;
+  },
   systemMessageDescription: {
     prefix: `To edit an EXISTING file, use the ${BuiltInToolNames.EditExistingFile} tool with
 - filepath: the relative filepath to the file.
