@@ -4,11 +4,9 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { Disposable } from '../../../../../base/common/lifecycle.js';
-import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { IContextKey, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { IWorkbenchContribution, WorkbenchPhase, registerWorkbenchContribution2 } from '../../../../common/contributions.js';
-import { Parts, Position, positionToString, IWorkbenchLayoutService } from '../../../../services/layout/browser/layoutService.js';
 import { Extensions as ViewExtensions, IViewContainersRegistry, IViewDescriptorService, IViewsRegistry, ViewContainer, ViewContainerLocation } from '../../../../common/views.js';
 import {
 	AGENT_LAYOUT_REASON,
@@ -42,9 +40,7 @@ class AgentLayoutContribution extends Disposable implements IWorkbenchContributi
 	private readonly _agentNativeModeContext: IContextKey<boolean>;
 
 	constructor(
-		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@IViewDescriptorService private readonly viewDescriptorService: IViewDescriptorService,
-		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		super();
@@ -85,7 +81,10 @@ class AgentLayoutContribution extends Disposable implements IWorkbenchContributi
 			}
 		}));
 
-		this.applyAgentLayout();
+		// Visibility and sidebar position follow the user's stored layout.
+		// Previously this forced both sidebars visible (and rewrote
+		// workbench.sideBar.location) on every launch, so the Agent webview
+		// and its worker were always rendered even when unwanted.
 	}
 
 	private moveContainerToPrimarySidebar(container: ViewContainer): void {
@@ -132,14 +131,6 @@ class AgentLayoutContribution extends Disposable implements IWorkbenchContributi
 		}
 	}
 
-	private applyAgentLayout(): void {
-		if (this.configurationService.getValue<string>('workbench.sideBar.location') !== positionToString(Position.LEFT)) {
-			void this.configurationService.updateValue('workbench.sideBar.location', positionToString(Position.LEFT));
-		}
-
-		this.layoutService.setPartHidden(false, Parts.SIDEBAR_PART);
-		this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
-	}
 }
 
 registerWorkbenchContribution2(AgentLayoutContribution.ID, AgentLayoutContribution, WorkbenchPhase.AfterRestored);

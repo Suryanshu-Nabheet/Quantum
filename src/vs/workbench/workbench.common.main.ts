@@ -227,9 +227,11 @@ import './contrib/notebook/browser/notebook.contribution.js';
 // Speech
 import './contrib/speech/browser/speech.contribution.js';
 
-// Chat
-import './contrib/chat/browser/chat.shared.contribution.js';
-import './contrib/inlineChat/browser/inlineChat.contribution.js';
+// Chat — upstream Copilot chat/inlineChat contributions are intentionally
+// not imported: Quantum's Agent replaces them, and their BlockStartup /
+// BlockRestore registrations (46 contributions in chat.shared alone) ran on
+// every launch for a surface the product removes. MCP and sessions
+// contributions below are retained for now.
 import './contrib/mcp/browser/mcp.contribution.js';
 import './contrib/mcp/browser/mcp.view.contribution.js';
 import './contrib/chat/browser/chatSessions/chatSessions.contribution.js';

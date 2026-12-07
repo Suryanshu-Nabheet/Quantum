@@ -42,7 +42,9 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 	properties: {
 		'agent.enableTabAutocomplete': {
 			type: 'boolean',
-			default: true,
+			// Opt-in: when on, the first completion request spawns the Agent
+			// runtime worker (large bundle) even if the panel was never opened.
+			default: false,
 			markdownDescription: localize('agent.enableTabAutocomplete', 'Enable Agent tab autocomplete. Configure models in Settings → Models.'),
 		},
 		'agent.pauseTabAutocompleteOnBattery': {
