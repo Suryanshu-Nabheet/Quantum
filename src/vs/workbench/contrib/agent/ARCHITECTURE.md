@@ -63,7 +63,9 @@ same seam without driver changes.
 
 Startup time, memory, and packaged size have not been measured against a
 pre-migration baseline. Record those measurements before making performance or
-size claims.
+size claims. (Bundle sizes, test baselines, and the optimization log are now
+recorded in `PERFORMANCE.md`; per-process runtime memory still needs a
+captured profile.)
 
 ## Bundle baseline (2026-11-29, dev build with source maps)
 
