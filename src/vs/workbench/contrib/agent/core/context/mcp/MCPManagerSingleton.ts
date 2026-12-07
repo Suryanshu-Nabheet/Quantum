@@ -36,16 +36,6 @@ export class MCPManagerSingleton {
     }
   }
 
-  createConnection(id: string, options: InternalMcpOptions): MCPConnection {
-    if (this.connections.has(id)) {
-      return this.connections.get(id)!;
-    } else {
-      const connection = new MCPConnection(options);
-      this.connections.set(id, connection);
-      return connection;
-    }
-  }
-
   getConnection(id: string) {
     return this.connections.get(id);
   }
