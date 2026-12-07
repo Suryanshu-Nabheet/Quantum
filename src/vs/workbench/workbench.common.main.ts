@@ -34,6 +34,7 @@ import './contrib/agent/workbench/browser/agentView.contribution.js';
 import './contrib/agent/workbench/browser/agentWebviewHover.contribution.js';
 import './contrib/agent/workbench/browser/agentBrowser.contribution.js';
 import './contrib/agent/workbench/browser/agentBrowserTools.contribution.js';
+import './contrib/agent/workbench/browser/agentChatCompat.contribution.js';
 import './browser/parts/titlebar/layoutQuickMenu.contribution.js';
 import './browser/actions/listCommands.js';
 import './browser/actions/navigationActions.js';
@@ -234,7 +235,8 @@ import './contrib/speech/browser/speech.contribution.js';
 // and their absence breaks debug/task/testing/MCP contribution creation.
 // A safe removal must retire those dependents too (separate change).
 import './contrib/chat/browser/chat.shared.contribution.js';
-import './contrib/inlineChat/browser/inlineChat.contribution.js';
+// inlineChat contribution intentionally not imported (Quantum Agent replaces
+// it; IInlineChatSessionService is stubbed in agentChatCompat.contribution).
 import './contrib/mcp/browser/mcp.contribution.js';
 import './contrib/mcp/browser/mcp.view.contribution.js';
 import './contrib/chat/browser/chatSessions/chatSessions.contribution.js';
