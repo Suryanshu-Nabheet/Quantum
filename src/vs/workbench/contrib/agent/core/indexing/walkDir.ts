@@ -23,6 +23,28 @@ type Entry = [string, FileType];
 
 const LIST_DIR_CACHE_TIME = 30_000; // 30 seconds
 const IGNORE_FILE_CACHE_TIME = 30_000; // 30 seconds
+/**
+ * Entry caps for the module-singleton walk caches. They previously grew
+ * without bound for the worker's lifetime (one entry per visited directory,
+ * evicted only by the 30s access TTL or a full invalidate).
+ */
+const WALK_DIR_CACHE_MAX_ENTRIES = 500;
+
+function setBoundedCacheEntry<K, V>(cache: Map<K, V>, key: K, value: V): void {
+  cache.set(key, value);
+  while (cache.size > WALK_DIR_CACHE_MAX_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) {
+      break;
+    }
+    cache.delete(oldest);
+  }
+}
+
+function touchCacheEntry<K, V>(cache: Map<K, V>, key: K, value: V): void {
+  cache.delete(key);
+  cache.set(key, value);
+}
 
 // helper struct used for the DFS walk
 type WalkableEntry = {
@@ -143,11 +165,16 @@ class DFSWalker {
         cachedListdir &&
         cachedListdir.time > Date.now() - LIST_DIR_CACHE_TIME
       ) {
+        touchCacheEntry(
+          walkDirCache.dirListCache,
+          cur.walkableEntry.uri,
+          cachedListdir,
+        );
         entries = await cachedListdir.entries;
         listDirCacheHits++;
       } else {
         const promise = this.ide.listDir(cur.walkableEntry.uri);
-        walkDirCache.dirListCache.set(cur.walkableEntry.uri, {
+        setBoundedCacheEntry(walkDirCache.dirListCache, cur.walkableEntry.uri, {
           time: Date.now(),
           entries: promise,
         });
@@ -164,6 +191,11 @@ class DFSWalker {
         cachedIgnore &&
         cachedIgnore.time > Date.now() - IGNORE_FILE_CACHE_TIME
       ) {
+        touchCacheEntry(
+          walkDirCache.dirIgnoreCache,
+          cur.walkableEntry.uri,
+          cachedIgnore,
+        );
         newIgnore = await cachedIgnore.ignore;
         ignoreCacheHits++;
       } else {
@@ -173,10 +205,14 @@ class DFSWalker {
           this.ide,
           defaultAndGlobalIgnores,
         );
-        walkDirCache.dirIgnoreCache.set(cur.walkableEntry.uri, {
-          time: Date.now(),
-          ignore: ignorePromise,
-        });
+        setBoundedCacheEntry(
+          walkDirCache.dirIgnoreCache,
+          cur.walkableEntry.uri,
+          {
+            time: Date.now(),
+            ignore: ignorePromise,
+          },
+        );
         newIgnore = await ignorePromise;
       }
 

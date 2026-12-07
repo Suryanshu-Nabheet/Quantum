@@ -70,10 +70,8 @@ export class HistoryManager {
         (session) => session.sessionId !== sessionId,
       );
 
-      writeAtomically(
-        sessionsListFile,
-        JSON.stringify(sessionsList, undefined, 2),
-      );
+      // Compact JSON: pretty-printing inflated every save's stringify+write.
+      writeAtomically(sessionsListFile, JSON.stringify(sessionsList));
     });
   }
 
@@ -135,7 +133,7 @@ export class HistoryManager {
 
       writeAtomically(
         getSessionFilePath(session.sessionId),
-        JSON.stringify(orderedSession, undefined, 2),
+        JSON.stringify(orderedSession),
       );
 
       // Read and update the sessions list
@@ -182,7 +180,7 @@ export class HistoryManager {
 
         writeAtomically(
           sessionsListFilePath,
-          JSON.stringify(sessionsList, undefined, 2),
+          JSON.stringify(sessionsList),
         );
       } catch (error) {
         if (error instanceof SyntaxError) {
