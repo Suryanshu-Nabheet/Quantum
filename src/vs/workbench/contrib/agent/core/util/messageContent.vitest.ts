@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   stripImages,
   renderChatMessage,
+  chatMessageHasText,
   renderContextItems,
   normalizeToMessageParts,
 } from "./messageContent.js";
@@ -55,6 +56,61 @@ describe("messageContent utility functions", () => {
         toolCallId: "1",
       };
       expect(renderChatMessage(message)).toBe("Command output message");
+    });
+  });
+
+  describe("chatMessageHasText", () => {
+    it("matches renderChatMessage(...).trim().length > 0 for string content", () => {
+      const cases: Array<[string, boolean]> = [
+        ["", false],
+        ["   \n\t ", false],
+        ["hello", true],
+        ["  hello  ", true],
+      ];
+      for (const [content, expected] of cases) {
+        const message: ChatMessage = { role: "assistant", content };
+        expect(chatMessageHasText(message)).toBe(expected);
+        expect(renderChatMessage(message).trim().length > 0).toBe(expected);
+      }
+    });
+
+    it("ignores non-text parts and whitespace-only text parts", () => {
+      const imageOnly: ChatMessage = {
+        role: "assistant",
+        content: [
+          { type: "text", text: "  " },
+          {
+            type: "imageUrl",
+            imageUrl: { url: "http://example.com/image.png" },
+          },
+        ],
+      };
+      expect(chatMessageHasText(imageOnly)).toBe(false);
+
+      const withText: ChatMessage = {
+        role: "assistant",
+        content: [
+          {
+            type: "imageUrl",
+            imageUrl: { url: "http://example.com/image.png" },
+          },
+          { type: "text", text: "caption" },
+        ],
+      };
+      expect(chatMessageHasText(withText)).toBe(true);
+    });
+
+    it("treats tool message content like renderChatMessage", () => {
+      expect(
+        chatMessageHasText({
+          role: "tool",
+          content: "output",
+          toolCallId: "1",
+        }),
+      ).toBe(true);
+      expect(
+        chatMessageHasText({ role: "tool", content: " ", toolCallId: "1" }),
+      ).toBe(false);
     });
   });
 

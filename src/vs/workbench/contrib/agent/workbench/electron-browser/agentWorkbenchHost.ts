@@ -116,14 +116,13 @@ export class AgentWorkbenchHost extends Disposable {
 		this._register(agentService.onDidReceiveCoreMessage(message => this.postCoreMessageToSettings(message)));
 		this._register(agentService.onDidReceiveRuntimeChunk(chunk => {
 			const messageType = this.settingsInvocationTypes.get(chunk.messageId);
-			if (messageType && this.settingsEditor && !this.settingsEditor.isDisposed()) {
-				for (const content of chunk.contents) {
-					void this.settingsEditor.webview.postMessage({
-						messageType,
-						messageId: chunk.messageId,
-						data: { done: false, content, status: 'success' },
-					});
-				}
+			if (messageType && this.settingsEditor && !this.settingsEditor.isDisposed() && chunk.contents.length > 0) {
+				// Forward the worker's coalesced batch as a single webview message.
+				void this.settingsEditor.webview.postMessage({
+					messageType,
+					messageId: chunk.messageId,
+					data: { done: false, contents: chunk.contents, status: 'success' },
+				});
 			}
 		}));
 	}

@@ -382,10 +382,11 @@ describe("streamResponseThunk", () => {
     const streamUpdates = dispatchedActions.filter(
       (a: any) => a.type === "session/streamUpdate",
     );
-    expect(streamUpdates[0].payload).toEqual([
+    // Stream chunks are frame-coalesced into store dispatches, so assert the
+    // delivered chunk sequence rather than per-dispatch payloads.
+    const deliveredChunks = streamUpdates.flatMap((a: any) => a.payload);
+    expect(deliveredChunks.slice(0, 2)).toEqual([
       { role: "assistant", content: "I'll search the codebase for you." },
-    ]);
-    expect(streamUpdates[1].payload).toEqual([
       {
         role: "assistant",
         content: "",

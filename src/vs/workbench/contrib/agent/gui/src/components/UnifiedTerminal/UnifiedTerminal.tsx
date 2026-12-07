@@ -202,8 +202,14 @@ function AnsiRenderer({
   children?: string;
   linkify?: boolean;
 }) {
-  const ansiContent = ansiToJSON(children ?? "", false).map((bundle, i) =>
-    convertBundleIntoReact(linkify, false, bundle, i),
+  // Parsing ANSI on every parent render made terminal rows re-parse per
+  // streamed chunk even when their own output was unchanged.
+  const ansiContent = useMemo(
+    () =>
+      ansiToJSON(children ?? "", false).map((bundle, i) =>
+        convertBundleIntoReact(linkify, false, bundle, i),
+      ),
+    [children, linkify],
   );
 
   return <>{ansiContent}</>;
