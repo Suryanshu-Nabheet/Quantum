@@ -48,19 +48,22 @@ describe("MCPManagerSingleton", () => {
       writable: true,
     });
 
-    // Override createConnection to use our TestMCPConnection
-    manager.createConnection = function (
-      id: string,
-      options: InternalMcpOptions,
-    ): MCPConnection {
-      if (this.connections.has(id)) {
-        return this.connections.get(id)!;
-      }
-      const connection = new TestMCPConnection(options);
-      this.connections.set(id, connection);
-      return connection;
-    };
   });
+
+  // Get-or-create a TestMCPConnection in the manager's map (the production
+  // createConnection helper was removed; setConnections is the prod path).
+  function createTestConnection(
+    id: string,
+    options: InternalMcpOptions,
+  ): TestMCPConnection {
+    const existing = manager.connections.get(id);
+    if (existing) {
+      return existing as TestMCPConnection;
+    }
+    const connection = new TestMCPConnection(options);
+    manager.connections.set(id, connection);
+    return connection;
+  }
 
   describe("getInstance", () => {
     it("should create singleton instance", () => {
@@ -70,15 +73,15 @@ describe("MCPManagerSingleton", () => {
     });
   });
 
-  describe("createConnection", () => {
+  describe("createTestConnection", () => {
     it("should create new connection if none exists", () => {
-      const connection = manager.createConnection("test-id", testOptions);
+      const connection = createTestConnection("test-id", testOptions);
       expect(connection).toBeInstanceOf(MCPConnection);
     });
 
     it("should return existing connection if exists", () => {
-      const connection1 = manager.createConnection("test-id", testOptions);
-      const connection2 = manager.createConnection("test-id", testOptions);
+      const connection1 = createTestConnection("test-id", testOptions);
+      const connection2 = createTestConnection("test-id", testOptions);
       expect(connection1).toBe(connection2);
     });
   });
@@ -89,7 +92,7 @@ describe("MCPManagerSingleton", () => {
     });
 
     it("should return existing connection", () => {
-      const connection = manager.createConnection("test-id", testOptions);
+      const connection = createTestConnection("test-id", testOptions);
       expect(manager.getConnection("test-id")).toBe(connection);
     });
   });
@@ -105,7 +108,7 @@ describe("MCPManagerSingleton", () => {
 
     it("should remove old connections", () => {
       // Create initial connection
-      const connection = manager.createConnection(
+      const connection = createTestConnection(
         "test-id",
         testOptions,
       ) as TestMCPConnection;
@@ -123,7 +126,7 @@ describe("MCPManagerSingleton", () => {
 
   describe("refreshConnection", () => {
     it("should refresh specific connection", async () => {
-      const connection = manager.createConnection(
+      const connection = createTestConnection(
         "test-id",
         testOptions,
       ) as TestMCPConnection;
@@ -145,12 +148,12 @@ describe("MCPManagerSingleton", () => {
 
   describe("refreshConnections", () => {
     it("should refresh all connections", async () => {
-      const connection1 = manager.createConnection("test-id-1", {
+      const connection1 = createTestConnection("test-id-1", {
         ...testOptions,
         id: "test-id-1",
       }) as TestMCPConnection;
 
-      const connection2 = manager.createConnection("test-id-2", {
+      const connection2 = createTestConnection("test-id-2", {
         ...testOptions,
         id: "test-id-2",
       }) as TestMCPConnection;
@@ -170,7 +173,7 @@ describe("MCPManagerSingleton", () => {
     it("should call onConnectionsRefreshed if defined", async () => {
       const mockCallback = vi.fn();
       manager.onConnectionsRefreshed = mockCallback;
-      manager.createConnection("test-id", testOptions);
+      createTestConnection("test-id", testOptions);
 
       await manager.refreshConnections(true);
 
@@ -180,7 +183,7 @@ describe("MCPManagerSingleton", () => {
 
   describe("getStatuses", () => {
     it("should return statuses for all connections", () => {
-      const connection = manager.createConnection(
+      const connection = createTestConnection(
         "test-id",
         testOptions,
       ) as TestMCPConnection;
