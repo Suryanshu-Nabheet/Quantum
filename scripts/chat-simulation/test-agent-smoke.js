@@ -57,8 +57,9 @@ async function waitForCDP(port, timeoutMs = 60_000) {
 	throw new Error(`Timed out waiting for CDP on port ${port}`);
 }
 
-// The agent view lives in the secondary sidebar; AgentLayoutContribution
-// un-hides the auxiliary bar at startup so the panel is visible by default.
+// The agent view lives in the secondary sidebar. The layout contribution no
+// longer forces the auxiliary bar visible at startup, so the smoke opens the
+// panel explicitly via the command palette (agent.openPanel) below.
 
 /** @returns {never} */
 function fail(message) {
@@ -104,25 +105,31 @@ function seedAgentConfig(agentGlobalDir) {
 	);
 }
 
-/** @param {import('playwright').Browser} browser */
-async function findAgentWebviewPage(browser) {
-	// The Agent GUI is its own webview target with the Vite bundle loaded.
+/**
+ * The Agent GUI webview is an out-of-process iframe target
+ * (vscode-webview://...), not a Playwright page, so search frames.
+ * @param {import('playwright').Browser} browser
+ * @returns {Promise<{ frame: import('playwright').Frame, page: import('playwright').Page }>}
+ */
+async function findAgentWebviewFrame(browser) {
 	const deadline = Date.now() + 30_000;
 	while (Date.now() < deadline) {
 		const pages = browser.contexts().flatMap(ctx => ctx.pages());
 		for (const page of pages) {
-			const isAgentGui = await page.evaluate(() =>
-				!!document.querySelector('#root') &&
-				!!Array.from(document.querySelectorAll('link, script')).some(el =>
-					(el.getAttribute('src') || el.getAttribute('href') || '').includes('assets/index'))
-			).catch(() => false);
-			if (isAgentGui) {
-				return page;
+			for (const frame of page.frames()) {
+				const isAgentGui = await frame.evaluate(() =>
+					!!document.querySelector('#root') &&
+					!!Array.from(document.querySelectorAll('link, script')).some(el =>
+						(el.getAttribute('src') || el.getAttribute('href') || '').includes('assets/index'))
+				).catch(() => false);
+				if (isAgentGui) {
+					return { frame, page };
+				}
 			}
 		}
 		await new Promise(r => setTimeout(r, 500));
 	}
-	throw new Error('Timed out waiting for the Agent webview page');
+	throw new Error('Timed out waiting for the Agent webview frame');
 }
 
 /** @param {import('playwright').Browser} browser */
@@ -151,17 +158,20 @@ async function main() {
 		fail(`dev build not found at ${electronPath} — run ./scripts/setup.sh first`);
 	}
 
-	const runId = `agent-smoke-${Date.now()}`;
-	const tmpBase = path.join(os.tmpdir(), 'quantum-agent-smoke');
-	const userDataDir = path.join(tmpBase, runId, 'user-data');
-	const agentGlobalDir = path.join(tmpBase, runId, 'agent-global');
-	const logsDir = path.join(tmpBase, runId, 'logs');
-	const screenshotDir = path.join(tmpBase, runId, 'screenshots');
+	// Short tmp dir: Electron's main socket path
+	// (<user-data-dir>/1.12-main.sock) must fit the 103-char sun_path limit;
+	// a long TMPDIR + nested run dirs exceeded it and Electron exited with
+	// ENOTSOCK before the workbench finished starting.
+	const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'qsmoke-'));
+	const userDataDir = path.join(tmpBase, 'user-data');
+	const agentGlobalDir = path.join(tmpBase, 'agent-global');
+	const logsDir = path.join(tmpBase, 'logs');
+	const screenshotDir = path.join(tmpBase, 'screenshots');
 	fs.mkdirSync(userDataDir, { recursive: true });
 	fs.mkdirSync(logsDir, { recursive: true });
 	fs.mkdirSync(screenshotDir, { recursive: true });
 	seedAgentConfig(agentGlobalDir);
-	console.log(`Agent smoke run: ${path.join(tmpBase, runId)}`);
+	console.log(`Agent smoke run: ${tmpBase}`);
 
 	// -- Launch --------------------------------------------------------------
 
@@ -190,13 +200,17 @@ async function main() {
 	];
 
 	const { spawn, execSync } = require('child_process');
+	const electronLogPath = path.join(logsDir, 'electron.log');
 	const child = spawn(electronPath, args, {
 		cwd: ROOT,
 		env,
-		stdio: ['ignore', 'ignore', 'ignore'],
+		stdio: ['ignore', fs.openSync(electronLogPath, 'w'), fs.openSync(electronLogPath, 'a')],
 	});
 	let exitedEarly = '';
-	child.once('exit', (code, signal) => { exitedEarly = `Electron exited before the smoke finished (code=${code} signal=${signal})`; });
+	child.once('exit', (code, signal) => {
+		exitedEarly = `Electron exited before the smoke finished (code=${code} signal=${signal})`;
+		console.error(`[smoke] electron exited code=${code} signal=${signal} at ${new Date().toISOString()}; see ${path.join(logsDir, 'electron.log')}`);
+	});
 
 	try {
 		await waitForCDP(port);
@@ -204,43 +218,95 @@ async function main() {
 		const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
 
 		// -- Locate the Agent panel -------------------------------------------
-		// AgentLayoutContribution opens the auxiliary bar (Agent's home) at
-		// startup, so the panel should already be visible in a fresh profile.
-
 		const workbench = await findWorkbenchPage(browser);
 		pass('found workbench page');
 
-		const agentPage = await findAgentWebviewPage(browser);
-		pass('found Agent webview page');
+		// Open the Agent panel explicitly; startup visibility is the user's
+		// stored layout choice, not forced by the layout contribution.
+		await workbench.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+P' : 'Control+Shift+P');
+		await workbench.waitForTimeout(800);
+		await workbench.keyboard.type('Open Agent Panel');
+		await workbench.waitForTimeout(800);
+		await workbench.keyboard.press('Enter');
+		pass('opened Agent panel (agent.openPanel via palette)');
+
+		const { frame: agentFrame } = await findAgentWebviewFrame(browser);
+		pass('found Agent webview frame');
+
+		// A fresh profile shows the Quantum welcome onboarding overlay,
+		// which intercepts pointer events over the panel. Walk it to
+		// completion (Continue → Get Started) as a user would.
+		for (let step = 0; step < 8; step++) {
+			const action = await workbench.evaluate(() => {
+				const overlay = document.querySelector('.onboarding-overlay');
+				if (!overlay) {
+					return 'gone';
+				}
+				const style = getComputedStyle(overlay);
+				if (style.display === 'none' || style.visibility === 'hidden') {
+					return 'gone';
+				}
+				const btn = Array.from(overlay.querySelectorAll('button')).find(b =>
+					/continue|get started|finish|done/i.test(b.innerText || '') &&
+					!b.classList.contains('is-hidden') &&
+					b.offsetParent !== null);
+				if (!btn) {
+					return 'no-button';
+				}
+				btn.click();
+				return `clicked:${btn.innerText.trim()}`;
+			}).catch(() => 'gone');
+			if (action === 'gone' || action === 'no-button') {
+				break;
+			}
+			await workbench.waitForTimeout(1000);
+		}
+		pass('dismissed welcome onboarding (if present)');
 
 		// The webview needs a moment to mount; wait for the main input.
-		const inputSelector = 'textarea, [contenteditable="true"], input[type="text"]';
-		await agentPage.waitForSelector(inputSelector, { timeout: 30_000 });
+		// Prefer the visible TipTap/ProseMirror editor: a generic textarea
+		// selector matches ProseMirror's hidden textarea at the frame top,
+		// whose click point lands under the host view header.
+		const inputSelector = '.ProseMirror[contenteditable="true"]';
+		try {
+			await agentFrame.waitForSelector(inputSelector, { state: 'visible', timeout: 10_000 });
+		} catch {
+			await agentFrame.waitForSelector('textarea, [contenteditable="true"], input[type="text"]', { timeout: 30_000 });
+		}
 		pass('Agent input rendered');
-		await agentPage.screenshot({ path: path.join(screenshotDir, '01-agent-panel.png') });
+		await workbench.screenshot({ path: path.join(screenshotDir, '01-agent-panel.png') });
 
 		// -- Drive one agent turn ---------------------------------------------
 
-		const input = await agentPage.$(inputSelector);
+		const input = (await agentFrame.$(inputSelector)) ?? await agentFrame.$('textarea, [contenteditable="true"], input[type="text"]');
 		if (!input) {
 			fail('Agent input not found');
 		}
 		await input.click();
-		await input.type('Hello from the Agent smoke test', { delay: 15 });
-		await agentPage.keyboard.press('Enter');
+		// Palette typing can leak into the freshly focused editor; start clean.
+		await workbench.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+		await workbench.keyboard.press('Backspace');
+		if (typeof input.pressSequentially === 'function') {
+			await input.pressSequentially('Hello from the Agent smoke test', { delay: 15 });
+		} else {
+			await input.type('Hello from the Agent smoke test', { delay: 15 });
+		}
+		// Keyboard events go to the focused element (inside the webview
+		// frame), dispatched via the owning workbench page.
+		await workbench.keyboard.press('Enter');
 		pass('sent user message');
 
 		// MockLLM replies with "Test Completion" and the response renders in
 		// the transcript area.
 		const responseSelector = 'text=Test Completion';
 		try {
-			await agentPage.waitForSelector(responseSelector, { timeout: 30_000 });
+			await agentFrame.waitForSelector(responseSelector, { timeout: 30_000 });
 		} catch {
-			const bodyText = await agentPage.evaluate(() => document.body.innerText.slice(0, 2000));
+			const bodyText = await agentFrame.evaluate(() => document.body.innerText.slice(0, 2000));
 			fail(`model response did not render. Webview text:\n${bodyText}`);
 		}
 		pass('model response rendered');
-		await agentPage.screenshot({ path: path.join(screenshotDir, '02-agent-turn.png') });
+		await workbench.screenshot({ path: path.join(screenshotDir, '02-agent-turn.png') });
 
 		await browser.close().catch(() => { });
 		console.log(`\nAGENT SMOKE PASSED — screenshots in ${screenshotDir}`);
@@ -261,7 +327,7 @@ async function main() {
 		} catch { }
 		if (!keepData) {
 			// Screenshots are the proof; keep the run dir only when asked.
-			fs.rmSync(path.join(tmpBase, runId, 'user-data'), { recursive: true, force: true, maxRetries: 3 });
+			fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 3 });
 		}
 	}
 	process.exit(process.exitCode ?? 0);
