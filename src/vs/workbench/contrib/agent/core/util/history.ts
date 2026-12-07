@@ -39,6 +39,16 @@ export class HistoryManager {
       })
       .reverse();
 
+    // Workspace filter applies before limit/offset so paging counts only
+    // matching sessions (restoreActiveSession previously lost workspaces
+    // whose newest session fell outside the global newest-100 window).
+    if (options.workspaceDirectories?.length) {
+      const dirs = new Set(options.workspaceDirectories);
+      sessions = sessions.filter((session) =>
+        dirs.has(session.workspaceDirectory),
+      );
+    }
+
     // Apply limit and offset
     if (options.limit) {
       const offset = options.offset || 0;

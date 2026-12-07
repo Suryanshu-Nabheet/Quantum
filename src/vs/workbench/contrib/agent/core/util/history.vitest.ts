@@ -138,6 +138,35 @@ describe("Many sessions created", () => {
     expect(sessionIds.every(isSessionIdInList)).toBe(true);
   });
 
+  test("Workspace filter applies before limit", () => {
+    historyManager.save({
+      history: [],
+      title: "ws-a-old",
+      workspaceDirectory: "filterWsA",
+      sessionId: "filter-ws-a-old",
+    });
+    historyManager.save({
+      history: [],
+      title: "ws-b-newer",
+      workspaceDirectory: "filterWsB",
+      sessionId: "filter-ws-b-newer",
+    });
+    historyManager.save({
+      history: [],
+      title: "ws-a-new",
+      workspaceDirectory: "filterWsA",
+      sessionId: "filter-ws-a-new",
+    });
+
+    const filtered = historyManager.list({
+      workspaceDirectories: ["filterWsA"],
+      limit: 1,
+    });
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0].sessionId).toBe("filter-ws-a-new");
+    expect(filtered[0].workspaceDirectory).toBe("filterWsA");
+  });
+
   test("Delete all sessions", () => {
     let sessions = historyManager.list({});
 

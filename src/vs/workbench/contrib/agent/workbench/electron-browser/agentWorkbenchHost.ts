@@ -168,7 +168,7 @@ export class AgentWorkbenchHost extends Disposable {
 		if (!folders.length) {
 			return undefined;
 		}
-		const sessions = await this.invokeCoreRequest('history/list', {}) as BaseSessionMetadata[];
+		const sessions = await this.invokeCoreRequest('history/list', { workspaceDirectories: folders }) as BaseSessionMetadata[];
 		const matching = sessions.filter(session => folders.includes(session.workspaceDirectory));
 		const activeId = this.storageService.get(ACTIVE_AGENT_SESSION_STORAGE_KEY, StorageScope.WORKSPACE);
 		const candidates = [...matching.filter(session => session.sessionId === activeId), ...matching.filter(session => session.sessionId !== activeId)];
