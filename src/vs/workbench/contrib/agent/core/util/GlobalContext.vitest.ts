@@ -274,4 +274,37 @@ describe("GlobalContext", () => {
       consoleWarnMock.mockRestore();
     });
   });
+
+  describe("read cache", () => {
+    it("observes external writes to the file", () => {
+      globalContext.update("indexingPaused", true);
+      expect(globalContext.get("indexingPaused")).toBe(true);
+
+      fs.writeFileSync(
+        globalContextFilePath,
+        JSON.stringify({ indexingPaused: false }),
+      );
+      expect(globalContext.get("indexingPaused")).toBe(false);
+    });
+
+    it("observes writes made through another instance", () => {
+      globalContext.update("indexingPaused", true);
+      expect(globalContext.get("indexingPaused")).toBe(true);
+
+      const other = new GlobalContext();
+      other.update("indexingPaused", false);
+      expect(globalContext.get("indexingPaused")).toBe(false);
+    });
+
+    it("does not let callers mutate the cached copy", () => {
+      globalContext.update("lastSelectedProfileForWorkspace", {
+        "workspace-1": "profile-1",
+      });
+      const value = globalContext.get("lastSelectedProfileForWorkspace")!;
+      value["workspace-1"] = "mutated";
+      expect(globalContext.get("lastSelectedProfileForWorkspace")).toEqual({
+        "workspace-1": "profile-1",
+      });
+    });
+  });
 });
