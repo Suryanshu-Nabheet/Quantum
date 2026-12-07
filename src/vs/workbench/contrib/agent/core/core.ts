@@ -356,16 +356,21 @@ export class Core {
 
     // History
     on("history/list", async (msg) => {
-      const localSessions = historyManager.list(msg.data);
+      // Workspace filtering happens in list(); sorting and paging happen
+      // here exactly once (previously limit was applied in both places and
+      // offset was dropped by the second slice).
+      const localSessions = historyManager.list({
+        workspaceDirectories: msg.data?.workspaceDirectories,
+      });
 
       const allSessions = [...localSessions].sort(
         (a, b) =>
           new Date(b.dateCreated).getTime() - new Date(a.dateCreated).getTime(),
       );
 
-      // Apply limit if specified
       const limit = msg.data?.limit ?? 100;
-      return allSessions.slice(0, limit);
+      const offset = msg.data?.offset ?? 0;
+      return allSessions.slice(offset, offset + limit);
     });
 
     on("history/delete", (msg) => {
