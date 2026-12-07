@@ -38,7 +38,12 @@ import { useWebviewListener } from "./useWebviewListener";
 function ParallelListeners() {
   const dispatch = useAppDispatch();
   const hostBridge = useContext(HostBridgeContext);
-  const history = useAppSelector((store) => store.session.history);
+  // Primitive selectors only: subscribing to the history array re-ran this
+  // component (and re-registered its webview listener) on every chunk.
+  const historyLength = useAppSelector((store) => store.session.history.length);
+  const isHistoryEmpty = useAppSelector(
+    (store) => store.session.history.length === 0,
+  );
   const isInEdit = useAppSelector((store) => store.session.isInEdit);
   const selectedProfileId = useAppSelector(
     (store) => store.profiles.selectedProfileId,
@@ -230,9 +235,9 @@ function ParallelListeners() {
   useWebviewListener(
     "getWebviewHistoryLength",
     async () => {
-      return history.length;
+      return historyLength;
     },
-    [history],
+    [historyLength],
   );
 
   useWebviewListener(
@@ -275,9 +280,9 @@ function ParallelListeners() {
 
   useEffect(() => {
     if (!isInEdit) {
-      dispatch(setLastNonEditSessionEmpty(history.length === 0));
+      dispatch(setLastNonEditSessionEmpty(isHistoryEmpty));
     }
-  }, [isInEdit, history]);
+  }, [dispatch, isInEdit, isHistoryEmpty]);
 
   useEffect(() => {
     migrateLocalStorage(dispatch);
