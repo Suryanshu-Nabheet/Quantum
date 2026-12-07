@@ -72,14 +72,14 @@ export class AgentViewPane extends ViewPane {
 		this._register(agentService.onDidReceiveCoreMessage(message => this.postCoreMessageToGui(message)));
 		this._register(agentService.onDidReceiveRuntimeChunk(chunk => {
 			const messageType = this.invocationTypes.get(chunk.messageId);
-			if (messageType) {
-				for (const content of chunk.contents) {
-					this.postOrQueueGuiMessage({
-						messageType,
-						messageId: chunk.messageId,
-						data: { done: false, content, status: 'success' },
-					});
-				}
+			if (messageType && chunk.contents.length > 0) {
+				// Forward the worker's coalesced batch as a single webview
+				// message; the webview buffers each logical chunk in order.
+				this.postOrQueueGuiMessage({
+					messageType,
+					messageId: chunk.messageId,
+					data: { done: false, contents: chunk.contents, status: 'success' },
+				});
 			}
 		}));
 		this._register(this.onDidChangeBodyVisibility(() => this.updateVisibility()));
