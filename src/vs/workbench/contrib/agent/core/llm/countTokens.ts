@@ -51,7 +51,13 @@ class NonWorkerAsyncEncoder implements AsyncEncoder {
 
 let gptEncoding: Encoding | null = null;
 const llamaEncoding = new LlamaEncoding();
-const llamaAsyncEncoder = new LlamaAsyncEncoder();
+// Lazy: constructing the pool at module load spawned workerpool state for
+// every worker thread even when async counting was never used.
+let llamaAsyncEncoder: LlamaAsyncEncoder | null = null;
+function getLlamaAsyncEncoder(): LlamaAsyncEncoder {
+  llamaAsyncEncoder ??= new LlamaAsyncEncoder();
+  return llamaAsyncEncoder;
+}
 
 function asyncEncoderForModel(modelName: string): AsyncEncoder {
   // Temporary due to issues packaging the worker files
@@ -63,9 +69,9 @@ function asyncEncoderForModel(modelName: string): AsyncEncoder {
   const modelType = autodetectTemplateType(modelName);
   if (!modelType || modelType === "none") {
     // js-tiktoken in workers is unreliable; use llama encoder fallback instead.
-    return llamaAsyncEncoder;
+    return getLlamaAsyncEncoder();
   }
-  return llamaAsyncEncoder;
+  return getLlamaAsyncEncoder();
 }
 
 function encodingForModel(modelName: string): Encoding {
@@ -591,8 +597,9 @@ function assembleChatMessages({
 
 async function cleanupAsyncEncoders(): Promise<void> {
   try {
-    await llamaAsyncEncoder.close();
+    await llamaAsyncEncoder?.close();
   } catch (e) {}
+  llamaAsyncEncoder = null;
 }
 
 export {
