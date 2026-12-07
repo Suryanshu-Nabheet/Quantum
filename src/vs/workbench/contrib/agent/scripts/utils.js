@@ -17,7 +17,6 @@ function copyTokenizers() {
   const tokenizerFiles = [
     "../core/llm/llamaTokenizerWorkerPool.mjs",
     "../core/llm/llamaTokenizer.mjs",
-    "../core/llm/tiktokenWorkerPool.mjs",
   ];
 
   for (const relativePath of tokenizerFiles) {

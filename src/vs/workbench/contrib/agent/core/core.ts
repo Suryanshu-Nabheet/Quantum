@@ -24,7 +24,7 @@ import {
   updateModel,
 } from "./config/util";
 
-import { countTokens } from "./llm/countTokens";
+import { cleanupAsyncEncoders, countTokens } from "./llm/countTokens";
 import Lemonade from "./llm/llms/Lemonade";
 import Ollama from "./llm/llms/Ollama";
 import { callTool } from "./tools/callTool";
@@ -234,6 +234,7 @@ export class Core {
 			killAllRunningTerminalProcesses(),
 			MCPManagerSingleton.getInstance().shutdown(),
 			TTS.kill(),
+			cleanupAsyncEncoders(),
 		]);
   }
 
