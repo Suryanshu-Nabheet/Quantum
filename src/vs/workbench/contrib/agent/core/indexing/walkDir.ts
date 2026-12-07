@@ -89,6 +89,49 @@ class WalkDirCache {
 }
 export const walkDirCache = new WalkDirCache();
 
+/**
+ * Cached directory listing shared by the DFS walker and `shouldIgnore`
+ * (which previously did an uncached IPC listDir per ancestor per file).
+ * Entries expire after LIST_DIR_CACHE_TIME and are dropped by
+ * `walkDirCache.invalidate()` on workspace file events.
+ */
+export async function getCachedListDir(
+  ide: IDE,
+  dirUri: string,
+): Promise<[string, FileType][]> {
+  const cached = walkDirCache.dirListCache.get(dirUri);
+  if (cached && cached.time > Date.now() - LIST_DIR_CACHE_TIME) {
+    touchCacheEntry(walkDirCache.dirListCache, dirUri, cached);
+    return cached.entries;
+  }
+  const promise = ide.listDir(dirUri);
+  setBoundedCacheEntry(walkDirCache.dirListCache, dirUri, {
+    time: Date.now(),
+    entries: promise,
+  });
+  return promise;
+}
+
+/** Cached ignore context for a directory; see `getCachedListDir`. */
+export async function getCachedIgnoreContext(
+  ide: IDE,
+  dirUri: string,
+  entries: [string, FileType][],
+  defaultAndGlobalIgnores: Ignore,
+): Promise<Ignore> {
+  const cached = walkDirCache.dirIgnoreCache.get(dirUri);
+  if (cached && cached.time > Date.now() - IGNORE_FILE_CACHE_TIME) {
+    touchCacheEntry(walkDirCache.dirIgnoreCache, dirUri, cached);
+    return cached.ignore;
+  }
+  const promise = getIgnoreContext(dirUri, entries, ide, defaultAndGlobalIgnores);
+  setBoundedCacheEntry(walkDirCache.dirIgnoreCache, dirUri, {
+    time: Date.now(),
+    ignore: promise,
+  });
+  return promise;
+}
+
 class DFSWalker {
   constructor(
     private readonly uri: string,
@@ -106,8 +149,6 @@ class DFSWalker {
     let yieldedFiles = 0;
     let yieldedDirs = 0;
     let yieldedEntries = 0;
-    let listDirCacheHits = 0;
-    let ignoreCacheHits = 0;
 
     let section = Date.now();
     const defaultAndGlobalIgnores = ignore()
@@ -157,64 +198,16 @@ class DFSWalker {
       }
 
       section = Date.now();
-      let entries: [string, FileType][] = [];
-      const cachedListdir = walkDirCache.dirListCache.get(
-        cur.walkableEntry.uri,
-      );
-      if (
-        cachedListdir &&
-        cachedListdir.time > Date.now() - LIST_DIR_CACHE_TIME
-      ) {
-        touchCacheEntry(
-          walkDirCache.dirListCache,
-          cur.walkableEntry.uri,
-          cachedListdir,
-        );
-        entries = await cachedListdir.entries;
-        listDirCacheHits++;
-      } else {
-        const promise = this.ide.listDir(cur.walkableEntry.uri);
-        setBoundedCacheEntry(walkDirCache.dirListCache, cur.walkableEntry.uri, {
-          time: Date.now(),
-          entries: promise,
-        });
-        entries = await promise;
-      }
+      const entries = await getCachedListDir(this.ide, cur.walkableEntry.uri);
       listDirTime += Date.now() - section;
 
       section = Date.now();
-      let newIgnore: Ignore;
-      const cachedIgnore = walkDirCache.dirIgnoreCache.get(
+      const newIgnore = await getCachedIgnoreContext(
+        this.ide,
         cur.walkableEntry.uri,
+        entries,
+        defaultAndGlobalIgnores,
       );
-      if (
-        cachedIgnore &&
-        cachedIgnore.time > Date.now() - IGNORE_FILE_CACHE_TIME
-      ) {
-        touchCacheEntry(
-          walkDirCache.dirIgnoreCache,
-          cur.walkableEntry.uri,
-          cachedIgnore,
-        );
-        newIgnore = await cachedIgnore.ignore;
-        ignoreCacheHits++;
-      } else {
-        const ignorePromise = getIgnoreContext(
-          cur.walkableEntry.uri,
-          entries,
-          this.ide,
-          defaultAndGlobalIgnores,
-        );
-        setBoundedCacheEntry(
-          walkDirCache.dirIgnoreCache,
-          cur.walkableEntry.uri,
-          {
-            time: Date.now(),
-            ignore: ignorePromise,
-          },
-        );
-        newIgnore = await ignorePromise;
-      }
 
       const ignoreContexts = [
         ...cur.ignoreContexts,
@@ -314,7 +307,7 @@ class DFSWalker {
       }
     }
     // console.log(
-    //   `Walk Dir Result:\nSource: ${this.options.source ?? "unknown"}\nDir: ${this.uri}\nDuration: ${Date.now() - start}ms:\n\tList dir: ${listDirTime}ms (${listDirCacheHits}/${dirs} cache hits)\n\tIgnore files: ${ignoreFileTime}ms (${ignoreCacheHits}/${dirs} cache hits)\n\tIgnoring: ${ignoreTime}ms`,
+    //   `Walk Dir Result:\nSource: ${this.options.source ?? "unknown"}\nDir: ${this.uri}\nDuration: ${Date.now() - start}ms:\n\tList dir: ${listDirTime}ms\n\tIgnore files: ${ignoreFileTime}ms\n\tIgnoring: ${ignoreTime}ms`,
     // );
   }
 

@@ -3,7 +3,7 @@ import type { FileType, IDE } from "../";
 import { findUriInDirs, getUriPathBasename } from "../util/uri";
 import { getGlobalAgentIgArray } from "./agentignore";
 import { defaultIgnoreFileAndDir } from "./ignore";
-import { getIgnoreContext } from "./walkDir";
+import { getCachedIgnoreContext, getCachedListDir } from "./walkDir";
 
 /*
     Process:
@@ -37,8 +37,8 @@ export async function shouldIgnore(
     splitUri.pop();
     currentDir = splitUri.join("/");
 
-    // Get all files in the dir
-    const dirEntries = await ide.listDir(currentDir);
+    // Get all files in the dir (cached; shared with the walker cache)
+    const dirEntries = await getCachedListDir(ide, currentDir);
 
     // Check if the file is a symbolic link, ignore if so
     if (directParent) {
@@ -53,10 +53,10 @@ export async function shouldIgnore(
       }
     }
 
-    const ignoreContext = await getIgnoreContext(
+    const ignoreContext = await getCachedIgnoreContext(
+      ide,
       currentDir,
       dirEntries,
-      ide,
       defaultAndGlobalIgnores,
     );
 

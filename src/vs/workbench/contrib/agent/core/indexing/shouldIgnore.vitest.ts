@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, afterEach } from "vitest";
+import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
 
 import { testIde } from "../test/fixtures";
 import {
@@ -9,15 +9,36 @@ import {
 } from "../test/testDir";
 
 import { shouldIgnore } from "./shouldIgnore";
+import { walkDirCache } from "./walkDir";
 
 // Test for the shouldIgnore function
 describe("shouldIgnore", () => {
   beforeEach(() => {
     setUpTestDir();
+    // Directory listings/ignore contexts are cached across calls; reset
+    // between tests that recreate the same TEST_DIR path with new files.
+    walkDirCache.invalidate();
   });
 
   afterEach(() => {
     tearDownTestDir();
+    walkDirCache.invalidate();
+  });
+
+  test("caches directory listings across calls", async () => {
+    addToTestDir([["kept-file.txt", "contents"]]);
+    const first = await shouldIgnore(TEST_DIR + "/kept-file.txt", testIde, [
+      TEST_DIR,
+    ]);
+    expect(first).toBe(false);
+
+    const listDirSpy = vi.spyOn(testIde, "listDir");
+    const second = await shouldIgnore(TEST_DIR + "/kept-file.txt", testIde, [
+      TEST_DIR,
+    ]);
+    expect(second).toBe(false);
+    expect(listDirSpy).not.toHaveBeenCalled();
+    listDirSpy.mockRestore();
   });
 
   test("should return true if a file is ignored by .gitignore", async () => {
