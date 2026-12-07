@@ -107,6 +107,35 @@ async function countTokensAsync(
   return (await encoding.encode(content ?? "")).length;
 }
 
+/**
+ * Bounded memo for synchronous encodes. assembleChatMessages re-encodes the
+ * full history and every tool definition on each turn; settled messages and
+ * tool descriptions repeat verbatim across turns, so caching by
+ * (model, variant, text) turns that into map lookups. Eviction is oldest
+ * first (Map insertion order, refreshed on hit) and strictly capped.
+ */
+const TOKEN_COUNT_CACHE_MAX_ENTRIES = 1024;
+const tokenCountCache = new Map<string, number>();
+
+function cachedTokenCount(key: string, compute: () => number): number {
+  const hit = tokenCountCache.get(key);
+  if (hit !== undefined) {
+    tokenCountCache.delete(key);
+    tokenCountCache.set(key, hit);
+    return hit;
+  }
+  const value = compute();
+  tokenCountCache.set(key, value);
+  while (tokenCountCache.size > TOKEN_COUNT_CACHE_MAX_ENTRIES) {
+    const oldest = tokenCountCache.keys().next().value;
+    if (oldest === undefined) {
+      break;
+    }
+    tokenCountCache.delete(oldest);
+  }
+  return value;
+}
+
 function countTokens(
   content: MessageContent,
   // defaults to llama2 because the tokenizer tends to produce more tokens
@@ -119,20 +148,32 @@ function countTokens(
       return (
         acc +
         (part.type === "text"
-          ? encoding.encode(part.text ?? "", "all", []).length
+          ? cachedTokenCount(
+              `${modelName}\0a\0${part.text ?? ""}`,
+              () => encoding.encode(part.text ?? "", "all", []).length,
+            )
           : countImageTokens(part))
       );
     }, 0);
   } else {
-    baseTokens = encoding.encode(content ?? "", "all", []).length;
+    const text = content ?? "";
+    return cachedTokenCount(`${modelName}\0s\0${text}`, () =>
+      getAdjustedTokenCountFromModel(
+        encoding.encode(text, "all", []).length,
+        modelName,
+      ),
+    );
   }
   return getAdjustedTokenCountFromModel(baseTokens, modelName);
 }
 
 // https://community.openai.com/t/how-to-calculate-the-tokens-when-using-function-call/266573/10
 function countToolsTokens(tools: Tool[], modelName: string): number {
+  const encoding = encodingForModel(modelName);
   const count = (value: string) =>
-    encodingForModel(modelName).encode(value).length;
+    cachedTokenCount(`${modelName}\0t\0${value}`, () =>
+      encoding.encode(value).length,
+    );
 
   let numTokens = 12;
 
