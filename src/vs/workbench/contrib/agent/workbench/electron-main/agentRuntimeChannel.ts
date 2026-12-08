@@ -287,10 +287,15 @@ export class AgentRuntimeChannel extends Disposable implements IServerChannel<st
 			void agent.worker.terminate();
 			return;
 		}
+		// Core.dispose bounds its sub-operations to ~2s worst case (TTS kill,
+		// MCP close, pool terminate, terminal kills run in parallel), so a
+		// healthy worker acknowledges well within this grace. Anything past
+		// it is hung and gets terminated; during reload the next window's
+		// worker starts immediately, so lingering longer only wastes CPU.
 		agent.disposeTimeout = setTimeout(() => {
 			agent.disposeTimeout = undefined;
 			void agent.worker.terminate();
-		}, 7000);
+		}, 3000);
 		try {
 			agent.worker.postMessage({ kind: 'dispose' });
 		} catch {

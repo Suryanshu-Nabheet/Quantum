@@ -597,7 +597,14 @@ function assembleChatMessages({
 
 async function cleanupAsyncEncoders(): Promise<void> {
   try {
-    await llamaAsyncEncoder?.close();
+    // Bound pool termination: dispose must not hang on a stuck worker.
+    await Promise.race([
+      llamaAsyncEncoder?.close() ?? Promise.resolve(),
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, 1000);
+        timer.unref();
+      }),
+    ]);
   } catch (e) {}
   llamaAsyncEncoder = null;
 }

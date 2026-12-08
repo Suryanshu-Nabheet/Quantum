@@ -47,7 +47,15 @@ export class MCPManagerSingleton {
 			Array.from(this.connections.entries()).map(async ([id, connection]) => {
           try {
             connection.abortController.abort();
-					await connection.client.close();
+            // Bound close: a hung MCP server must not hold runtime dispose
+            // (and therefore window reload/quit) open indefinitely.
+            await Promise.race([
+              connection.client.close(),
+              new Promise<void>((resolve) => {
+                const timer = setTimeout(resolve, 1000);
+                timer.unref();
+              }),
+            ]);
           } finally {
             this.connections.delete(id);
           }
