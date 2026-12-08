@@ -25,6 +25,7 @@ import { AGENT_GUI_VIEW_ID } from '../../shared/ids.js';
 import { IAgentNativeService } from '../common/agentNativeService.js';
 import { IAgentWorkbenchHost } from '../common/agentWorkbenchHost.js';
 import { createAgentWebviewContent } from './agentWebviewContent.js';
+import { AgentWebviewBridge } from './agentWebviewBridge.js';
 
 export class AgentViewPane extends ViewPane {
 	private webview: IOverlayWebview | undefined;
@@ -52,10 +53,17 @@ export class AgentViewPane extends ViewPane {
 		@IAgentWorkbenchHost private readonly agentWorkbenchHost: IAgentWorkbenchHost,
 	) {
 		super(options, keybindingService, contextMenuService, agentConfigurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+		this.bridge = new AgentWebviewBridge({
+			postMessage: (message) => this.webview?.postMessage(message),
+			invoke: (messageType, messageId, data) => this.agentService.invoke({ id: messageId, messageType, data }),
+			handleNative: (messageType, data) => this.agentWorkbenchHost.handleGuiRequest(messageType, data),
+			ackSets: [this.pendingCoreMessageAcks, this.pendingWorkbenchGuiAcks],
+			onInvokeSuccess: () => { this.runtimeStarted = true; },
+		});
 		this._register(agentService.registerGuiRequestHandler((messageType, data) => this.requestGui(messageType, data)));
 		this._register(agentService.registerGuiMessageSender((messageType, data) => {
 			const messageId = generateUuid();
-			this.trackMessageAck(this.pendingWorkbenchGuiAcks, messageId);
+			this.bridge.trackAck(this.pendingWorkbenchGuiAcks, messageId);
 			this.postOrQueueGuiMessage({ messageType, data, messageId });
 		}));
 		this._register(this.editorService.onDidActiveEditorChange(() => {
@@ -71,7 +79,7 @@ export class AgentViewPane extends ViewPane {
 		}));
 		this._register(agentService.onDidReceiveCoreMessage(message => this.postCoreMessageToGui(message)));
 		this._register(agentService.onDidReceiveRuntimeChunk(chunk => {
-			const messageType = this.invocationTypes.get(chunk.messageId);
+			const messageType = this.bridge.invocationTypes.get(chunk.messageId);
 			if (messageType && chunk.contents.length > 0) {
 				// Forward the worker's coalesced batch as a single webview
 				// message; the webview buffers each logical chunk in order.
@@ -85,7 +93,7 @@ export class AgentViewPane extends ViewPane {
 		this._register(this.onDidChangeBodyVisibility(() => this.updateVisibility()));
 	}
 
-	private readonly invocationTypes = new Map<string, string>();
+	private readonly bridge: AgentWebviewBridge;
 	private readonly pendingCoreMessageAcks = new Set<string>();
 	private readonly pendingWorkbenchGuiAcks = new Set<string>();
 	private readonly queuedGuiMessages: unknown[] = [];
@@ -115,7 +123,7 @@ export class AgentViewPane extends ViewPane {
 			request.reject(new Error('Agent view closed before the request completed.'));
 		}
 		this.pendingGuiRequests.clear();
-		this.invocationTypes.clear();
+		this.bridge.dispose();
 		this.pendingCoreMessageAcks.clear();
 		this.pendingWorkbenchGuiAcks.clear();
 		this.guiReady = false;
@@ -183,29 +191,7 @@ export class AgentViewPane extends ViewPane {
 			}
 			return;
 		}
-		if (this.pendingCoreMessageAcks.delete(request.messageId)) {
-			return;
-		}
-		if (this.pendingWorkbenchGuiAcks.delete(request.messageId)) {
-			return;
-		}
-		this.invocationTypes.set(request.messageId, request.messageType);
-		try {
-			const nativeRequest = this.agentWorkbenchHost.handleGuiRequest(request.messageType, request.data);
-			const result = nativeRequest.handled
-				? await nativeRequest.value
-				: await this.agentService.invoke({ id: request.messageId, messageType: request.messageType, data: request.data });
-			this.runtimeStarted = true;
-			await this.webview?.postMessage({ messageType: request.messageType, messageId: request.messageId, data: { done: true, content: result, status: 'success' } });
-		} catch (error) {
-			await this.webview?.postMessage({
-				messageType: request.messageType,
-				messageId: request.messageId,
-				data: { done: true, error: error instanceof Error ? error.message : String(error), status: 'error' },
-			});
-		} finally {
-			this.invocationTypes.delete(request.messageId);
-		}
+		await this.bridge.handleMessage({ messageType: request.messageType, messageId: request.messageId, data: request.data });
 	}
 
 	private async restoreActiveSession(): Promise<void> {
@@ -222,19 +208,9 @@ export class AgentViewPane extends ViewPane {
 	private postCoreMessageToGui(message: unknown): void {
 		const messageId = (message as { messageId?: unknown } | undefined)?.messageId;
 		if (typeof messageId === 'string') {
-			this.trackMessageAck(this.pendingCoreMessageAcks, messageId);
+			this.bridge.trackAck(this.pendingCoreMessageAcks, messageId);
 		}
 		this.postOrQueueGuiMessage(message);
-	}
-
-	private trackMessageAck(pending: Set<string>, messageId: string): void {
-		if (pending.size >= 256) {
-			const oldest = pending.values().next().value;
-			if (oldest) {
-				pending.delete(oldest);
-			}
-		}
-		pending.add(messageId);
 	}
 
 	private requestGui(messageType: string, data: unknown): Promise<unknown> {
