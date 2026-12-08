@@ -21,37 +21,8 @@ import {
 	type AgentAttachBrowserContextArgs,
 	type AgentBrowserPageSummary,
 } from '../common/agentBrowserBridge.js';
+import { getOpenPageSummaries } from './agentBrowserHelpers.js';
 import { IWorkbenchContribution, WorkbenchPhase, registerWorkbenchContribution2 } from '../../../../common/contributions.js';
-
-function toSharingState(state: BrowserViewSharingState): AgentBrowserPageSummary['sharingState'] {
-	switch (state) {
-		case BrowserViewSharingState.Shared:
-			return 'shared';
-		case BrowserViewSharingState.NotShared:
-			return 'notShared';
-		default:
-			return 'unavailable';
-	}
-}
-
-function getOpenPageSummaries(editorService: IEditorService, browserViewService: IBrowserViewWorkbenchService): AgentBrowserPageSummary[] {
-	const activeEditor = editorService.activeEditor;
-	const pages: AgentBrowserPageSummary[] = [];
-
-	for (const editor of browserViewService.getKnownBrowserViews().values()) {
-		const model = editor.model;
-		pages.push({
-			id: editor.id,
-			title: editor.getTitle(),
-			url: editor.url ?? '',
-			resource: editor.resource.toString(),
-			sharingState: model ? toSharingState(model.sharingState) : 'unavailable',
-			isActive: editor === activeEditor,
-		});
-	}
-
-	return pages;
-}
 
 registerAction2(class AgentAttachBrowserContextAction extends Action2 {
 	constructor() {
