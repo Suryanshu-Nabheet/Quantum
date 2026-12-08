@@ -23,7 +23,6 @@
     "Visualization"
   ],
   "license": "MIT",
-  "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [

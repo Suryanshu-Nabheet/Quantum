@@ -34,7 +34,6 @@
     "atom",
     "vscode"
   ],
-  "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
     "views": {
