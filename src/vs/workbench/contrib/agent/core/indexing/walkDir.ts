@@ -66,6 +66,29 @@ type IgnoreContext = {
   dirname: string;
 };
 
+let standardIgnoreDefaults: Ignore | undefined;
+let standardIgnoreDefaultsBuiltAt = 0;
+
+/**
+ * Shared standard defaults (built-in ignores + global .agentignore),
+ * rebuilt at most once per IGNORE_FILE_CACHE_TIME. Callers that pass a
+ * custom override (e.g. lsTool) must not reuse this instance — their
+ * contexts are cached separately keyed by the override object identity.
+ */
+export function getStandardIgnoreDefaults(): Ignore {
+  const now = Date.now();
+  if (
+    !standardIgnoreDefaults ||
+    now - standardIgnoreDefaultsBuiltAt > IGNORE_FILE_CACHE_TIME
+  ) {
+    standardIgnoreDefaults = ignore()
+      .add(defaultIgnoreFileAndDir)
+      .add(getGlobalAgentIgArray());
+    standardIgnoreDefaultsBuiltAt = now;
+  }
+  return standardIgnoreDefaults;
+}
+
 class WalkDirCache {
   dirListCache: Map<
     string,
@@ -74,18 +97,38 @@ class WalkDirCache {
       entries: Promise<[string, FileType][]>;
     }
   > = new Map();
-  dirIgnoreCache: Map<
-    string,
-    {
-      time: number;
-      ignore: Promise<Ignore>;
-    }
-  > = new Map();
+  // Keyed by the defaults Ignore instance identity: different walks pass
+  // different overrides (lsTool passes an empty Ignore), and sharing one
+  // context across them would leak one walk's rules into another.
+  dirIgnoreCache: WeakMap<
+    Ignore,
+    Map<
+      string,
+      {
+        time: number;
+        ignore: Promise<Ignore>;
+      }
+    >
+  > = new WeakMap();
   // The super safe approach for now
   invalidate() {
     this.dirListCache.clear();
-    this.dirIgnoreCache.clear();
+    this.dirIgnoreCache = new WeakMap();
+    standardIgnoreDefaults = undefined;
+    standardIgnoreDefaultsBuiltAt = 0;
   }
+}
+
+function getIgnoreCacheFor(defaults: Ignore): Map<
+  string,
+  { time: number; ignore: Promise<Ignore> }
+> {
+  let cache = walkDirCache.dirIgnoreCache.get(defaults);
+  if (!cache) {
+    cache = new Map();
+    walkDirCache.dirIgnoreCache.set(defaults, cache);
+  }
+  return cache;
 }
 export const walkDirCache = new WalkDirCache();
 
@@ -119,13 +162,14 @@ export async function getCachedIgnoreContext(
   entries: [string, FileType][],
   defaultAndGlobalIgnores: Ignore,
 ): Promise<Ignore> {
-  const cached = walkDirCache.dirIgnoreCache.get(dirUri);
+  const cache = getIgnoreCacheFor(defaultAndGlobalIgnores);
+  const cached = cache.get(dirUri);
   if (cached && cached.time > Date.now() - IGNORE_FILE_CACHE_TIME) {
-    touchCacheEntry(walkDirCache.dirIgnoreCache, dirUri, cached);
+    touchCacheEntry(cache, dirUri, cached);
     return cached.ignore;
   }
   const promise = getIgnoreContext(dirUri, entries, ide, defaultAndGlobalIgnores);
-  setBoundedCacheEntry(walkDirCache.dirIgnoreCache, dirUri, {
+  setBoundedCacheEntry(cache, dirUri, {
     time: Date.now(),
     ignore: promise,
   });
@@ -151,9 +195,11 @@ class DFSWalker {
     let yieldedEntries = 0;
 
     let section = Date.now();
-    const defaultAndGlobalIgnores = ignore()
-      .add(this.options.overrideDefaultIgnores ?? defaultIgnoreFileAndDir)
-      .add(getGlobalAgentIgArray());
+    const defaultAndGlobalIgnores = this.options.overrideDefaultIgnores
+      ? ignore()
+          .add(this.options.overrideDefaultIgnores)
+          .add(getGlobalAgentIgArray())
+      : getStandardIgnoreDefaults();
     ignoreFileTime += Date.now() - section;
 
     const stack: { walkableEntry: WalkableEntry; ignoreContexts: IgnoreContext[] }[] =

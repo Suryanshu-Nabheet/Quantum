@@ -1,9 +1,10 @@
-import ignore from "ignore";
 import type { FileType, IDE } from "../";
 import { findUriInDirs, getUriPathBasename } from "../util/uri";
-import { getGlobalAgentIgArray } from "./agentignore";
-import { defaultIgnoreFileAndDir } from "./ignore";
-import { getCachedIgnoreContext, getCachedListDir } from "./walkDir";
+import {
+  getCachedIgnoreContext,
+  getCachedListDir,
+  getStandardIgnoreDefaults,
+} from "./walkDir";
 
 /*
     Process:
@@ -24,9 +25,7 @@ export async function shouldIgnore(
     return true;
   }
 
-  const defaultAndGlobalIgnores = ignore()
-    .add(defaultIgnoreFileAndDir)
-    .add(getGlobalAgentIgArray());
+  const defaultAndGlobalIgnores = getStandardIgnoreDefaults();
 
   let currentDir = uri;
   let directParent = true;
