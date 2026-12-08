@@ -161,6 +161,18 @@ shared dependencies are reachable from eagerly imported shell modules.
   per defaults-object identity (WeakMap), with a shared TTL-bounded
   standard-defaults singleton for the common path; regression test in
   `walkDir.vitest.ts` covers both orders.
+- `4821ae84`–`9b0ad41b` **Cleanup round 3 + first packaged build.**
+  Fixed dead-on-arrival `quantum-project-tree`/`quantum-timeline`
+  (`activationEvents: []` removed; both verified activating live),
+  single-sourced the IDE op catalog (54 ops in `shared/`, drift deleted,
+  compile-time sync assertion), deduped webview ack plumbing
+  (`AgentWebviewBridge`) and browser page helpers, removed orphaned
+  `@types` devDeps, added `--extensions` smoke mode, fixed the
+  packaging-blocking dynamic `localize2` in loop-registered actions,
+  and completed the first end-to-end packaged build (see Remaining
+  item 5). Browser-tool invocation through the compat LM-tools registry
+  verified live (scripted mock tool call opens a real page in the
+  integrated browser).
 
 ## Remaining structural work (not done here, deliberately)
 
