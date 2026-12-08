@@ -154,6 +154,13 @@ shared dependencies are reachable from eagerly imported shell modules.
 - `8edd97a4` Active-session storage writes are skipped when unchanged
   (was a state-DB write on every history checkpoint, adding flush work
   to `storageService.close()` — the "Saving UI state" shutdown join).
+- `d4f3c6df` **Audit fix to the shouldIgnore cache.** The ignore-context
+  cache was keyed by directory only, so walks with custom default
+  ignores (`lsTool`'s empty override, local assistants) could receive
+  another walk's cached context for up to 30 s. Contexts are now cached
+  per defaults-object identity (WeakMap), with a shared TTL-bounded
+  standard-defaults singleton for the common path; regression test in
+  `walkDir.vitest.ts` covers both orders.
 
 ## Remaining structural work (not done here, deliberately)
 
