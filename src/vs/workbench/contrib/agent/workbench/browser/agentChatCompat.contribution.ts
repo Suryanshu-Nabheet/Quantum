@@ -57,6 +57,9 @@ import { IToolResultCompressor } from '../../../chat/common/tools/toolResultComp
 import { AgentSessionsService, IAgentSessionsService } from '../../../chat/browser/agentSessions/agentSessionsService.js';
 import { ChatTodoListService, IChatTodoListService } from '../../../chat/common/tools/chatTodoListService.js';
 import { ChatArtifactsService, IChatArtifactsService } from '../../../chat/common/tools/chatArtifactsService.js';
+import { IPromptsService } from '../../../chat/common/promptSyntax/service/promptsService.js';
+import { ICustomizationHarnessService, IHarnessDescriptor } from '../../../chat/common/customizationHarnessService.js';
+import { ResourceSet } from '../../../../../base/common/map.js';
 import { IChatDebugService } from '../../../chat/common/chatDebugService.js';
 import { ChatDebugServiceImpl } from '../../../chat/common/chatDebugServiceImpl.js';
 
@@ -654,6 +657,94 @@ class ToolResultCompressorStub implements IToolResultCompressor {
 }
 
 // ---------------------------------------------------------------------------
+// Prompts / customization harness (stubs: prompt-file surfaces belong to the
+// removed chat UI; extension registration calls are accepted and dropped,
+// queries resolve empty. These exist so the restored
+// MainThreadChatAgents2 customer constructs — excising it broke extension
+// activation because its ext-host counterpart is created unconditionally
+// during API-factory creation and git.clone activation touches that proxy.)
+// ---------------------------------------------------------------------------
+
+class PromptsServiceStub extends Disposable implements IPromptsService {
+
+	declare readonly _serviceBrand: undefined;
+
+	readonly onDidChangeSlashCommands = Event.None;
+	readonly onDidChangeCustomAgents = Event.None;
+	readonly onDidChangeInstructions = Event.None;
+	readonly onDidChangeSkills = Event.None;
+	readonly onDidChangeHooks = Event.None;
+
+	getParsedPromptFile(..._args: any[]): ReturnType<IPromptsService['getParsedPromptFile']> { throw new Error('Prompt files are not available in Quantum'); }
+	async listPromptFiles(..._args: any[]): ReturnType<IPromptsService['listPromptFiles']> { return []; }
+	async listPromptFilesForStorage(..._args: any[]): ReturnType<IPromptsService['listPromptFilesForStorage']> { return []; }
+	async getSourceFolders(..._args: any[]): ReturnType<IPromptsService['getSourceFolders']> { return []; }
+	async getResolvedSourceFolders(..._args: any[]): ReturnType<IPromptsService['getResolvedSourceFolders']> { return []; }
+	isValidSlashCommandName(..._args: any[]): boolean { return false; }
+	async resolvePromptSlashCommand(..._args: any[]): ReturnType<IPromptsService['resolvePromptSlashCommand']> { return undefined; }
+	async getPromptSlashCommands(..._args: any[]): ReturnType<IPromptsService['getPromptSlashCommands']> { return []; }
+	async getPromptSlashCommandName(..._args: any[]): ReturnType<IPromptsService['getPromptSlashCommandName']> { return ''; }
+	async getCustomAgents(..._args: any[]): ReturnType<IPromptsService['getCustomAgents']> { return []; }
+	async parseNew(..._args: any[]): ReturnType<IPromptsService['parseNew']> { throw new Error('Prompt files are not available in Quantum'); }
+	registerContributedFile(..._args: any[]): IDisposable { return Disposable.None; }
+	getPromptLocationLabel(..._args: any[]): string { return ''; }
+	async listNestedAgentMDs(..._args: any[]): ReturnType<IPromptsService['listNestedAgentMDs']> { return []; }
+	async listAgentInstructions(..._args: any[]): ReturnType<IPromptsService['listAgentInstructions']> { return []; }
+	getAgentFileURIFromModeFile(..._args: any[]): ReturnType<IPromptsService['getAgentFileURIFromModeFile']> { return undefined; }
+	getDisabledPromptFiles(..._args: any[]): ResourceSet { return new ResourceSet(); }
+	setDisabledPromptFiles(..._args: any[]): void { }
+	registerPromptFileProvider(..._args: any[]): IDisposable { return Disposable.None; }
+	async findAgentSkills(..._args: any[]): ReturnType<IPromptsService['findAgentSkills']> { return undefined; }
+	async getHooks(..._args: any[]): ReturnType<IPromptsService['getHooks']> { return undefined; }
+	async getInstructionFiles(..._args: any[]): ReturnType<IPromptsService['getInstructionFiles']> { return []; }
+	async getDiscoveryInfo(..._args: any[]): ReturnType<IPromptsService['getDiscoveryInfo']> { return {} as unknown as ReturnType<IPromptsService['getDiscoveryInfo']>; }
+}
+
+class CustomizationHarnessServiceStub implements ICustomizationHarnessService {
+
+	declare readonly _serviceBrand: undefined;
+
+	private readonly _activeHarness = observableValue(this, 'vscode');
+	readonly activeHarness = this._activeHarness;
+
+	private readonly _defaultDescriptor: IHarnessDescriptor = {
+		id: 'vscode',
+		label: 'Quantum',
+		icon: ThemeIcon.fromId(Codicon.vscode.id),
+		getStorageSourceFilter: () => ({ sources: ['user', 'local', 'extension', 'plugin', 'builtin'] }),
+	};
+
+	readonly availableHarnesses = observableValue(this, [this._defaultDescriptor] as readonly IHarnessDescriptor[]);
+
+	readonly onDidChangeSlashCommands = Event.None;
+	readonly onDidChangeCustomAgents = Event.None;
+
+	findHarnessById(sessionType: string): IHarnessDescriptor | undefined {
+		return sessionType === this._defaultDescriptor.id ? this._defaultDescriptor : undefined;
+	}
+
+	setActiveHarness(sessionType: string): void {
+		if (sessionType === this._defaultDescriptor.id) {
+			this._activeHarness.set(sessionType, undefined);
+		}
+	}
+
+	getStorageSourceFilter(..._args: any[]): ReturnType<ICustomizationHarnessService['getStorageSourceFilter']> {
+		return { sources: ['user', 'local', 'extension', 'plugin', 'builtin'] };
+	}
+
+	getActiveDescriptor(): IHarnessDescriptor {
+		return this._defaultDescriptor;
+	}
+
+	registerExternalHarness(..._args: any[]): IDisposable { return Disposable.None; }
+
+	async getSlashCommands(..._args: any[]): ReturnType<ICustomizationHarnessService['getSlashCommands']> { return []; }
+	async getCustomAgents(..._args: any[]): ReturnType<ICustomizationHarnessService['getCustomAgents']> { return []; }
+	async resolvePromptSlashCommand(..._args: any[]): ReturnType<ICustomizationHarnessService['resolvePromptSlashCommand']> { return undefined; }
+}
+
+// ---------------------------------------------------------------------------
 // Registrations
 // ---------------------------------------------------------------------------
 
@@ -679,6 +770,8 @@ registerSingleton(IPluginInstallService, PluginInstallServiceStub, Instantiation
 registerSingleton(IAgentPluginService, AgentPluginServiceStub, InstantiationType.Delayed);
 registerSingleton(IToolResultCompressor, ToolResultCompressorStub, InstantiationType.Delayed);
 registerSingleton(IChatTodoListService, ChatTodoListService, InstantiationType.Delayed);
+registerSingleton(IPromptsService, PromptsServiceStub, InstantiationType.Delayed);
+registerSingleton(ICustomizationHarnessService, CustomizationHarnessServiceStub, InstantiationType.Delayed);
 registerSingleton(IChatArtifactsService, ChatArtifactsService, InstantiationType.Delayed);
 registerSingleton(IChatDebugService, ChatDebugServiceImpl, InstantiationType.Delayed);
 

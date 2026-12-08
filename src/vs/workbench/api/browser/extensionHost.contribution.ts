@@ -19,9 +19,7 @@ import { CSSExtensionPoint } from '../../services/themes/browser/cssExtensionPoi
 import './mainThreadLocalization.js';
 import './mainThreadBulkEdits.js';
 import './mainThreadLanguageModels.js';
-// mainThreadChatAgents2 intentionally not imported: upstream chat-agent RPC
-// surface is not part of Quantum (its service dependencies are stubbed in
-// agentChatCompat for core consumers only).
+import './mainThreadChatAgents2.js';
 import './mainThreadChatCodeMapper.js';
 import './mainThreadLanguageModelTools.js';
 import './mainThreadEmbeddings.js';
@@ -96,7 +94,7 @@ import './mainThreadAiEmbeddingVector.js';
 import './mainThreadAiSettingsSearch.js';
 import './mainThreadMcp.js';
 import './mainThreadChatContext.js';
-// mainThreadChatDebug intentionally not imported (see mainThreadChatAgents2 note above).
+import './mainThreadChatDebug.js';
 import './mainThreadChatStatus.js';
 import './mainThreadChatInputNotification.js';
 import './mainThreadChatOutputRenderer.js';
