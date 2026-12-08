@@ -125,13 +125,17 @@ shared dependencies are reachable from eagerly imported shell modules.
   debug), a functional in-memory language-model-tools registry (Quantum's
   browser tools invoke through it), and inert stubs for chat
   agent/session/editing/widget services whose observable behavior matches
-  the product's existing `disableUpstreamAI` posture. The
-  `MainThreadChatAgents2`/`MainThreadChatDebug` extension-host customers
-  are excised rather than stubbing their large prompt/debug service
-  interfaces; consequence: extension-host logs show
-  `Missing proxy instance MainThreadChatAgents2` (chat-agent extension
-  APIs are unsupported, consistent with `disableUpstreamAI`). Desktop
+  the product's existing `disableUpstreamAI` posture. Desktop
   smoke passes with **zero** workbench contribution failures.
+  Lesson recorded 2026-12-08 (`057146ec`): the
+  `MainThreadChatAgents2`/`MainThreadChatDebug` extension-host customers
+  were initially excised too — that broke *all* extension activation
+  (API-factory creation throws on the missing proxy, killing the
+  extension host; welcome-page Clone/SSH buttons went dead), because
+  the ext-host counterparts are constructed unconditionally. They are
+  restored with inert prompts/customization-harness stubs in compat;
+  verified end-to-end (welcome Clone + SSH buttons work, extensions
+  activate, no proxy errors in a fresh-profile launch).
 - `13826e30` Removed unused GUI deps `react-tooltip` and
   `seti-file-icons` (0 prod imports each).
 - `bce3c7f8` **Bounded dispose waits.** Window reload/quit previously
