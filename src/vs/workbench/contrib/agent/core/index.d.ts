@@ -828,8 +828,6 @@ export interface IDE {
 
   openUrl(url: string): Promise<void>;
 
-  getExternalUri?(uri: string): Promise<string>;
-
   runCommand(command: string, options?: TerminalOptions): Promise<TerminalCommandResult | void>;
 
   saveFile(fileUri: string): Promise<void>;
