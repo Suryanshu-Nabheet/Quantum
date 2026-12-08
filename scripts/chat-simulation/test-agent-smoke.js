@@ -18,7 +18,14 @@
  * build:webview`, `npm run esbuild` in src/vs/workbench/contrib/agent —
  * `./scripts/setup.sh` runs all of these).
  *
- * Usage: node scripts/chat-simulation/test-agent-smoke.js [--keep-data]
+ * Usage: node scripts/chat-simulation/test-agent-smoke.js [--keep-data] [--extensions]
+ *
+ * --extensions additionally launches with built-in extensions enabled and
+ * asserts the renderer/extension-host logs contain no missing-proxy,
+ * unknown-service, or failed-contribution errors. This mode exists
+ * because the default --disable-extensions launch cannot catch
+ * extension-host API-factory breakage (which silently kills all
+ * extension activation, e.g. welcome-page Clone/SSH buttons).
  */
 
 const path = require('path');
@@ -153,6 +160,7 @@ async function findWorkbenchPage(browser) {
 
 async function main() {
 	const keepData = process.argv.includes('--keep-data');
+	const withExtensions = process.argv.includes('--extensions');
 	const electronPath = getElectronPath();
 	if (!fs.existsSync(electronPath)) {
 		fail(`dev build not found at ${electronPath} — run ./scripts/setup.sh first`);
@@ -195,7 +203,7 @@ async function main() {
 		'--disable-workspace-trust',
 		`--user-data-dir=${userDataDir}`,
 		`--logsPath=${logsDir}`,
-		'--disable-extensions',
+		...(withExtensions ? [] : ['--disable-extensions']),
 		'--enable-smoke-test-driver',
 	];
 
@@ -307,6 +315,33 @@ async function main() {
 		}
 		pass('model response rendered');
 		await workbench.screenshot({ path: path.join(screenshotDir, '02-agent-turn.png') });
+
+		if (withExtensions) {
+			// Give built-in extensions a moment to activate, then assert the
+			// logs are free of DI/proxy breakage. The extension host only
+			// creates its API factory lazily on first activation, so a turn
+			// passing with extensions disabled proves nothing here.
+			await workbench.waitForTimeout(8000);
+			const logFiles = [
+				path.join(logsDir, 'window1', 'renderer.log'),
+				path.join(logsDir, 'window1', 'exthost', 'exthost.log'),
+			];
+			const offenders = [];
+			for (const logFile of logFiles) {
+				if (!fs.existsSync(logFile)) {
+					continue;
+				}
+				for (const line of fs.readFileSync(logFile, 'utf8').split('\n')) {
+					if (/Missing proxy instance|UNKNOWN service|Unable to create workbench contribution|depends on UNKNOWN service/.test(line)) {
+						offenders.push(`${path.basename(logFile)}: ${line.slice(0, 240)}`);
+					}
+				}
+			}
+			if (offenders.length > 0) {
+				fail(`extension-enabled launch logged DI/proxy errors:\n${offenders.slice(0, 10).join('\n')}`);
+			}
+			pass('extension-enabled logs clean (no proxy/DI errors)');
+		}
 
 		await browser.close().catch(() => { });
 		console.log(`\nAGENT SMOKE PASSED — screenshots in ${screenshotDir}`);
