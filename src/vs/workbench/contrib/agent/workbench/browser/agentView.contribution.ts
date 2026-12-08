@@ -140,7 +140,9 @@ for (const guiAction of guiActions) {
 		constructor() {
 			super({
 				id: guiAction.id,
-				title: localize2(guiAction.id, guiAction.title),
+				// Localized-string object form: localize2 with a loop-variable
+				// key breaks the packaging NLS plugin's static evaluation.
+				title: { value: guiAction.title, original: guiAction.title },
 				category: quantumCategory,
 				f1: guiAction.id !== 'agent.newSession',
 				...((guiAction.id === 'agent.newSession' || guiAction.id === 'agent.viewHistory') ? {
