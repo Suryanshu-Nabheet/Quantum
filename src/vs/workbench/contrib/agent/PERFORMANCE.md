@@ -191,30 +191,34 @@ shared dependencies are reachable from eagerly imported shell modules.
    filtering pushed into `list`). An append/journal format and a
    metadata index for `history/list` (currently parses all sessions)
    remain open.
-5. **Release packaging end-to-end.** `compile-client` + `compile-agent`
-   and the desktop smoke pass, but a full packaged build
-   (`compile-build` + `minify-vscode` + per-target packaging) has not been
-   run since these changes. The stale-map observation above should be
-   rechecked in the packaged artifact.
+5. **Release packaging — DONE (2026-12-08).** `gulp
+   vscode-darwin-arm64-min` succeeds end-to-end; the packaged app
+   (869 MB) ships zero sourcemaps under `out/agent`, and a packaged-build
+   probe verifies cold launch, a full mock agent turn, and window reload
+   (2.4 s to restored, 3.0 s to agent-input-ready, vs 3.8 s in dev).
+   Packaging also caught a pre-existing release blocker: dynamic
+   `localize2` keys in loop-registered Agent actions broke the NLS
+   plugin's static evaluation — fixed with plain localized-string titles
+   (`f3c77ca9`).
 
 ## Make-it-ours roadmap (next slices, in order)
 
-1. **Single-source the 57-op IDE catalog.** The op list lives in three
-   places (`core/protocol/ide.ts`, host `NATIVE_IDE_OPERATIONS`,
-   host switch) and has already drifted (3 protocol-only ops missing from
-   `MessageIde`; `getExternalUri` declared only in `core/index.d.ts`).
-   Add a dependency-free `IDE_OPERATIONS` const array (home: `shared/`),
-   derive the host `Set` from it, and make the host switch exhaustive
-   with a `never` default so drift is a compile error.
-2. **Dedup the pane/settings ack plumbing** into a shared helper
-   (invocation map, capped ack set, chunk forwarding, done/error
-   posting); the pane's queueing/`requestGui` and the settings
-   `configUpdate` gate stay caller-specific.
-3. **Dedup browser helpers** (`toSharingState`/`getOpenPageSummaries` are
-   byte-identical in `agentBrowser.contribution.ts` and
-   `agentBrowserTools.contribution.ts`) into `agentBrowserBridge.ts`.
-   Warn: the same command strings exist in
-   `browserView/common/agentBridge.ts` outside the agent tree.
+1. **Single-source the IDE catalog — DONE (`c9210fee`).** `IDE_OPERATIONS`
+   const array lives in `shared/ideOperations.ts` (54 ops; the 3
+   protocol-only ops with zero callers — `isTelemetryEnabled`,
+   `reportError`, `closeSidebar` — and the declaration-only
+   `getExternalUri` were deleted). The host derives its set from the
+   const and a compile-time assertion fails the build on drift either
+   direction. Switch bodies remain hand-written (they differ per op).
+2. **Ack plumbing dedup — DONE (`c9210fee`).** `AgentWebviewBridge`
+   owns invocation tracking, capped ack sets, native-then-runtime
+   dispatch, and done/error replies for both pane and settings;
+   pane-only queueing/`requestGui` and the settings `configUpdate` ack
+   gate stay caller-specific via options.
+3. **Browser helpers dedup — DONE (`f3c77ca9`).** `toSharingState` /
+   `getOpenPageSummaries` extracted to `agentBrowserHelpers.ts`.
+   (Command strings also exist in `browserView/common/agentBridge.ts`
+   outside the agent tree — unchanged.)
 4. **Transcript virtualization** (item 2 above) — after the driver
    migration decision, since windowing interacts with find/autoscroll.
 5. **Hybrid driver migration** (item 1 above).
@@ -230,13 +234,22 @@ shared dependencies are reachable from eagerly imported shell modules.
    (type-only; confirm with `tsc` after removal). Do **not** remove
    `yaml` (Vite alias for agent-config) or `onnxruntime-node` (copied as
    native binaries by packaging).
-7. **Quantum extensions audit:** `quantum-project-tree` and
-   `quantum-timeline` declare `activationEvents: []` — verify on desktop
-   whether they activate at all before keeping/removing. The other five
-   `quantum-*` extensions are live product features (only `quantum-theme`
-   is referenced by agent code; deleting it breaks the GUI file icons).
-8. **Packaged release build** (item 5 above) — run the full packaging
-   pipeline, launch the packaged app, and re-check for shipped sourcemaps.
+7. **Quantum extensions audit — DONE for activation (`4821ae84`):**
+   `quantum-project-tree` and `quantum-timeline` declared explicit
+   `activationEvents: []`, which suppresses all implicit activation —
+   both were dead on arrival. Removed the field; verified live
+   (project-tree activates `onCommand`, timeline activates
+   `onView:quantumTimeline.commits` with SCM sections rendering).
+   Remaining extension decisions are product calls, not defects.
+8. **Packaged release build — DONE** (see Remaining item 5).
+9. **Sessions-window tree excision (optional):** `src/vs/sessions`
+   entrypoint is disabled by `disableUpstreamAI` but still bundled;
+   removing it touches build bundling (`buildfile.ts`,
+   `gulpfile.vscode.ts`) for build-time savings only. Low priority.
+10. **Extensions-enabled smoke coverage — DONE (`8db7ce68`):**
+    `test-agent-smoke.js --extensions` launches with built-ins enabled
+    and asserts clean DI/proxy logs. Run both modes after workbench
+    startup changes.
 
 ## How to measure next
 
