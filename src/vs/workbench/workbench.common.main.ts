@@ -228,15 +228,11 @@ import './contrib/notebook/browser/notebook.contribution.js';
 // Speech
 import './contrib/speech/browser/speech.contribution.js';
 
-// Chat — upstream chat/inlineChat contributions stay imported. Removing
-// chat.shared was tried for startup cost and reverted: it also registers
-// platform/chat services other contributions depend on (IChatAgentService /
-// taskService, ILanguageModelToolsService, MainThreadLanguageModels RPC),
-// and their absence breaks debug/task/testing/MCP contribution creation.
-// A safe removal must retire those dependents too (separate change).
-import './contrib/chat/browser/chat.shared.contribution.js';
-// inlineChat contribution intentionally not imported (Quantum Agent replaces
-// it; IInlineChatSessionService is stubbed in agentChatCompat.contribution).
+// Chat — upstream chat.shared/inlineChat contributions are not imported:
+// Quantum Agent replaces them, and agentChatCompat.contribution registers
+// the transitive services core features depend on (task/debug chat-agent
+// hooks, LM tools for browser tools, language models for extensions).
+// MCP/chatSessions/chatContext/imageCarousel stay (see PERFORMANCE.md).
 import './contrib/mcp/browser/mcp.contribution.js';
 import './contrib/mcp/browser/mcp.view.contribution.js';
 import './contrib/chat/browser/chatSessions/chatSessions.contribution.js';
