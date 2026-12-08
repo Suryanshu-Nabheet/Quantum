@@ -42,8 +42,6 @@ export enum OnboardingModes {
 export interface ListHistoryOptions {
   offset?: number;
   limit?: number;
-  /** Restrict to sessions whose workspaceDirectory is in this list. */
-  workspaceDirectories?: string[];
 }
 
 export type ToCoreFromIdeOrWebviewProtocol = {

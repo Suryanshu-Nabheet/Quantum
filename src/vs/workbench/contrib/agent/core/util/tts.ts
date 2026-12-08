@@ -7,11 +7,8 @@ import type { IMessenger } from "../protocol/messenger";
 import type { FromCoreProtocol, ToCoreProtocol } from "../protocol";
 
 // The amount of time before a process is declared
-// a zombie after executing .kill(). SIGTERM is escalated to SIGKILL well
-// before this bound so dispose paths never wait the full timeout on a
-// process that ignores SIGTERM.
-const ttsKillTimeout: number = 2000;
-const ttsForceKillDelay: number = 500;
+// a zombie after executing .kill()
+const ttsKillTimeout: number = 5000;
 
 /**
  * Cleans a message text to safely be used in 'exec' context on host.
@@ -89,19 +86,9 @@ export class TTS {
           reject(`Unable to kill TTS process: ${TTS.handle?.pid}`);
         }, ttsKillTimeout);
 
-        // Escalate to SIGKILL if the process ignores SIGTERM.
-        let forceKillTimeout: NodeJS.Timeout = setTimeout(() => {
-          try {
-            TTS.handle?.kill("SIGKILL");
-          } catch {
-            // Already gone; the exit handler or outer timeout settles.
-          }
-        }, ttsForceKillDelay);
-
         // Resolve our promise once the program has exited
         TTS.handle.once("exit", () => {
           clearTimeout(killTimeout);
-          clearTimeout(forceKillTimeout);
           TTS.handle = undefined;
           resolve();
         });

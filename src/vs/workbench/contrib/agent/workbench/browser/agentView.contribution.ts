@@ -42,9 +42,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 	properties: {
 		'agent.enableTabAutocomplete': {
 			type: 'boolean',
-			// Opt-in: when on, the first completion request spawns the Agent
-			// runtime worker (large bundle) even if the panel was never opened.
-			default: false,
+			default: true,
 			markdownDescription: localize('agent.enableTabAutocomplete', 'Enable Agent tab autocomplete. Configure models in Settings → Models.'),
 		},
 		'agent.pauseTabAutocompleteOnBattery': {
@@ -140,9 +138,7 @@ for (const guiAction of guiActions) {
 		constructor() {
 			super({
 				id: guiAction.id,
-				// Localized-string object form: localize2 with a loop-variable
-				// key breaks the packaging NLS plugin's static evaluation.
-				title: { value: guiAction.title, original: guiAction.title },
+				title: localize2(guiAction.id, guiAction.title),
 				category: quantumCategory,
 				f1: guiAction.id !== 'agent.newSession',
 				...((guiAction.id === 'agent.newSession' || guiAction.id === 'agent.viewHistory') ? {

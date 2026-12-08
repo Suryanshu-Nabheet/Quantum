@@ -272,16 +272,7 @@ export class HostBridge implements IHostBridge {
           returnVal = responseData.content;
           notifyStreamWaiter();
         } else {
-          // Hosts may coalesce worker chunks into one batched message
-          // (`contents`); buffer each logical chunk in arrival order.
-          const batched = (responseData as { contents?: unknown[] }).contents;
-          if (Array.isArray(batched)) {
-            buffer.push(
-              ...(batched as GeneratorYieldType<FromWebviewProtocol[T][1]>[]),
-            );
-          } else {
-            buffer.push(responseData.content);
-          }
+          buffer.push(responseData.content);
           notifyStreamWaiter();
         }
       }

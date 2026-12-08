@@ -31,37 +31,6 @@ export function renderChatMessage(message: ChatMessage): string {
   }
 }
 
-const NON_WHITESPACE = /\S/;
-
-/**
- * Whether `renderChatMessage(message).trim()` would be non-empty, without
- * building the joined string or allocating a trimmed copy. Render loops call
- * this per history row per streamed chunk; the rendered-text check is only
- * ever used for its emptiness.
- */
-export function chatMessageHasText(message: ChatMessage): boolean {
-  switch (message?.role) {
-    case "user":
-    case "assistant":
-    case "thinking":
-    case "system": {
-      const content = message.content;
-      if (typeof content === "string") {
-        return NON_WHITESPACE.test(content);
-      }
-      return content.some(
-        (part) =>
-          part.type === "text" &&
-          NON_WHITESPACE.test((part as TextMessagePart).text ?? ""),
-      );
-    }
-    case "tool":
-      return NON_WHITESPACE.test(message.content ?? "");
-    default:
-      return false;
-  }
-}
-
 export function renderContextItems(contextItems: ContextItem[]): string {
   return contextItems.map((item) => item.content).join("\n\n");
 }

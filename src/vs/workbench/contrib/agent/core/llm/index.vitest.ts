@@ -4,7 +4,7 @@ import { ChatMessage, LLMOptions } from "..";
 import { allModelProviders } from "llm-info";
 import { BaseLLM } from ".";
 import { DEFAULT_CONTEXT_LENGTH } from "./constants";
-import { getLLMClass } from "./llms";
+import { LLMClasses } from "./llms";
 import { LLMLogger } from "./logger";
 
 type LlmInfo = (typeof allModelProviders)[number]["models"][number];
@@ -21,12 +21,6 @@ class DummyLLM extends BaseLLM {
     apiBase: "https://api.test-api-dummy.com/v1/",
   };
 }
-// Resolve provider classes through the lazy loader (the static all.ts
-// barrel was removed; production loads providers on demand).
-const LLMClasses = (
-  await Promise.all(allModelProviders.map((p) => getLLMClass(p.id)))
-).filter((c) => !!c);
-
 describe("BaseLLM", () => {
   let baseLLM: BaseLLM;
 

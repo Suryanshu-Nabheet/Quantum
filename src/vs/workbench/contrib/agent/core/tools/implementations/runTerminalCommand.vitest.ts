@@ -15,37 +15,11 @@ import {
 import { IDE, ToolExtras } from "../..";
 import * as processTerminalStates from "../../util/processTerminalStates";
 import { runTerminalCommandTool } from "../definitions/runTerminalCommand";
-import {
-  appendBoundedTerminalOutput,
-  MAX_TERMINAL_OUTPUT_CHARS,
-  runTerminalCommandImpl,
-} from "./runTerminalCommand";
+import { runTerminalCommandImpl } from "./runTerminalCommand";
 
 // We're using real child processes, so ensure these aren't mocked
 vi.unmock("node:child_process");
 vi.unmock("node:util");
-
-describe("appendBoundedTerminalOutput", () => {
-  it("appends verbatim while under the cap", () => {
-    expect(appendBoundedTerminalOutput("abc", "def")).toBe("abcdef");
-  });
-
-  it("keeps only the tail once the cap is exceeded", () => {
-    const chunk = "x".repeat(MAX_TERMINAL_OUTPUT_CHARS);
-    const out = appendBoundedTerminalOutput("prefix-", chunk + "tail");
-    expect(out.length).toBe(MAX_TERMINAL_OUTPUT_CHARS);
-    expect(out.endsWith("tail")).toBe(true);
-    expect(out.startsWith("prefix-")).toBe(false);
-  });
-
-  it("bounds growth over many chunks (no unbounded accumulation)", () => {
-    let out = "";
-    for (let i = 0; i < 50; i++) {
-      out = appendBoundedTerminalOutput(out, "y".repeat(10_000));
-    }
-    expect(out.length).toBeLessThanOrEqual(MAX_TERMINAL_OUTPUT_CHARS);
-  });
-});
 
 describe("runTerminalCommandImpl", () => {
   // Setup mocks and spies

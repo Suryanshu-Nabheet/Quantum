@@ -1,5 +1,4 @@
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
-import { memo } from "react";
 import { ToolCallState } from "core";
 import { BuiltInToolNames } from "core/tools/builtIn";
 import { useAppSelector } from "../../../redux/hooks";
@@ -21,10 +20,7 @@ interface ToolCallDivProps {
   historyIndex: number;
 }
 
-// Memoized: Chat re-renders its row renderer per streamed chunk, but a
-// settled row's toolCallStates array identity is stable in history, so the
-// memo bails for every row except the one actually changing.
-export const ToolCallDiv = memo(function ToolCallDiv({
+export function ToolCallDiv({
   toolCallStates,
   historyIndex,
 }: ToolCallDivProps) {
@@ -156,4 +152,4 @@ export const ToolCallDiv = memo(function ToolCallDiv({
       ))}
     </div>
   );
-});
+}

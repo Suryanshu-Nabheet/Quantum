@@ -61,48 +61,6 @@ export interface StoredGuiPrompt {
   invokable?: boolean;
 }
 
-/**
- * Module-level read cache keyed by file path and validated per call by a
- * bigint-stat signature (ino + ns timestamps + size). Config loads call
- * `get` repeatedly across many transient `GlobalContext` instances; this
- * turns repeat reads into a stat + map lookup. Only clean main-file parses
- * are cached — corrupt contents always take the recovery path below, and
- * `update` (lock-held, uncached read) refreshes the entry after writing.
- */
-const globalContextCache = new Map<
-  string,
-  { signature: string; context: Partial<GlobalContextType> }
->();
-
-function statSignature(filepath: string): string | undefined {
-  try {
-    const stat = fs.statSync(filepath, { bigint: true });
-    if (!stat.isFile()) {
-      return undefined;
-    }
-    if (process.platform !== "win32" && (Number(stat.mode) & 0o077)) {
-      try {
-        fs.chmodSync(filepath, 0o600);
-      } catch {
-        // Best-effort permission hardening, matching readIfPresent.
-      }
-    }
-    return `${stat.ino}:${stat.mtimeNs}:${stat.ctimeNs}:${stat.size}`;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      throw error;
-    }
-    return undefined;
-  }
-}
-
-function cloneContextValue<T>(value: T): T {
-  if (value === null || typeof value !== "object") {
-    return value;
-  }
-  return structuredClone(value);
-}
-
 function readIfPresent(filepath: string): string | undefined {
   try {
     const fd = fs.openSync(filepath, "r");
@@ -176,15 +134,6 @@ export class GlobalContext {
       }
       context[key] = value;
       writeAtomically(filepath, JSON.stringify(context, null, 2));
-      const signature = statSignature(filepath);
-      if (signature) {
-        globalContextCache.set(filepath, {
-          signature,
-          context: structuredClone(context),
-        });
-      } else {
-        globalContextCache.delete(filepath);
-      }
     });
   }
 
@@ -192,25 +141,12 @@ export class GlobalContext {
     key: T,
   ): GlobalContextType[T] | undefined {
     const filepath = getGlobalContextFilePath();
-    const signature = statSignature(filepath);
-    if (signature) {
-      const cached = globalContextCache.get(filepath);
-      if (cached && cached.signature === signature) {
-        return cloneContextValue(cached.context[key]);
-      }
-    } else {
-      globalContextCache.delete(filepath);
-    }
     const data = readIfPresent(filepath);
     if (data !== undefined) {
       const context = parseContext(data);
       if (context) {
-        if (signature) {
-          globalContextCache.set(filepath, { signature, context });
-        }
-        return cloneContextValue(context[key]);
+        return context[key];
       }
-      globalContextCache.delete(filepath);
       console.warn("Agent settings are corrupted. Reading from the recovery copy.");
       return (parseContext(readIfPresent(`${filepath}.bak`)) ?? salvageContext(data))[key];
     }
