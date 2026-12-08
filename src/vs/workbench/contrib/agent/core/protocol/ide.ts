@@ -16,7 +16,7 @@ import type {
   TerminalCommandResult,
   TerminalOptions,
   Thread,
-} from "../index.js";
+} from "../";
 
 
 export type ToIdeFromWebviewOrCoreProtocol = {
@@ -88,6 +88,7 @@ export type ToIdeFromWebviewOrCoreProtocol = {
   getAvailableThreads: [undefined, Thread[]];
 
   isWorkspaceRemote: [undefined, boolean];
+  isTelemetryEnabled: [undefined, boolean];
   getUniqueId: [undefined, string];
   readSecrets: [{ keys: string[] }, Record<string, string>];
   writeSecrets: [{ secrets: Record<string, string> }, void];
@@ -124,6 +125,10 @@ export type ToIdeFromWebviewOrCoreProtocol = {
     string,
   ];
   notifyAgentBrowserSubmit: [undefined, void];
+
+
+  reportError: [any, void];
+  closeSidebar: [undefined, void];
 };
 
 export type ToWebviewOrCoreFromIdeProtocol = {

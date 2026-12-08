@@ -76,8 +76,6 @@ export function removeRunningProcess(toolCallId: string): void {
 export async function killTerminalProcess(
   toolCallId: string,
   waitForExit = false,
-  escalationMs = 5000,
-  giveUpMs = 6000,
 ): Promise<void> {
   const processInfo = processTerminalForegroundStates.get(toolCallId);
   if (!processInfo) {
@@ -134,11 +132,11 @@ export async function killTerminalProcess(
           finish();
         }
       }
-    }, escalationMs);
+    }, 5000);
   }
   if (waitForExit && !settled && canObserveExit) {
     const waitLimit = new Promise<void>((resolve) => {
-      giveUpTimeout = setTimeout(resolve, giveUpMs);
+      giveUpTimeout = setTimeout(resolve, 6000);
     });
     await Promise.race([exited, waitLimit]);
     finish();
@@ -163,11 +161,7 @@ export async function killMultipleTerminalProcesses(
 export async function killAllRunningTerminalProcesses(): Promise<string[]> {
   const runningIds = getAllRunningProcessIds();
   if (runningIds.length > 0) {
-    // Dispose path: escalate fast and give up sooner than interactive
-    // cancel, so reload/quit is never held open for the full 6s budget.
-    await Promise.all(
-      runningIds.map((id) => killTerminalProcess(id, true, 500, 1500)),
-    );
+    await Promise.all(runningIds.map((id) => killTerminalProcess(id, true)));
   }
   return runningIds; // Return the IDs that were cancelled
 }

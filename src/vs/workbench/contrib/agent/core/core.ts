@@ -24,7 +24,7 @@ import {
   updateModel,
 } from "./config/util";
 
-import { cleanupAsyncEncoders, countTokens } from "./llm/countTokens";
+import { countTokens } from "./llm/countTokens";
 import Lemonade from "./llm/llms/Lemonade";
 import Ollama from "./llm/llms/Ollama";
 import { callTool } from "./tools/callTool";
@@ -234,7 +234,6 @@ export class Core {
 			killAllRunningTerminalProcesses(),
 			MCPManagerSingleton.getInstance().shutdown(),
 			TTS.kill(),
-			cleanupAsyncEncoders(),
 		]);
   }
 
@@ -356,21 +355,16 @@ export class Core {
 
     // History
     on("history/list", async (msg) => {
-      // Workspace filtering happens in list(); sorting and paging happen
-      // here exactly once (previously limit was applied in both places and
-      // offset was dropped by the second slice).
-      const localSessions = historyManager.list({
-        workspaceDirectories: msg.data?.workspaceDirectories,
-      });
+      const localSessions = historyManager.list(msg.data);
 
       const allSessions = [...localSessions].sort(
         (a, b) =>
           new Date(b.dateCreated).getTime() - new Date(a.dateCreated).getTime(),
       );
 
+      // Apply limit if specified
       const limit = msg.data?.limit ?? 100;
-      const offset = msg.data?.offset ?? 0;
-      return allSessions.slice(offset, offset + limit);
+      return allSessions.slice(0, limit);
     });
 
     on("history/delete", (msg) => {

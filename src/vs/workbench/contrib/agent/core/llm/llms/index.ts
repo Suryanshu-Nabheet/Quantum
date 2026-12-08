@@ -98,3 +98,5 @@ export async function getLLMClass(providerName: string): Promise<LLMClass | unde
   return loader;
 }
 
+// Kept for consumers that explicitly need the complete provider inventory.
+export { LLMClasses } from "./all";

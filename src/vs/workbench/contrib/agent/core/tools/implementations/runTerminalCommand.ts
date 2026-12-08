@@ -116,26 +116,6 @@ function resolveWorkingDirectory(workspaceDirs: string[]): string {
 /** Foreground commands stop being awaited after this long (the process is not killed). */
 const FOREGROUND_TIMEOUT_MS = 120_000;
 
-/**
- * Retained terminal output cap (matches the workbench-host return cap).
- * Previously output accumulated unboundedly in the worker and the full
- * cumulative string was re-sent per chunk — RAM and IPC both grew O(n^2)
- * for verbose commands. Only the tail is retained; that is what the UI
- * displays and what the model needs from a long build log.
- */
-export const MAX_TERMINAL_OUTPUT_CHARS = 100_000;
-
-export function appendBoundedTerminalOutput(
-  current: string,
-  chunk: string,
-): string {
-  const next = current + chunk;
-  if (next.length <= MAX_TERMINAL_OUTPUT_CHARS) {
-    return next;
-  }
-  return next.slice(next.length - MAX_TERMINAL_OUTPUT_CHARS);
-}
-
 const getColorEnv = () => ({
   ...process.env,
   FORCE_COLOR: "1",
@@ -214,10 +194,7 @@ export const runTerminalCommandImpl: ToolImpl = async (args, extras) => {
             if (isProcessBackgrounded(toolCallId)) return;
 
             const newOutput = getDecodedOutput(data);
-            terminalOutput = appendBoundedTerminalOutput(
-              terminalOutput,
-              newOutput,
-            );
+            terminalOutput += newOutput;
 
             // Update the tracked output for potential cancellation notifications
             if (toolCallId && waitForCompletion) {
@@ -248,10 +225,7 @@ export const runTerminalCommandImpl: ToolImpl = async (args, extras) => {
             if (isProcessBackgrounded(toolCallId)) return;
 
             const newOutput = getDecodedOutput(data);
-            terminalOutput = appendBoundedTerminalOutput(
-              terminalOutput,
-              newOutput,
-            );
+            terminalOutput += newOutput;
 
             // Update the tracked output for potential cancellation notifications
             if (toolCallId && waitForCompletion) {
@@ -390,17 +364,11 @@ export const runTerminalCommandImpl: ToolImpl = async (args, extras) => {
               let stderr = "";
 
               childProc.stdout?.on("data", (data) => {
-                stdout = appendBoundedTerminalOutput(
-                  stdout,
-                  getDecodedOutput(data),
-                );
+                stdout += getDecodedOutput(data);
               });
 
               childProc.stderr?.on("data", (data) => {
-                stderr = appendBoundedTerminalOutput(
-                  stderr,
-                  getDecodedOutput(data),
-                );
+                stderr += getDecodedOutput(data);
               });
 
               // Bound foreground waits so a hung command cannot hold the agent's

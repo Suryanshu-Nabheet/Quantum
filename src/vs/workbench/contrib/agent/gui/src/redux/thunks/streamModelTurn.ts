@@ -549,14 +549,7 @@ async function runStreamModelTurnLocked({
       }
       next = await nextWithIdleTimeout(gen.next());
     }
-    // Settle buffered chunks synchronously. On abort the epoch has moved,
-    // so the frame flush would drop the partial answer; force it only when
-    // the user stopped this same session (never into a switched session).
-    renderBatch.flushNow({
-      force:
-        streamAborter.signal.aborted &&
-        getState().session.id === state.session.id,
-    });
+    renderBatch.flushNow();
 
     if (next.done && next.value && isCurrent()) {
       store.addPromptCompletionPair([next.value]);

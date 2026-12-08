@@ -39,16 +39,6 @@ export class HistoryManager {
       })
       .reverse();
 
-    // Workspace filter applies before limit/offset so paging counts only
-    // matching sessions (restoreActiveSession previously lost workspaces
-    // whose newest session fell outside the global newest-100 window).
-    if (options.workspaceDirectories?.length) {
-      const dirs = new Set(options.workspaceDirectories);
-      sessions = sessions.filter((session) =>
-        dirs.has(session.workspaceDirectory),
-      );
-    }
-
     // Apply limit and offset
     if (options.limit) {
       const offset = options.offset || 0;
@@ -80,8 +70,10 @@ export class HistoryManager {
         (session) => session.sessionId !== sessionId,
       );
 
-      // Compact JSON: pretty-printing inflated every save's stringify+write.
-      writeAtomically(sessionsListFile, JSON.stringify(sessionsList));
+      writeAtomically(
+        sessionsListFile,
+        JSON.stringify(sessionsList, undefined, 2),
+      );
     });
   }
 
@@ -143,7 +135,7 @@ export class HistoryManager {
 
       writeAtomically(
         getSessionFilePath(session.sessionId),
-        JSON.stringify(orderedSession),
+        JSON.stringify(orderedSession, undefined, 2),
       );
 
       // Read and update the sessions list
@@ -190,7 +182,7 @@ export class HistoryManager {
 
         writeAtomically(
           sessionsListFilePath,
-          JSON.stringify(sessionsList),
+          JSON.stringify(sessionsList, undefined, 2),
         );
       } catch (error) {
         if (error instanceof SyntaxError) {

@@ -25,11 +25,8 @@ import { IAgentWorkbenchHost } from '../common/agentWorkbenchHost.js';
 import { IAgentPlanEditorService } from '../common/agentPlanEditorService.js';
 import type { IAgentPlanViewData } from '../common/agentPlanEditorService.js';
 import type { ApplyState, ApplyToFilePayload, BaseSessionMetadata, Session } from '../../core/index.js';
-import { IDE_OPERATIONS, type IdeOperation } from '../../shared/ideOperations.js';
-import type { ToIdeFromWebviewOrCoreProtocol } from '../../core/protocol/ide.js';
 import { AgentFileEditReview } from './agentFileEditReview.js';
 import { getSCMRepository, getWorkspaceDiff } from './agentScmBridge.js';
-import { AgentWebviewBridge } from './agentWebviewBridge.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
 import { ICodeEditorService } from '../../../../../editor/browser/services/codeEditorService.js';
@@ -64,13 +61,19 @@ import {
 
 const ACTIVE_AGENT_SESSION_STORAGE_KEY = 'quantum.agent.activeSessionId';
 
-// Derived from the single-sourced shared op list; the handleRequest switch
-// below implements each of these. The compile-time assertion fails the
-// build if the shared list and the protocol type drift in either direction.
-const NATIVE_IDE_OPERATIONS = new Set<string>(IDE_OPERATIONS);
-type _IdeOpsInSync = [Exclude<IdeOperation, keyof ToIdeFromWebviewOrCoreProtocol>, Exclude<keyof ToIdeFromWebviewOrCoreProtocol, IdeOperation>] extends [never, never] ? true : false;
-const _ideOpsInSync: _IdeOpsInSync = true;
-void _ideOpsInSync;
+const NATIVE_IDE_OPERATIONS = new Set([
+	'getIdeInfo', 'getWorkspaceDirs', 'resolveRealPath', 'isWorkspaceRemote', 'getIdeSettings', 'isTelemetryEnabled', 'getUniqueId',
+	'readSecrets', 'writeSecrets', 'fileExists', 'readFile', 'writeFile', 'removeFile', 'readRangeInFile',
+	'getFileStats', 'getFileResults', 'getSearchResults', 'listDir', 'openFile', 'showLines', 'saveFile',
+	'getOpenFiles', 'getPinnedFiles', 'getCurrentFile', 'getCurrentFilePath', 'getClipboardContent', 'getProblems', 'showToast', 'openUrl',
+	'showVirtualFile', 'runCommand', 'readFileAsDataUrl', 'getDiff', 'getTerminalContents',
+	'getDebugLocals', 'getTopLevelCallStackSources', 'getAvailableThreads', 'getBranch', 'getRepoName', 'getGitRootPath',
+	'getGitRefs', 'getGitHistory', 'getGitCommitContext',
+	'openAgentPlan', 'updateAgentPlan',
+	'gotoDefinition', 'gotoTypeDefinition', 'getSignatureHelp', 'getReferences', 'getDocumentSymbols',
+	'getBrowserPages', 'getBrowserPageContext', 'ensureBrowserPageShared', 'invokeBrowserTool', 'notifyAgentBrowserSubmit',
+	'reportError', 'closeSidebar',
+]);
 
 /** Implements IDE operations on the workbench side of the native runtime boundary. */
 export class AgentWorkbenchHost extends Disposable {
@@ -107,29 +110,20 @@ export class AgentWorkbenchHost extends Disposable {
 		@IWebviewService private readonly webviewService: IWebviewService,
 	) {
 		super();
-		this.settingsBridge = new AgentWebviewBridge({
-			postMessage: (message) => {
-				const editor = this.settingsEditor;
-				return editor && !editor.isDisposed() ? editor.webview.postMessage(message) : undefined;
-			},
-			invoke: (messageType, messageId, data) => this.agentService.invoke({ id: messageId, messageType, data }),
-			handleNative: (messageType, data) => this.handleGuiRequest(messageType, data),
-			ackSets: [this.settingsCoreMessageAcks],
-			acceptAck: (messageType) => messageType === 'configUpdate',
-		});
 		this.queryBuilder = instantiationService.createInstance(QueryBuilder);
 		this.fileEditReview = this._register(instantiationService.createInstance(AgentFileEditReview));
 		this._register(agentService.registerHostRequestHandler(request => this.handleRequest(request.requestKind, request.messageType, request.data)));
 		this._register(agentService.onDidReceiveCoreMessage(message => this.postCoreMessageToSettings(message)));
 		this._register(agentService.onDidReceiveRuntimeChunk(chunk => {
-			const messageType = this.settingsBridge.invocationTypes.get(chunk.messageId);
-			if (messageType && this.settingsEditor && !this.settingsEditor.isDisposed() && chunk.contents.length > 0) {
-				// Forward the worker's coalesced batch as a single webview message.
-				void this.settingsEditor.webview.postMessage({
-					messageType,
-					messageId: chunk.messageId,
-					data: { done: false, contents: chunk.contents, status: 'success' },
-				});
+			const messageType = this.settingsInvocationTypes.get(chunk.messageId);
+			if (messageType && this.settingsEditor && !this.settingsEditor.isDisposed()) {
+				for (const content of chunk.contents) {
+					void this.settingsEditor.webview.postMessage({
+						messageType,
+						messageId: chunk.messageId,
+						data: { done: false, content, status: 'success' },
+					});
+				}
 			}
 		}));
 	}
@@ -137,7 +131,7 @@ export class AgentWorkbenchHost extends Disposable {
 	private readonly queryBuilder: QueryBuilder;
 	private readonly diagramViewer = this._register(new MutableDisposable<DisposableStore>());
 	private settingsEditor: WebviewInput | undefined;
-	private readonly settingsBridge: AgentWebviewBridge;
+	private readonly settingsInvocationTypes = new Map<string, string>();
 	private readonly settingsCoreMessageAcks = new Set<string>();
 
 	openSettingsPage(route = '/config'): void {
@@ -163,7 +157,7 @@ export class AgentWorkbenchHost extends Disposable {
 			disposeListener.dispose();
 			if (this.settingsEditor === input) {
 				this.settingsEditor = undefined;
-				this.settingsBridge.dispose();
+				this.settingsInvocationTypes.clear();
 				this.settingsCoreMessageAcks.clear();
 			}
 		});
@@ -175,7 +169,7 @@ export class AgentWorkbenchHost extends Disposable {
 		if (!folders.length) {
 			return undefined;
 		}
-		const sessions = await this.invokeCoreRequest('history/list', { workspaceDirectories: folders }) as BaseSessionMetadata[];
+		const sessions = await this.invokeCoreRequest('history/list', {}) as BaseSessionMetadata[];
 		const matching = sessions.filter(session => folders.includes(session.workspaceDirectory));
 		const activeId = this.storageService.get(ACTIVE_AGENT_SESSION_STORAGE_KEY, StorageScope.WORKSPACE);
 		const candidates = [...matching.filter(session => session.sessionId === activeId), ...matching.filter(session => session.sessionId !== activeId)];
@@ -202,7 +196,7 @@ export class AgentWorkbenchHost extends Disposable {
 		});
 	}
 
-	private async handleSettingsEditorMessage(_input: WebviewInput, message: unknown): Promise<void> {
+	private async handleSettingsEditorMessage(input: WebviewInput, message: unknown): Promise<void> {
 		if (!message || typeof message !== 'object') {
 			return;
 		}
@@ -210,7 +204,21 @@ export class AgentWorkbenchHost extends Disposable {
 		if (typeof request.messageType !== 'string' || typeof request.messageId !== 'string') {
 			return;
 		}
-		await this.settingsBridge.handleMessage({ messageType: request.messageType, messageId: request.messageId, data: request.data });
+		if (request.messageType === 'configUpdate' && this.settingsCoreMessageAcks.delete(request.messageId)) {
+			return;
+		}
+		this.settingsInvocationTypes.set(request.messageId, request.messageType);
+		try {
+			const nativeRequest = this.handleGuiRequest(request.messageType, request.data);
+			const result = nativeRequest.handled
+				? await nativeRequest.value
+				: await this.agentService.invoke({ id: request.messageId, messageType: request.messageType, data: request.data });
+			await input.webview.postMessage({ messageType: request.messageType, messageId: request.messageId, data: { done: true, content: result, status: 'success' } });
+		} catch (error) {
+			await input.webview.postMessage({ messageType: request.messageType, messageId: request.messageId, data: { done: true, error: error instanceof Error ? error.message : String(error), status: 'error' } });
+		} finally {
+			this.settingsInvocationTypes.delete(request.messageId);
+		}
 	}
 
 	private postCoreMessageToSettings(message: unknown): void {
@@ -221,7 +229,13 @@ export class AgentWorkbenchHost extends Disposable {
 		}
 
 		const messageId = generateUuid();
-		this.settingsBridge.trackAck(this.settingsCoreMessageAcks, messageId);
+		if (this.settingsCoreMessageAcks.size >= 256) {
+			const oldest = this.settingsCoreMessageAcks.values().next().value;
+			if (oldest) {
+				this.settingsCoreMessageAcks.delete(oldest);
+			}
+		}
+		this.settingsCoreMessageAcks.add(messageId);
 		void editor.webview.postMessage({
 			messageType: 'configUpdate',
 			messageId,
@@ -442,11 +456,6 @@ export class AgentWorkbenchHost extends Disposable {
 	}
 
 	private storeActiveSessionId(sessionId: string): void {
-		// Called on every history save; avoid a storage write (and the
-		// resulting state-DB flush work on close) when unchanged.
-		if (this.storageService.get(ACTIVE_AGENT_SESSION_STORAGE_KEY, StorageScope.WORKSPACE) === sessionId) {
-			return;
-		}
 		this.storageService.store(ACTIVE_AGENT_SESSION_STORAGE_KEY, sessionId, StorageScope.WORKSPACE, StorageTarget.MACHINE);
 	}
 
@@ -614,6 +623,13 @@ export class AgentWorkbenchHost extends Disposable {
 					listeners.dispose();
 				}
 			}
+			case 'closeSidebar':
+				return this.commandService.executeCommand('workbench.action.closeSidebar');
+			case 'reportError': {
+				const error = payload as { message?: unknown } | undefined;
+				this.notificationService.error(String(error?.message ?? payload ?? 'Agent reported an error'));
+				return undefined;
+			}
 			case 'getTerminalContents': {
 				const terminal = this.terminalService.instances.at(-1) as (typeof this.terminalService.instances[number] & { xterm?: { raw?: { buffer?: { active?: { length: number; getLine(index: number): { translateToString(trimRight?: boolean): string } | undefined } } } } }) | undefined;
 				const buffer = terminal?.xterm?.raw?.buffer?.active;
@@ -671,6 +687,8 @@ export class AgentWorkbenchHost extends Disposable {
 					return '';
 				}));
 			}
+			case 'isTelemetryEnabled':
+				return false;
 			case 'getUniqueId':
 				return this.workspaceContextService.getWorkspace().id;
 			case 'readSecrets': {

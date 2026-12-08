@@ -8,43 +8,6 @@ interface SafeImg {
   fallback: React.ReactNode;
 }
 
-/**
- * Bounded data-URL cache. Previously every fetched image was stored in
- * localStorage forever (unbounded growth toward the storage quota, after
- * which setItem throws). An index key tracks insertion order; only the
- * newest entries are retained, and quota failures degrade to uncached
- * display instead of throwing.
- */
-const SAFE_IMG_INDEX_KEY = "quantum-safeimg-index";
-const SAFE_IMG_MAX_ENTRIES = 20;
-
-function cacheImageDataUrl(src: string, dataUrl: string): void {
-  try {
-    let index: string[] = [];
-    try {
-      const raw = localStorage.getItem(SAFE_IMG_INDEX_KEY);
-      index = raw ? (JSON.parse(raw) as string[]) : [];
-      if (!Array.isArray(index)) {
-        index = [];
-      }
-    } catch {
-      index = [];
-    }
-    index = index.filter((entry) => entry !== src);
-    index.push(src);
-    while (index.length > SAFE_IMG_MAX_ENTRIES) {
-      const evicted = index.shift();
-      if (evicted) {
-        localStorage.removeItem(evicted);
-      }
-    }
-    localStorage.setItem(SAFE_IMG_INDEX_KEY, JSON.stringify(index));
-    localStorage.setItem(src, dataUrl);
-  } catch {
-    // Quota or unavailable storage: display still works via state.
-  }
-}
-
 const SafeImg: React.FC<SafeImg> = ({
   src,
   height,
@@ -67,12 +30,8 @@ const SafeImg: React.FC<SafeImg> = ({
         .then((blob) => {
           const reader = new FileReader();
           reader.onloadend = () => {
-            const result = reader.result as string;
-            // data: sources need no caching (they already are the payload).
-            if (!src.startsWith("data:")) {
-              cacheImageDataUrl(src, result);
-            }
-            setCachedSrc(result);
+            localStorage.setItem(src, reader.result as string);
+            setCachedSrc(reader.result as string);
           };
           reader.readAsDataURL(blob);
         })

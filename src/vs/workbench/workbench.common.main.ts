@@ -34,7 +34,6 @@ import './contrib/agent/workbench/browser/agentView.contribution.js';
 import './contrib/agent/workbench/browser/agentWebviewHover.contribution.js';
 import './contrib/agent/workbench/browser/agentBrowser.contribution.js';
 import './contrib/agent/workbench/browser/agentBrowserTools.contribution.js';
-import './contrib/agent/workbench/browser/agentChatCompat.contribution.js';
 import './browser/parts/titlebar/layoutQuickMenu.contribution.js';
 import './browser/actions/listCommands.js';
 import './browser/actions/navigationActions.js';
@@ -228,11 +227,9 @@ import './contrib/notebook/browser/notebook.contribution.js';
 // Speech
 import './contrib/speech/browser/speech.contribution.js';
 
-// Chat — upstream chat.shared/inlineChat contributions are not imported:
-// Quantum Agent replaces them, and agentChatCompat.contribution registers
-// the transitive services core features depend on (task/debug chat-agent
-// hooks, LM tools for browser tools, language models for extensions).
-// MCP/chatSessions/chatContext/imageCarousel stay (see PERFORMANCE.md).
+// Chat
+import './contrib/chat/browser/chat.shared.contribution.js';
+import './contrib/inlineChat/browser/inlineChat.contribution.js';
 import './contrib/mcp/browser/mcp.contribution.js';
 import './contrib/mcp/browser/mcp.view.contribution.js';
 import './contrib/chat/browser/chatSessions/chatSessions.contribution.js';

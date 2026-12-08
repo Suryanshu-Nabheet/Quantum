@@ -4,10 +4,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Editor, JSONContent } from "@tiptap/react";
 import { ChatHistoryItem, InputModifiers, TodoItem } from "core";
-import {
-  chatMessageHasText,
-  renderChatMessage,
-} from "core/util/messageContent";
+import { renderChatMessage } from "core/util/messageContent";
 import {
   type CSSProperties,
   memo,
@@ -144,18 +141,6 @@ const AssistantMessageRow = memo(function AssistantMessageRow({
     </TimelineItem>
   );
 });
-
-/** Index of the most recent user input, or -1 when there is none. */
-export function lastUserInputIndex(
-  history: ChatHistoryItemWithMessageId[],
-): number {
-  for (let index = history.length - 1; index >= 0; index--) {
-    if (history[index].message.role === "user") {
-      return index;
-    }
-  }
-  return -1;
-}
 
 /** First todo list of each ask. Later edits stay on the composer list. */
 export function frozenTurnTodosByIndex(
@@ -398,12 +383,13 @@ export function Chat() {
     [history],
   );
 
-  // One backward scan per history change replaces a slice+some per user row
-  // (O(n^2) allocations on long threads, paid on every streamed chunk).
-  const lastUserIndex = useMemo(() => lastUserInputIndex(history), [history]);
   const isLastUserInput = useCallback(
-    (index: number): boolean => index === lastUserIndex,
-    [lastUserIndex],
+    (index: number): boolean => {
+      return !history
+        .slice(index + 1)
+        .some((entry) => entry.message.role === "user");
+    },
+    [history],
   );
 
   // Stable per-row Enter handlers. Each row keeps one function identity, so the
@@ -456,10 +442,9 @@ export function Chat() {
       }
 
       if (message.role === "assistant") {
-        // Emptiness check only — avoid building + trimming the full rendered
-        // text for every row on every streamed chunk.
+        const messageText = renderChatMessage(message).trim();
         const hasMessageBody =
-          chatMessageHasText(message) ||
+          messageText.length > 0 ||
           !!item.reasoning?.text ||
           !!item.conversationSummary;
         const hasTools = !!toolCallStates?.length;

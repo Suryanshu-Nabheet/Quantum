@@ -176,10 +176,6 @@ export class CompletionProvider {
 
     console.warn("Error generating autocompletion: ", e);
     if (!this.errorsShown.has(e.message)) {
-      // Bounded: this set previously grew for the worker's whole lifetime.
-      if (this.errorsShown.size >= 100) {
-        this.errorsShown.clear();
-      }
       this.errorsShown.add(e.message);
       this._onError(e);
     }

@@ -2,14 +2,7 @@ import type { AppDispatch } from "../store";
 import { saveCurrentSession } from "../thunks/session";
 
 const SESSION_SAVE_DEBOUNCE_MS = 750;
-/**
- * Streaming checkpoints: each save rewrites the whole transcript, so a 2s
- * cadence turned long responses into continuous full-history IPC + fsync
- * work competing with rendering. 10s still bounds loss on a mid-stream
- * refresh to the last few seconds while cutting checkpoint work ~5x.
- * Turn completion uses flushDebouncedSessionSave for an immediate save.
- */
-const SESSION_SAVE_MAX_WAIT_MS = 10_000;
+const SESSION_SAVE_MAX_WAIT_MS = 2000;
 
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 let maxWaitTimer: ReturnType<typeof setTimeout> | undefined;
