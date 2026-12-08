@@ -34,7 +34,7 @@ shared dependencies are reachable from eagerly imported shell modules.
 | Suite | Before | After |
 | --- | --- | --- |
 | Agent host `tsc:check` | green | green |
-| Core Vitest | 124 files / 1804 tests | 124 files / 1814 tests |
+| Core Vitest | 124 files / 1804 tests | 124 files / 1818 tests |
 | GUI `tsc:check` + Vitest | 56 files / 438 tests | 57 files / 444 tests |
 | VS Code src `tsgo` (`compile-check-ts-native`) | green | green |
 | Desktop compile (`gulp compile-client compile-agent`) | — | 0 errors |
@@ -92,6 +92,49 @@ shared dependencies are reachable from eagerly imported shell modules.
   webview frame, walks the onboarding to completion, and targets the
   visible ProseMirror editor.
 
+- `7e808a9d`/`99a595aa` **Lazy tokenizers + dead-code deletion.** Llama
+  tokenizer construction (vocab decode) and the async-encoder worker pool
+  are now lazy (first use), and `Core.dispose` terminates the pool
+  (`cleanupAsyncEncoders` previously had 0 callers). Deleted:
+  `TokensBatchingService` (flush was a no-op delete — nothing was ever
+  sent), `GPTAsyncEncoder` + `tiktokenWorkerPool.mjs` (test-only),
+  `MCPManagerSingleton.createConnection` (prod path is `setConnections`),
+  and the static `llms/all.ts` provider barrel (57 eager imports; prod
+  uses the lazy `providerLoaders` registry, tests retargeted to
+  `getLLMClass`).
+- `73173f16` **GlobalContext read cache.** Stat-signature-validated
+  (bigint ino/mtime/ctime/size) module cache with clone-on-return;
+  `update` keeps its lock-held uncached read and refreshes the entry.
+  Corrupt files are never cached (recovery path unchanged).
+- `2dc199cb` **History workspace filter.** `history/list` accepts
+  `workspaceDirectories`, filtered in core before limit/offset (restore
+  previously lost workspaces outside the global newest-100 window), and
+  core now pages exactly once (the old double-slice dropped `offset`).
+- `3cbfb7b4` **shouldIgnore caching.** Directory listings and ignore
+  contexts now share the bounded `walkDirCache` (30 s TTL, invalidated on
+  workspace file events) instead of uncached IPC per ancestor per file;
+  the global `.agentignore` parse is stat-memoized.
+- `129c85df`/`d35a84a9` **Upstream chat excision (Tier A).** The
+  `chat.shared`, `inlineChat`, and desktop chat contributions are no
+  longer imported (46 `BlockStartup`/`BlockRestore` workbench
+  contributions plus the eager inline-chat controller no longer run at
+  every launch). `agentChatCompat.contribution.ts` registers what core
+  features actually depend on: real implementations where self-contained
+  (language models + configuration, context picks, network filter, code
+  mapper, ignored files, agent sessions, todo list, artifacts, chat
+  debug), a functional in-memory language-model-tools registry (Quantum's
+  browser tools invoke through it), and inert stubs for chat
+  agent/session/editing/widget services whose observable behavior matches
+  the product's existing `disableUpstreamAI` posture. The
+  `MainThreadChatAgents2`/`MainThreadChatDebug` extension-host customers
+  are excised rather than stubbing their large prompt/debug service
+  interfaces; consequence: extension-host logs show
+  `Missing proxy instance MainThreadChatAgents2` (chat-agent extension
+  APIs are unsupported, consistent with `disableUpstreamAI`). Desktop
+  smoke passes with **zero** workbench contribution failures.
+- `13826e30` Removed unused GUI deps `react-tooltip` and
+  `seti-file-icons` (0 prod imports each).
+
 ## Remaining structural work (not done here, deliberately)
 
 1. **Hybrid driver migration (Phase 5).** Moving the turn driver and
@@ -107,29 +150,60 @@ shared dependencies are reachable from eagerly imported shell modules.
    is the next lever for very long threads, but variable-height markdown
    rows make naive windowing risky for autoscroll/find; `content-visibility`
    was rejected for the same reason (scroll-height estimation jumps).
-3. **Safe upstream-chat removal.** Requires retiring or replacing the
-   dependents listed above (task/debug chat-agent integration,
-   language-model tools service, MCP add-context, testing chat tool)
-   before the `chat.shared`/`inlineChat` imports can go. Each dependent
-   needs an explicit keep/remove decision.
-4. **Electron/VS Code rebase.** Pinned Electron 39.8.8 reached end of life
-   in May 2026 (39.8.10 final); supported lines at time of writing are
-   43–45. The Electron version follows the VS Code snapshot (1.121.x);
-   upgrading means rebasing to newer VS Code main — a separate project,
-   not a performance fix, and not safe to bundle with the changes above.
-5. **History I/O depth.** Saves still rewrite the whole transcript
-   synchronously (now compact JSON, checkpoint cadence raised). An
-   append/journal format, indexed `history/list` (currently parses all
-   sessions before slicing), and a workspace-indexed restore (currently
-   can full-load many sessions) remain open.
-6. **`GlobalContext` caching.** Settings reads still re-read and re-parse
-   the whole file per `get()` call. A stat-validated cache is feasible
-   follow-up work with invalidation tests.
-7. **Release packaging end-to-end.** `compile-client` + `compile-agent`
+3. **Electron/VS Code base.** Decision (2026-12-08): do not pursue
+   upstream rebases as the evolution strategy — Quantum evolves its own
+   layers on the 1.121 base instead (chat excision, compat registrations,
+   and dependency diet above are that strategy in action). Honest risk
+   note: pinned Electron 39.8.8 reached end of life in May 2026
+   (39.8.10 final; supported lines are 43–45), so security fixes in newer
+   Chromium/Electron will not arrive without eventually moving the base.
+   That remains a future, separately-planned migration if the risk
+   acceptance changes — it is not bundled with performance work.
+4. **History I/O depth.** Saves still rewrite the whole transcript
+   synchronously (now compact JSON, checkpoint cadence raised, workspace
+   filtering pushed into `list`). An append/journal format and a
+   metadata index for `history/list` (currently parses all sessions)
+   remain open.
+5. **Release packaging end-to-end.** `compile-client` + `compile-agent`
    and the desktop smoke pass, but a full packaged build
    (`compile-build` + `minify-vscode` + per-target packaging) has not been
    run since these changes. The stale-map observation above should be
    rechecked in the packaged artifact.
+
+## Make-it-ours roadmap (next slices, in order)
+
+1. **Single-source the 57-op IDE catalog.** The op list lives in three
+   places (`core/protocol/ide.ts`, host `NATIVE_IDE_OPERATIONS`,
+   host switch) and has already drifted (3 protocol-only ops missing from
+   `MessageIde`; `getExternalUri` declared only in `core/index.d.ts`).
+   Add a dependency-free `IDE_OPERATIONS` const array (home: `shared/`),
+   derive the host `Set` from it, and make the host switch exhaustive
+   with a `never` default so drift is a compile error.
+2. **Dedup the pane/settings ack plumbing** into a shared helper
+   (invocation map, capped ack set, chunk forwarding, done/error
+   posting); the pane's queueing/`requestGui` and the settings
+   `configUpdate` gate stay caller-specific.
+3. **Dedup browser helpers** (`toSharingState`/`getOpenPageSummaries` are
+   byte-identical in `agentBrowser.contribution.ts` and
+   `agentBrowserTools.contribution.ts`) into `agentBrowserBridge.ts`.
+   Warn: the same command strings exist in
+   `browserView/common/agentBridge.ts` outside the agent tree.
+4. **Transcript virtualization** (item 2 above) — after the driver
+   migration decision, since windowing interacts with find/autoscroll.
+5. **Hybrid driver migration** (item 1 above).
+6. **Dependency diet, verified per dep:** core duplicates owned by
+   `packages/fetch`/`terminal-security` (`follow-redirects`,
+   `http(s)-proxy-agent`, `shell-quote`), test-only `dotenv`/`jsdom` in
+   core prod deps, GUI `@tiptap/extension-mention` (unused; mentions are
+   hand-adapted). Do **not** remove `yaml` (Vite alias for agent-config)
+   or `onnxruntime-node` (copied as native binaries by packaging).
+7. **Quantum extensions audit:** `quantum-project-tree` and
+   `quantum-timeline` declare `activationEvents: []` — verify on desktop
+   whether they activate at all before keeping/removing. The other five
+   `quantum-*` extensions are live product features (only `quantum-theme`
+   is referenced by agent code; deleting it breaks the GUI file icons).
+8. **Packaged release build** (item 5 above) — run the full packaging
+   pipeline, launch the packaged app, and re-check for shipped sourcemaps.
 
 ## How to measure next
 
