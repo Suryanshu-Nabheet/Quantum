@@ -34,7 +34,7 @@ shared dependencies are reachable from eagerly imported shell modules.
 | Suite | Before | After |
 | --- | --- | --- |
 | Agent host `tsc:check` | green | green |
-| Core Vitest | 124 files / 1804 tests | 124 files / 1818 tests |
+| Core Vitest | 124 files / 1804 tests | 125 files / 1819 tests |
 | GUI `tsc:check` + Vitest | 56 files / 438 tests | 57 files / 444 tests |
 | VS Code src `tsgo` (`compile-check-ts-native`) | green | green |
 | Desktop compile (`gulp compile-client compile-agent`) | — | 0 errors |
@@ -218,12 +218,18 @@ shared dependencies are reachable from eagerly imported shell modules.
 4. **Transcript virtualization** (item 2 above) — after the driver
    migration decision, since windowing interacts with find/autoscroll.
 5. **Hybrid driver migration** (item 1 above).
-6. **Dependency diet, verified per dep:** core duplicates owned by
-   `packages/fetch`/`terminal-security` (`follow-redirects`,
-   `http(s)-proxy-agent`, `shell-quote`), test-only `dotenv`/`jsdom` in
-   core prod deps, GUI `@tiptap/extension-mention` (unused; mentions are
-   hand-adapted). Do **not** remove `yaml` (Vite alias for agent-config)
-   or `onnxruntime-node` (copied as native binaries by packaging).
+6. **Dependency diet (mostly done in `1afa2c86`):** core runtime
+   duplicates (`follow-redirects`, `http(s)-proxy-agent`, `shell-quote`,
+   `jsdom`) removed, `dotenv` moved to devDependencies, GUI
+   `@tiptap/extension-mention` removed. Remaining candidates, each
+   needing a build+test verification after removal: orphaned
+   `@types/follow-redirects`/`@types/shell-quote` in core
+   devDependencies, `onnxruntime-common`/`onnxruntime-web` devDeps
+   (duplicates of `@xenova/transformers`' own transitive deps — verify
+   the embeddings path after removal), GUI `@types/diff`
+   (type-only; confirm with `tsc` after removal). Do **not** remove
+   `yaml` (Vite alias for agent-config) or `onnxruntime-node` (copied as
+   native binaries by packaging).
 7. **Quantum extensions audit:** `quantum-project-tree` and
    `quantum-timeline` declare `activationEvents: []` — verify on desktop
    whether they activate at all before keeping/removing. The other five
