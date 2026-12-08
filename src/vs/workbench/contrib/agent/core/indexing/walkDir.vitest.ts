@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "fs";
+import ignore from "ignore";
 import path from "path";
 import {
   walkDir,
@@ -95,6 +96,30 @@ describe("walkDir functions", () => {
           expect.stringContaining("src/file2.ts"),
         ].sort(),
       );
+    });
+
+    it("does not share ignore contexts between different default ignores", async () => {
+      addToTestDir([
+        [".env", "secret"],
+        ["visible.txt", "content"],
+      ]);
+      const root = (await testIde.getWorkspaceDirs())[0];
+
+      // Standard defaults ignore .env.
+      const standard = await walkDir(root, testIde);
+      expect(standard.some((f) => f.includes(".env"))).toBe(false);
+      expect(standard.some((f) => f.includes("visible.txt"))).toBe(true);
+
+      // An empty override (lsTool-style) must see .env even though the
+      // standard context for this directory is now cached.
+      const withOverride = await walkDir(root, testIde, {
+        overrideDefaultIgnores: ignore(),
+      });
+      expect(withOverride.some((f) => f.includes(".env"))).toBe(true);
+
+      // And the standard walk is unaffected by the override walk.
+      const standardAgain = await walkDir(root, testIde);
+      expect(standardAgain.some((f) => f.includes(".env"))).toBe(false);
     });
 
     it("should handle include option", async () => {
