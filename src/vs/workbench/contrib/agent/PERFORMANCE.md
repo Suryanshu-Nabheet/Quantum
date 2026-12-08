@@ -134,6 +134,22 @@ shared dependencies are reachable from eagerly imported shell modules.
   smoke passes with **zero** workbench contribution failures.
 - `13826e30` Removed unused GUI deps `react-tooltip` and
   `seti-file-icons` (0 prod imports each).
+- `bce3c7f8` **Bounded dispose waits.** Window reload/quit previously
+  waited on unbounded operations in `Core.dispose`: TTS kill was
+  SIGTERM-only with a 5 s timeout, MCP `client.close()` had no timeout,
+  terminal kills allowed 5 s/6 s escalation, and the runtime channel
+  granted a 7 s grace before terminating a hung worker (during which a
+  second worker starts parsing on reload). All are now bounded
+  (SIGKILL escalation at 500 ms, MCP close raced at 1 s, pool terminate
+  raced at 1 s, dispose-path terminal kills 500 ms/1.5 s, channel grace
+  3 s). Measured clean dev reload (no watchers/extensions, fresh
+  profile): 4.2 s → **3.8 s** Enter→restored; the bounds matter most
+  with real MCP servers/TTS/terminals configured, where the old waits
+  compounded. The remaining reload cost in dev is unminified parse +
+  watcher CPU contention (9+ watch processes), which packaging removes.
+- `8edd97a4` Active-session storage writes are skipped when unchanged
+  (was a state-DB write on every history checkpoint, adding flush work
+  to `storageService.close()` — the "Saving UI state" shutdown join).
 
 ## Remaining structural work (not done here, deliberately)
 
