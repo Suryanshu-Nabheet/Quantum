@@ -184,8 +184,9 @@ import './contrib/multiDiffEditor/browser/multiDiffEditor.contribution.js';
 // Remote Tunnel
 import './contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.js';
 
-// Chat
-import './contrib/chat/electron-browser/chat.contribution.js';
+// Chat (desktop) — upstream chat contribution intentionally not imported;
+// Quantum Agent provides chat, and agentChatCompat registers the LM-tools
+// surface its browser tools use.
 
 // Encryption
 import './contrib/encryption/electron-browser/encryption.contribution.js';
