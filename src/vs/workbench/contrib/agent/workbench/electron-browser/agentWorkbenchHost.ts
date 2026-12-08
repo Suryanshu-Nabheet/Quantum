@@ -455,6 +455,11 @@ export class AgentWorkbenchHost extends Disposable {
 	}
 
 	private storeActiveSessionId(sessionId: string): void {
+		// Called on every history save; avoid a storage write (and the
+		// resulting state-DB flush work on close) when unchanged.
+		if (this.storageService.get(ACTIVE_AGENT_SESSION_STORAGE_KEY, StorageScope.WORKSPACE) === sessionId) {
+			return;
+		}
 		this.storageService.store(ACTIVE_AGENT_SESSION_STORAGE_KEY, sessionId, StorageScope.WORKSPACE, StorageTarget.MACHINE);
 	}
 
