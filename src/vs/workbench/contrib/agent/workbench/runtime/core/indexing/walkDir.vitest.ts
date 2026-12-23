@@ -6,7 +6,7 @@ import {
   walkDirAsync,
   walkDirCache,
   walkDirs,
-} from "../indexing/walkDir";
+} from "./walkDir";
 import { testIde } from "../test/fixtures";
 import {
   addToTestDir,

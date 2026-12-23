@@ -1,5 +1,5 @@
 import ignore from "ignore";
-import type { FileType, IDE } from "../";
+import type { FileType, IDE } from "..";
 import { findUriInDirs, getUriPathBasename } from "../util/uri";
 import { getGlobalAgentIgArray } from "./agentignore";
 import { defaultIgnoreFileAndDir } from "./ignore";
