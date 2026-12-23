@@ -1,4 +1,4 @@
-import { streamSse } from "fetch";
+import { streamSse } from "../../../services/fetch/index.js";
 import { Chunk, CompletionOptions, LLMOptions } from "../../index.js";
 import { osModelsEditPrompt } from "../templates/edit.js";
 

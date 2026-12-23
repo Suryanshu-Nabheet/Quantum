@@ -1,5 +1,5 @@
-import { fetchwithRequestOptions } from "fetch";
-import * as openAiAdapters from "openai-adapters";
+import { fetchwithRequestOptions } from "../../services/fetch/index.js";
+import * as openAiAdapters from "../../services/openai-adapters/index.js";
 import * as dotenv from "dotenv";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ChatMessage, ILLM } from "..";
@@ -9,7 +9,7 @@ import OpenAI from "./llms/OpenAI";
 
 dotenv.config();
 
-vi.mock("fetch", () => ({
+vi.mock("../../services/fetch/index.js", () => ({
   fetchwithRequestOptions: vi.fn(async () => ({
     ok: true,
     status: 200,
@@ -22,7 +22,7 @@ vi.mock("fetch", () => ({
     yield "";
   }),
 }));
-vi.mock("openai-adapters");
+vi.mock("../../services/openai-adapters/index.js");
 
 async function dudLLMCall(llm: ILLM, messages: ChatMessage[]) {
   try {

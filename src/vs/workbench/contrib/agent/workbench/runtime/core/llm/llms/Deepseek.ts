@@ -1,13 +1,16 @@
-import { streamSse } from "fetch";
+import { streamSse } from "../../../services/fetch/index.js";
 import { CompletionOptions, LLMOptions } from "../../index.js";
 import { osModelsEditPrompt } from "../templates/edit.js";
 
 import OpenAI from "./OpenAI.js";
 
-class LlamaStack extends OpenAI {
-  static providerName = "llamastack";
+class Deepseek extends OpenAI {
+  static providerName = "deepseek";
+  protected supportsReasoningField = false;
+  protected supportsReasoningDetailsField = false;
+  protected supportsReasoningContentField = true;
   static defaultOptions: Partial<LLMOptions> = {
-    apiBase: "http://localhost:8321/v1/openai/v1/",
+    apiBase: "https://api.deepseek.com/",
     promptTemplates: {
       edit: osModelsEditPrompt,
     },
@@ -25,7 +28,7 @@ class LlamaStack extends OpenAI {
     signal: AbortSignal,
     options: CompletionOptions,
   ): AsyncGenerator<string> {
-    const endpoint = new URL("completions", this.apiBase);
+    const endpoint = new URL("beta/completions", this.apiBase);
     const resp = await this.fetch(endpoint, {
       method: "POST",
       body: JSON.stringify({
@@ -53,4 +56,4 @@ class LlamaStack extends OpenAI {
   }
 }
 
-export default LlamaStack;
+export default Deepseek;

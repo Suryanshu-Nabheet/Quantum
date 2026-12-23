@@ -1,11 +1,11 @@
-import { ModelRole } from "agent-config";
-import { fetchwithRequestOptions } from "fetch";
-import { findLlmInfo } from "llm-info";
+import { ModelRole } from "../../services/agent-config/index.js";
+import { fetchwithRequestOptions } from "../../services/fetch/index.js";
+import { findLlmInfo } from "../../services/llm-info/index.js";
 import {
   BaseLlmApi,
   ChatCompletionCreateParams,
   constructLlmApi,
-} from "openai-adapters";
+} from "../../services/openai-adapters/index.js";
 import Handlebars from "handlebars";
 
 import {

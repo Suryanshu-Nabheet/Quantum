@@ -1,5 +1,5 @@
 
-import { streamResponse, streamSse } from "fetch";
+import { streamResponse, streamSse } from "../../../services/fetch/index.js";
 import { GoogleAuth, JWT, auth } from "google-auth-library";
 import { ChatMessage, CompletionOptions, LLMOptions } from "../../index.js";
 import { renderChatMessage, stripImages } from "../../util/messageContent.js";

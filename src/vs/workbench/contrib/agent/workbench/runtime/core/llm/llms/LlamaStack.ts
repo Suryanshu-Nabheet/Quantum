@@ -1,13 +1,13 @@
-import { streamSse } from "fetch";
+import { streamSse } from "../../../services/fetch/index.js";
 import { CompletionOptions, LLMOptions } from "../../index.js";
 import { osModelsEditPrompt } from "../templates/edit.js";
 
 import OpenAI from "./OpenAI.js";
 
-class Moonshot extends OpenAI {
-  static providerName = "moonshot";
+class LlamaStack extends OpenAI {
+  static providerName = "llamastack";
   static defaultOptions: Partial<LLMOptions> = {
-    apiBase: "https://api.moonshot.cn/v1/",
+    apiBase: "http://localhost:8321/v1/openai/v1/",
     promptTemplates: {
       edit: osModelsEditPrompt,
     },
@@ -25,17 +25,13 @@ class Moonshot extends OpenAI {
     signal: AbortSignal,
     options: CompletionOptions,
   ): AsyncGenerator<string> {
-    const endpoint = new URL("v1/chat/completions", this.apiBase);
+    const endpoint = new URL("completions", this.apiBase);
     const resp = await this.fetch(endpoint, {
       method: "POST",
       body: JSON.stringify({
         model: options.model,
-        messages: [
-          {
-            role: "user",
-            content: prefix + "[fill]" + suffix,
-          },
-        ],
+        prompt: prefix,
+        suffix,
         max_tokens: options.maxTokens,
         temperature: options.temperature,
         top_p: options.topP,
@@ -52,9 +48,9 @@ class Moonshot extends OpenAI {
       signal,
     });
     for await (const chunk of streamSse(resp)) {
-      yield chunk.choices[0].delta.content;
+      yield chunk.choices[0].text;
     }
   }
 }
 
-export default Moonshot;
+export default LlamaStack;

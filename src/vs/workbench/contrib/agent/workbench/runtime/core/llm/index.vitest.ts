@@ -1,7 +1,7 @@
 import { describe, it, test, expect, beforeEach } from "vitest";
 import { ChatMessage, LLMOptions } from "..";
 
-import { allModelProviders } from "llm-info";
+import { allModelProviders } from "../../services/llm-info/index.js";
 import { BaseLLM } from ".";
 import { DEFAULT_CONTEXT_LENGTH } from "./constants";
 import { LLMClasses } from "./llms";

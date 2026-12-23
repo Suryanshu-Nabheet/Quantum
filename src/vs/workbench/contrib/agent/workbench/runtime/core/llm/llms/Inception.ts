@@ -1,7 +1,7 @@
-import { streamSse } from "fetch";
+import { streamSse } from "../../../services/fetch/index.js";
 import { ChatMessage, CompletionOptions, LLMOptions } from "../../index.js";
 
-import { ChatCompletionCreateParams } from "openai-adapters";
+import { ChatCompletionCreateParams } from "../../../services/openai-adapters/index.js";
 import { APPLY_UNIQUE_TOKEN } from "../../edit/constants.js";
 import OpenAI from "./OpenAI.js";
 

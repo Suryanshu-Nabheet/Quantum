@@ -3,8 +3,8 @@ import {
   ChatCompletionMessageParam,
 } from "openai/resources/index";
 
-import { streamSse } from "fetch";
-import { isOfficialOpenAiApi } from "openai-adapters";
+import { streamSse } from "../../../services/fetch/index.js";
+import { isOfficialOpenAiApi } from "../../../services/openai-adapters/index.js";
 import {
   ResponseCreateParamsBase,
   ResponseInputItem,

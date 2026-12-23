@@ -1,5 +1,5 @@
 import { LLMOptions } from "../../index.js";
-import { BaseLLM } from "../../llm/index.js";
+import { BaseLLM } from "../index.js";
 import { getEmbeddingModelsPath } from "../../util/paths.js";
 
 class EmbeddingsPipeline {

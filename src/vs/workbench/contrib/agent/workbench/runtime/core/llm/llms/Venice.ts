@@ -1,4 +1,4 @@
-import { ChatCompletionCreateParams } from "openai-adapters";
+import { ChatCompletionCreateParams } from "../../../services/openai-adapters/index.js";
 import { ChatMessage, CompletionOptions, LLMOptions } from "../../index.js";
 
 import OpenAI from "./OpenAI";

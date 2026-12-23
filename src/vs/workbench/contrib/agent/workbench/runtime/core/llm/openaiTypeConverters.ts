@@ -1,4 +1,4 @@
-import { FimCreateParamsStreaming } from "openai-adapters";
+import { FimCreateParamsStreaming } from "../../services/openai-adapters/index.js";
 import {
   ChatCompletion,
   ChatCompletionAssistantMessageParam,

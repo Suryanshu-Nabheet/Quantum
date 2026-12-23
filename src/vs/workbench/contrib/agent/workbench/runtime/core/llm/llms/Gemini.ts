@@ -1,4 +1,4 @@
-import { streamResponse } from "fetch";
+import { streamResponse } from "../../../services/fetch/index.js";
 import { v4 as uuidv4 } from "uuid";
 import {
   AssistantChatMessage,

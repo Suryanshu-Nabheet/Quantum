@@ -1,4 +1,4 @@
-import { fetchwithRequestOptions } from "fetch";
+import { fetchwithRequestOptions } from "../../services/fetch/index.js";
 import { ChatMessage, IDE, PromptLog } from "..";
 import { ConfigHandler } from "../config/ConfigHandler";
 import { getReadResponseTTS } from "../config/uiPreferences";

@@ -1,4 +1,4 @@
-import { streamSse } from "fetch";
+import { streamSse } from "../../../services/fetch/index.js";
 import {
   ChatMessage,
   Chunk,

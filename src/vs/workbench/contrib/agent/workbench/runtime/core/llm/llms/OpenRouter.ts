@@ -1,5 +1,5 @@
 import { ChatCompletionCreateParams } from "openai/resources/index";
-import { applyAnthropicCachingToOpenRouterBody } from "openai-adapters";
+import { applyAnthropicCachingToOpenRouterBody } from "../../../services/openai-adapters/index.js";
 
 import { LLMOptions } from "../../index.js";
 import { osModelsEditPrompt } from "../templates/edit.js";

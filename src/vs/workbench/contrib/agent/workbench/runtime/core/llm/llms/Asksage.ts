@@ -14,7 +14,7 @@ import {
   AskSageToolCall,
   AskSageResponse,
   AskSageTokenResponse,
-} from "openai-adapters";
+} from "../../../services/openai-adapters/index.js";
 
 // Extended options for AskSage
 interface AskSageCompletionOptions extends CompletionOptions {

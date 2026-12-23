@@ -1,4 +1,4 @@
-import { streamResponse, streamSse } from "fetch";
+import { streamResponse, streamSse } from "../../../services/fetch/index.js";
 import {
   AssistantChatMessage,
   ChatMessage,

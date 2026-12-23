@@ -1,16 +1,13 @@
-import { streamSse } from "fetch";
+import { streamSse } from "../../../services/fetch/index.js";
 import { CompletionOptions, LLMOptions } from "../../index.js";
 import { osModelsEditPrompt } from "../templates/edit.js";
 
 import OpenAI from "./OpenAI.js";
 
-class Deepseek extends OpenAI {
-  static providerName = "deepseek";
-  protected supportsReasoningField = false;
-  protected supportsReasoningDetailsField = false;
-  protected supportsReasoningContentField = true;
+class Moonshot extends OpenAI {
+  static providerName = "moonshot";
   static defaultOptions: Partial<LLMOptions> = {
-    apiBase: "https://api.deepseek.com/",
+    apiBase: "https://api.moonshot.cn/v1/",
     promptTemplates: {
       edit: osModelsEditPrompt,
     },
@@ -28,13 +25,17 @@ class Deepseek extends OpenAI {
     signal: AbortSignal,
     options: CompletionOptions,
   ): AsyncGenerator<string> {
-    const endpoint = new URL("beta/completions", this.apiBase);
+    const endpoint = new URL("v1/chat/completions", this.apiBase);
     const resp = await this.fetch(endpoint, {
       method: "POST",
       body: JSON.stringify({
         model: options.model,
-        prompt: prefix,
-        suffix,
+        messages: [
+          {
+            role: "user",
+            content: prefix + "[fill]" + suffix,
+          },
+        ],
         max_tokens: options.maxTokens,
         temperature: options.temperature,
         top_p: options.topP,
@@ -51,9 +52,9 @@ class Deepseek extends OpenAI {
       signal,
     });
     for await (const chunk of streamSse(resp)) {
-      yield chunk.choices[0].text;
+      yield chunk.choices[0].delta.content;
     }
   }
 }
 
-export default Deepseek;
+export default Moonshot;

@@ -10,13 +10,13 @@ import {
   RawMessageStreamEvent,
   ToolUseBlock,
 } from "@anthropic-ai/sdk/resources/messages.mjs";
-import { streamSse } from "fetch";
+import { streamSse } from "../../../services/fetch/index.js";
 import {
   addCacheControlToLastTwoUserMessages,
   getAnthropicErrorMessage,
   getAnthropicHeaders,
   getAnthropicMediaTypeFromDataUrl,
-} from "openai-adapters";
+} from "../../../services/openai-adapters/index.js";
 import {
   ChatMessage,
   CompletionOptions,
