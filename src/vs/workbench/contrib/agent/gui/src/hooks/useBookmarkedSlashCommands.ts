@@ -1,4 +1,4 @@
-import { SlashCommandDescWithSource } from "core";
+import { SlashCommandDescWithSource } from "workbench/runtime/core/index.js";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import {
   bookmarkSlashCommand,

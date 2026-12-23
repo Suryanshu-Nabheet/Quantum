@@ -1,5 +1,5 @@
-import type { ToWebviewProtocol } from "core/protocol/index.js";
-import { Message } from "core/protocol/messenger";
+import type { ToWebviewProtocol } from "workbench/runtime/core/protocol/index.js";
+import { Message } from "workbench/runtime/core/protocol/messenger";
 import { useContext, useEffect } from "react";
 import { HostBridgeContext } from "../context/HostBridge";
 

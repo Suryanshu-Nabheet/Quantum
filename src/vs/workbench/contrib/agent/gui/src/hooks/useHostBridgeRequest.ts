@@ -1,5 +1,5 @@
-import type { FromWebviewProtocol } from "core/protocol";
-import type { SuccessWebviewSingleMessage } from "core/protocol/util";
+import type { FromWebviewProtocol } from "workbench/runtime/core/protocol";
+import type { SuccessWebviewSingleMessage } from "workbench/runtime/core/protocol/util";
 import { useContext, useEffect, useState } from "react";
 import { HostBridgeContext } from "../context/HostBridge";
 

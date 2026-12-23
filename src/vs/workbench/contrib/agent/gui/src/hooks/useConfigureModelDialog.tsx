@@ -1,4 +1,4 @@
-import { ModelDescription } from "core";
+import { ModelDescription } from "workbench/runtime/core/index.js";
 import { LazyAddModelForm } from "../forms/LazyAddModelForm";
 import { useAppDispatch } from "../redux/hooks";
 import { setDialogMessage, setShowDialog } from "../redux/slices/uiSlice";
