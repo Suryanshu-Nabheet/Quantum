@@ -4,8 +4,8 @@ import {
   ExclamationTriangleIcon,
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
-import { MessageModes } from "core";
-import { isRecommendedAgentModel } from "core/llm/toolSupport";
+import { MessageModes } from "workbench/runtime/core/index.js";
+import { isRecommendedAgentModel } from "workbench/runtime/core/llm/toolSupport";
 import { useCallback, useEffect, useMemo } from "react";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { selectSelectedChatModel } from "../../redux/slices/configSlice";

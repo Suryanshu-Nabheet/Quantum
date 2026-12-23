@@ -4,7 +4,7 @@ import {
   SparklesIcon,
   SwatchIcon,
 } from "@heroicons/react/24/outline";
-import { MessageModes } from "core";
+import { MessageModes } from "workbench/runtime/core/index.js";
 
 interface ModeIconProps {
   mode: MessageModes;
