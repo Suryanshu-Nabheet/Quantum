@@ -1,4 +1,4 @@
-import { Prompt } from "agent-config";
+import { Prompt } from "../../../services/agent-config/index.js";
 import { SlashCommandWithSource } from "../..";
 
 export function convertPromptBlockToSlashCommand(
