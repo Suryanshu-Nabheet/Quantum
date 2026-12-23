@@ -1,4 +1,4 @@
-import { MCPServer } from "workbench/runtime/services/agent-config/index.js";
+import { MCPServer } from "agent/runtime/services/agent-config/index.js";
 import DOMPurify from "dompurify";
 import {
   ArrowPathIcon,
@@ -11,7 +11,7 @@ import {
   StopCircleIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
-import { MCPConnectionStatus, MCPServerStatus } from "workbench/runtime/core/index.js";
+import { MCPConnectionStatus, MCPServerStatus } from "agent/runtime/core/index.js";
 import { useContext, useMemo, useState } from "react";
 import Alert from "../../../components/gui/Alert";
 import { ToolTip } from "../../../components/gui/Tooltip";
@@ -29,7 +29,7 @@ import ConfirmationDialog from "../../../components/dialogs/ConfirmationDialog";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import { updateConfig } from "../../../redux/slices/configSlice";
 import { setDialogMessage, setShowDialog } from "../../../redux/slices/uiSlice";
-import { QUANTUM_SETTINGS_SCHEME } from "workbench/runtime/core/config/guiUris";
+import { QUANTUM_SETTINGS_SCHEME } from "agent/runtime/core/config/guiUris";
 import { ConfigEmptyAction } from "../components/ConfigEmptyAction";
 import { ConfigHeader } from "../components/ConfigHeader";
 import { CONFIG_PAGE_GAP, CONFIG_HAIRLINE_DIVIDE } from "../configLayout";

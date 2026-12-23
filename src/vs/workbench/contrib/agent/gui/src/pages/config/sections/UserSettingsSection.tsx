@@ -1,8 +1,8 @@
 import {
   SharedConfigSchema,
   modifyAnyConfigWithSharedConfig,
-} from "workbench/runtime/core/config/sharedConfig";
-import { getReadResponseTTS } from "workbench/runtime/core/config/uiPreferences";
+} from "agent/runtime/core/config/sharedConfig";
+import { getReadResponseTTS } from "agent/runtime/core/config/uiPreferences";
 import { useContext } from "react";
 import { useFontSize } from "../../../components/ui";
 import { ConfigPanel } from "../components/ConfigPanel";

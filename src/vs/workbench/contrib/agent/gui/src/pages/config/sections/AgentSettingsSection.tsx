@@ -1,18 +1,18 @@
-import { ModelRole } from "workbench/runtime/services/agent-config/index.js";
-import { ModelDescription } from "workbench/runtime/core/index.js";
+import { ModelRole } from "agent/runtime/services/agent-config/index.js";
+import { ModelDescription } from "agent/runtime/core/index.js";
 import {
   SharedConfigSchema,
   modifyAnyConfigWithSharedConfig,
-} from "workbench/runtime/core/config/sharedConfig";
+} from "agent/runtime/core/config/sharedConfig";
 import type {
   AgentAccessMode,
   TerminalAutoExecution,
-} from "workbench/runtime/core/tools/policies/agentAccess";
+} from "agent/runtime/core/tools/policies/agentAccess";
 import {
   DEFAULT_AGENT_ACCESS_MODE,
   DEFAULT_TERMINAL_AUTO_EXECUTION,
-} from "workbench/runtime/core/tools/policies/agentAccess";
-import { DEFAULT_PROTECTED_FILE_PATTERNS } from "workbench/runtime/core/tools/policies/protectedPaths";
+} from "agent/runtime/core/tools/policies/agentAccess";
+import { DEFAULT_PROTECTED_FILE_PATTERNS } from "agent/runtime/core/tools/policies/protectedPaths";
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Shortcut from "../../../components/gui/Shortcut";
@@ -36,7 +36,7 @@ import {
 import { updateSelectedModelByRole } from "../../../redux/thunks/updateSelectedModelByRole";
 import { updateUnifiedChatModel } from "../../../redux/thunks/updateUnifiedChatModel";
 import { getMetaKeyLabel } from "../../../util";
-import { DEFAULT_MAX_AGENT_STEPS } from "workbench/common/agentTurnPolicy";
+import { DEFAULT_MAX_AGENT_STEPS } from "agent/common/agentTurnPolicy";
 import { buildConfigRoute, CONFIG_ROUTES } from "../../../util/navigation";
 import {
   AccessModeChoice,

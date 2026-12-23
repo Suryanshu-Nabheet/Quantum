@@ -1,5 +1,5 @@
-import { ModelRole } from "workbench/runtime/services/agent-config/index.js";
-import { ModelDescription } from "workbench/runtime/core/index.js";
+import { ModelRole } from "agent/runtime/services/agent-config/index.js";
+import { ModelDescription } from "agent/runtime/core/index.js";
 import { ReactNode } from "react";
 import { defaultBorderRadius } from "../../../components";
 import { CONFIG_ROW_DESC, CONFIG_ROW_TITLE } from "../configLayout";

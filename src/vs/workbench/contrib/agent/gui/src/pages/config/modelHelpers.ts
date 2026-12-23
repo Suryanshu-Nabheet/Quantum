@@ -1,4 +1,4 @@
-import { ModelDescription } from "workbench/runtime/core/index.js";
+import { ModelDescription } from "agent/runtime/core/index.js";
 import { getProviderDisplayName } from "../../util/modelDisplay";
 
 /** Deduplicate the same provider model when it appears under multiple roles. */

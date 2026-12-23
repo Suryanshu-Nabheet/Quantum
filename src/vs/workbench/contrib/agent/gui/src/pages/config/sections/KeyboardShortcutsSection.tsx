@@ -2,7 +2,7 @@ import { useContext } from "react";
 import Shortcut from "../../../components/gui/Shortcut";
 import { Card } from "../../../components/ui";
 import { HostBridgeContext } from "../../../context/HostBridge";
-import { AGENT_NAME, IDE_SETTINGS_LABEL } from "workbench/runtime/core/util/branding";
+import { AGENT_NAME, IDE_SETTINGS_LABEL } from "agent/runtime/core/util/branding";
 import { ConfigCrossLink } from "../components/ConfigCrossLink";
 import { ConfigHeader } from "../components/ConfigHeader";
 import { CONFIG_HAIRLINE_DIVIDE, CONFIG_PAGE_GAP } from "../configLayout";

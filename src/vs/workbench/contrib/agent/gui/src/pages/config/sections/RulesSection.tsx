@@ -11,17 +11,17 @@ import {
     RuleSource,
     RuleWithSource,
     SlashCommandDescWithSource,
-} from "workbench/runtime/core/index.js";
+} from "agent/runtime/core/index.js";
 import {
     parseQuantumSettingsPromptId,
     parseQuantumSettingsRuleId,
-} from "workbench/runtime/core/config/guiUris";
+} from "agent/runtime/core/config/guiUris";
 import {
     DEFAULT_AGENT_SYSTEM_MESSAGE,
     DEFAULT_CHAT_SYSTEM_MESSAGE,
     DEFAULT_PLAN_SYSTEM_MESSAGE,
-} from "workbench/runtime/core/llm/defaultSystemMessages";
-import { getRuleDisplayName } from "workbench/runtime/core/llm/rules/rules-utils";
+} from "agent/runtime/core/llm/defaultSystemMessages";
+import { getRuleDisplayName } from "agent/runtime/core/llm/rules/rules-utils";
 import { useContext, useMemo, useState } from "react";
 import { DropdownButton } from "../../../components/DropdownButton";
 import AddPromptDialog from "../../../components/dialogs/AddPromptDialog";

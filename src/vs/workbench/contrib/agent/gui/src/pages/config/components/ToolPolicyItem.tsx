@@ -1,11 +1,11 @@
-import { ToolPolicy } from "workbench/runtime/services/terminal-security/index.js";
+import { ToolPolicy } from "agent/runtime/services/terminal-security/index.js";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
-import { Tool } from "workbench/runtime/core/index.js";
-import { BUILT_IN_GROUP_NAME } from "workbench/runtime/core/tools/builtIn";
+import { Tool } from "agent/runtime/core/index.js";
+import { BUILT_IN_GROUP_NAME } from "agent/runtime/core/tools/builtIn";
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { ToolTip } from "../../../components/gui/Tooltip";

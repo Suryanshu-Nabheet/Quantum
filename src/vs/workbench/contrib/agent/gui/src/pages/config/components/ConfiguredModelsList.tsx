@@ -1,6 +1,6 @@
 import { Cog6ToothIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { ModelDescription } from "workbench/runtime/core/index.js";
-import { LLMConfigurationStatuses } from "workbench/runtime/core/llm/constants";
+import { ModelDescription } from "agent/runtime/core/index.js";
+import { LLMConfigurationStatuses } from "agent/runtime/core/llm/constants";
 import { defaultBorderRadius } from "../../../components";
 import { Button } from "../../../components/ui";
 import { ConfiguredProviderGroup } from "../modelHelpers";
