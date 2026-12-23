@@ -101,13 +101,13 @@ async function removeLegacyAgentBuildOutput(): Promise<void> {
 
 function runNodeScript(scriptName: string, args: string[] = [], env: NodeJS.ProcessEnv = {}): Promise<void> {
 	return new Promise((resolve, reject) => {
-		const scriptPath = path.join(agentRoot, 'scripts', scriptName);
+		const scriptPath = path.join(root, 'scripts', 'agent', scriptName);
 		if (!fs.existsSync(scriptPath)) {
 			reject(new Error(`Agent script not found: ${scriptPath}`));
 			return;
 		}
 
-		fancyLog(`[agent] node scripts/${scriptName} ${args.join(' ')}`.trim());
+		fancyLog(`[agent] node scripts/agent/${scriptName} ${args.join(' ')}`.trim());
 
 		const child = cp.spawn(process.execPath, [scriptPath, ...args], {
 			cwd: agentRoot,
@@ -132,8 +132,8 @@ function runNodeScript(scriptName: string, args: string[] = [], env: NodeJS.Proc
 }
 
 function spawnWatchProcess(scriptName: string, label: string, args: string[] = []): cp.ChildProcess {
-	const scriptPath = path.join(agentRoot, 'scripts', scriptName);
-	fancyLog(`[agent] watching ${label} (scripts/${scriptName} ${args.join(' ')}`.trim() + ')');
+	const scriptPath = path.join(root, 'scripts', 'agent', scriptName);
+	fancyLog(`[agent] watching ${label} (scripts/agent/${scriptName} ${args.join(' ')}`.trim() + ')');
 	return cp.spawn(process.execPath, [scriptPath, ...args], {
 		cwd: agentRoot,
 		stdio: 'inherit',
@@ -198,7 +198,6 @@ function keepWatchProcessAlive(scriptName: string, label: string, args: string[]
 
 		const child = spawnWatchProcess(scriptName, label, args);
 		agentChildProcesses.add(child);
-		let stableTimer: NodeJS.Timeout | undefined;
 		child.on('error', err => {
 			fancyLog.error(`[agent] ${label} watch failed to start: ${err}`);
 		});
@@ -215,7 +214,7 @@ function keepWatchProcessAlive(scriptName: string, label: string, args: string[]
 			fancyLog.warn(`[agent] ${label} watch exited (${reason}); restarting in ${delayMs}ms`);
 			scheduleRestart();
 		});
-		stableTimer = setTimeout(() => {
+		const stableTimer = setTimeout(() => {
 			delayMs = 1_000;
 		}, 15_000);
 		stableTimer.unref();

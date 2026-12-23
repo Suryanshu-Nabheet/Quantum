@@ -35,7 +35,6 @@ const AGENT_SEPARATE_BUILD_PATH_PREFIXES = [
 	'vs/workbench/contrib/agent/core/',
 	'vs/workbench/contrib/agent/gui/',
 	'vs/workbench/contrib/agent/packages/',
-	'vs/workbench/contrib/agent/scripts/',
 	'vs/workbench/contrib/agent/workbench/runtime/',
 	'vs/workbench/contrib/agent/node_modules/',
 ] as const;

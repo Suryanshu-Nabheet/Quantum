@@ -208,7 +208,6 @@ function agentRuntimeCompileExcludes(src: string): string[] {
 		`!${src}/vs/workbench/contrib/agent/core/**`,
 		`!${src}/vs/workbench/contrib/agent/gui/**`,
 		`!${src}/vs/workbench/contrib/agent/packages/**`,
-		`!${src}/vs/workbench/contrib/agent/scripts/**`,
 		`!${src}/vs/workbench/contrib/agent/workbench/runtime/**`,
 		`!${src}/vs/workbench/contrib/agent/node_modules/**`,
 		`!${src}/vs/workbench/contrib/agent/vitest.config.ts`,
