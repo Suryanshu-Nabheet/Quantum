@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import type { ChatHistoryItem, ToolCallState } from '../../core/index.js';
+import type { ChatHistoryItem, ToolCallState } from '../runtime/core/index.js';
 
 /** Returns the tool calls belonging to the current assistant response. */
 export function findCurrentToolCalls(history: readonly ChatHistoryItem[]): ToolCallState[] {

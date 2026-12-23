@@ -2,15 +2,15 @@ import type {
   AgentUIConfig,
   ChatHistoryItem,
   TodoItem,
-} from "../../core/index.js";
-import { BuiltInToolNames } from "../../core/tools/builtIn.js";
-import { BROWSER_TOOL_GROUP } from "../../core/tools/definitions/browserTools.js";
-import { renderChatMessage } from "../../core/util/messageContent.js";
+} from "../runtime/core/index.js";
+import { BuiltInToolNames } from "../runtime/core/tools/builtIn.js";
+import { BROWSER_TOOL_GROUP } from "../runtime/core/tools/definitions/browserTools.js";
+import { renderChatMessage } from "../runtime/core/util/messageContent.js";
 import {
   assistantReplyIsUnfinished,
   shouldResumeAgentAfterIdleReply,
   userRequestedAutonomousCodebaseWork,
-} from "../../core/llm/streamContinuation.js";
+} from "../runtime/core/llm/streamContinuation.js";
 
 /** Default cap for tool and model rounds in one user turn. */
 export const DEFAULT_MAX_AGENT_STEPS = 500;

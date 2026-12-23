@@ -15,7 +15,7 @@ import type {
 	ToolCall,
 	ToolCallDelta,
 	ToolCallState,
-} from '../../core/index.js';
+} from '../runtime/core/index.js';
 
 /**
  * History item with the webview's message id extension. The id is additive
@@ -43,18 +43,18 @@ export interface IAgentSessionStore {
 		readonly streamEpoch: number;
 		/** Controller for the active stream; the driver passes it to providers and the system-tool interceptor. */
 		readonly streamAborter: AbortController;
-		readonly todos: readonly import('../../core/index.js').TodoItem[];
+		readonly todos: readonly import('../runtime/core/index.js').TodoItem[];
 		readonly mode: string;
 		readonly hasReasoningEnabled: boolean | undefined;
-		readonly planBrief: import('../../core/index.js').PlanBrief | undefined;
+		readonly planBrief: import('../runtime/core/index.js').PlanBrief | undefined;
 		readonly isPruned: boolean | undefined;
 	};
 
 	/** Agent configuration the driver reads once per turn. */
 	readonly config: {
-		readonly selectedChatModel: import('../../core/index.js').ModelDescription | null | undefined;
+		readonly selectedChatModel: import('../runtime/core/index.js').ModelDescription | null | undefined;
 		readonly tools: readonly Tool[];
-		readonly ui: import('../../core/index.js').AgentUIConfig | undefined;
+		readonly ui: import('../runtime/core/index.js').AgentUIConfig | undefined;
 	};
 
 	// -- Driver writes ------------------------------------------------------
@@ -101,7 +101,7 @@ export interface IAgentDriverPorts {
 	requestCore<TRequest, TResponse>(messageType: string, data: TRequest, options?: { signal?: AbortSignal }): Promise<TResponse>;
 	streamChat(options: {
 		messages: ChatMessage[];
-		completionOptions: import('../../core/index.js').LLMFullCompletionOptions;
+		completionOptions: import('../runtime/core/index.js').LLMFullCompletionOptions;
 		title: string;
 		legacySlashCommandData?: unknown;
 	}): AsyncGenerator<ChatMessage[], PromptLog | undefined>;
