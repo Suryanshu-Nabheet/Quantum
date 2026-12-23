@@ -1,5 +1,5 @@
 import { ChatBubbleOvalLeftIcon } from "@heroicons/react/24/outline";
-import { ChatHistoryItem } from "core";
+import { ChatHistoryItem } from "workbench/runtime/core/index.js";
 import { memo } from "react";
 import styled from "styled-components";
 import { lightGray, vscBackground } from "..";
