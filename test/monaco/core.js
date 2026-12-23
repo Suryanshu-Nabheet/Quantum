@@ -5,6 +5,28 @@
 
 import * as monaco from 'monaco-editor-core';
 
+// Firefox can report a failed dynamic import if the page closes while the
+// editor worker is still starting. Track the bootstrap handshake for tests.
+const workerStarts = [];
+const NativeWorker = self.Worker;
+self.Worker = class extends NativeWorker {
+	constructor(...args) {
+		super(...args);
+		const started = new Promise((resolve, reject) => {
+			this.addEventListener('message', event => {
+				if (event.data?.type === 'vscode-worker-ready') {
+					resolve();
+				}
+			});
+			this.addEventListener('error', reject, { once: true });
+		});
+		// The test awaits this promise during cleanup.
+		started.catch(() => {});
+		workerStarts.push(started);
+	}
+};
+window.waitForEditorWorkers = () => Promise.all(workerStarts);
+
 self.MonacoEnvironment = {
 	getWorkerUrl: function (moduleId, label) {
 		return './editorWebWorkerMain.bundle.js';

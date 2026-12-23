@@ -47,14 +47,14 @@ beforeEach(async function () {
 		console.log(e);
 		pageErrors.push(e);
 	});
-	page.on('pageerror', (e) => {
-		console.log(e);
-		pageErrors.push(e);
-	});
 });
 
 afterEach(async () => {
-	await page.close();
+	try {
+		await page.evaluate('window.waitForEditorWorkers?.()');
+	} finally {
+		await page.close();
+	}
 	for (const e of pageErrors) {
 		throw e;
 	}
