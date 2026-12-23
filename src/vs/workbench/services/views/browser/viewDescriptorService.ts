@@ -25,7 +25,7 @@ import { Lazy } from '../../../../base/common/lazy.js';
 import { IViewsService } from '../common/viewsService.js';
 import { windowLogGroup } from '../../log/common/logConstants.js';
 import { IWorkbenchEnvironmentService } from '../../environment/common/environmentService.js';
-import { canMoveViewContainerToLocation, isAgentView, isAuxiliaryBarReservedForAgent, UPSTREAM_CHAT_VIEW_CONTAINER_ID } from '../../../contrib/agent/workbench/common/agentMode.js';
+import { canMoveViewContainerToLocation, isAgentView, isAuxiliaryBarReservedForAgent, UPSTREAM_CHAT_VIEW_CONTAINER_ID } from '../../../contrib/agent/common/agentMode.js';
 
 interface IViewsCustomizations {
 	viewContainerLocations: IStringDictionary<ViewContainerLocation>;

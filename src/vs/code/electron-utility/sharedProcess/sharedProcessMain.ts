@@ -143,7 +143,8 @@ import { PlaywrightChannel } from '../../../platform/browserView/node/playwright
 import { AgentNetworkFilterService } from '../../../platform/networkFilter/common/networkFilterService.js';
 import { ILocalGitService } from '../../../platform/git/common/localGitService.js';
 import { LocalGitService } from '../../../platform/git/node/localGitService.js';
-import { AgentRuntimeChannel } from '../../../workbench/contrib/agent/workbench/electron-main/agentRuntimeChannel.js';
+// eslint-disable-next-line local/code-import-patterns -- Register the first-party Agent channel in the shared process.
+import { AgentRuntimeChannel } from '../../../workbench/contrib/agent/electron-utility/agentRuntimeChannel.js';
 
 class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 

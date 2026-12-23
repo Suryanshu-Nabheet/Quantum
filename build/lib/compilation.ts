@@ -206,7 +206,7 @@ export const compileElectronPreloadsTask = task.define('compile-electron-preload
 function agentRuntimeCompileExcludes(src: string): string[] {
 	return [
 		`!${src}/vs/workbench/contrib/agent/gui/**`,
-		`!${src}/vs/workbench/contrib/agent/workbench/runtime/**`,
+		`!${src}/vs/workbench/contrib/agent/runtime/**`,
 		`!${src}/vs/workbench/contrib/agent/node_modules/**`,
 	];
 }

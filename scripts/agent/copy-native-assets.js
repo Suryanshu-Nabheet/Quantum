@@ -55,12 +55,12 @@ function copyRuntimeFiles() {
 		"tiktokenWorkerPool.mjs",
 	]) {
 		fs.copyFileSync(
-			path.join(agentDir, "workbench/runtime/core/llm", file),
+			path.join(agentDir, "runtime/core/llm", file),
 			agentDistPath("out", file),
 		);
 	}
 	fs.copyFileSync(
-		path.join(agentDir, "workbench/runtime/core/util/start_ollama.sh"),
+		path.join(agentDir, "runtime/core/util/start_ollama.sh"),
 		agentDistPath("out/start_ollama.sh"),
 	);
 

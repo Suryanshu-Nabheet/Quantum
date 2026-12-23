@@ -49,13 +49,13 @@ const baseConfig = {
 
 const nativeRuntimeConfig = {
 	...baseConfig,
-	entryPoints: ["workbench/runtime/AgentRuntime.ts"],
+	entryPoints: ["runtime/AgentRuntime.ts"],
 	outfile: agentDistPath("runtime", "AgentRuntime.js"),
 };
 
 const nativeRuntimeWorkerConfig = {
 	...baseConfig,
-	entryPoints: ["workbench/runtime/agentRuntimeWorker.ts"],
+	entryPoints: ["runtime/agentRuntimeWorker.ts"],
 	outfile: agentDistPath("runtime", "agentRuntimeWorker.js"),
 	external: [...baseConfig.external, "./AgentRuntime"],
 	plugins: [],

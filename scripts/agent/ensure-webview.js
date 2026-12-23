@@ -68,7 +68,7 @@ function guiBuildIsStale() {
 	const sourceTime = Math.max(
 		...[
 			...guiInputs.map((input) => path.join(root, "gui", input)),
-			path.join(root, "workbench/runtime"),
+			path.join(root, "runtime"),
 		].map(newestMtime),
 	);
 	const oldestOutputTime = Math.min(

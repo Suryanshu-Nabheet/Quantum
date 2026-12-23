@@ -30,7 +30,7 @@ import { ActionsOrientation } from '../../../../base/browser/ui/actionbar/action
 import { IPaneCompositeBarOptions } from '../paneCompositeBar.js';
 import { IMenuService, MenuId } from '../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
-import { isAgentNativeMode } from '../../../contrib/agent/workbench/common/agentMode.js';
+import { isAgentNativeMode } from '../../../contrib/agent/common/agentMode.js';
 import { getContextMenuActions } from '../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { VisibleViewContainersTracker } from '../visibleViewContainersTracker.js';

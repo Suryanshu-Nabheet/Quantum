@@ -15,7 +15,7 @@ import { ContextKeyExpr } from '../../../platform/contextkey/common/contextkey.j
 import { ExtensionIdentifier, ExtensionIdentifierSet, IExtensionDescription, IExtensionManifest } from '../../../platform/extensions/common/extensions.js';
 import { SyncDescriptor } from '../../../platform/instantiation/common/descriptors.js';
 import { IInstantiationService } from '../../../platform/instantiation/common/instantiation.js';
-import { isAgentNativeMode, isAgentViewContainer } from '../../contrib/agent/workbench/common/agentMode.js';
+import { isAgentNativeMode, isAgentViewContainer } from '../../contrib/agent/common/agentMode.js';
 import { ILogService } from '../../../platform/log/common/log.js';
 import { Registry } from '../../../platform/registry/common/platform.js';
 import { PaneCompositeRegistry, Extensions as ViewletExtensions } from '../../browser/panecomposite.js';

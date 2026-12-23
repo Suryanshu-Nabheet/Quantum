@@ -23,7 +23,7 @@ import { IComposite } from '../../common/composite.js';
 import { CompositeDragAndDropData, CompositeDragAndDropObserver, IDraggedCompositeData, ICompositeDragAndDrop, Before2D, toggleDropEffect, ICompositeDragAndDropObserverCallbacks } from '../dnd.js';
 import { Gesture, EventType as TouchEventType, GestureEvent } from '../../../base/browser/touch.js';
 import { MutableDisposable } from '../../../base/common/lifecycle.js';
-import { canMoveViewContainerToLocation, isAgentView, isAuxiliaryBarReservedForAgent } from '../../contrib/agent/workbench/common/agentMode.js';
+import { canMoveViewContainerToLocation, isAgentView, isAuxiliaryBarReservedForAgent } from '../../contrib/agent/common/agentMode.js';
 
 export interface ICompositeBarItem {
 

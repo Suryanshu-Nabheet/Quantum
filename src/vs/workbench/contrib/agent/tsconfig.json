@@ -22,7 +22,7 @@
     "useDefineForClassFields": true
   },
   "include": [
-    "workbench/runtime/**/*.ts"
+    "runtime/**/*.ts"
   ],
   "exclude": [
     "**/*.test.ts",

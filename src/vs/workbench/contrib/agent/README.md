@@ -10,12 +10,15 @@ See the [Quantum development guide](../../../../../docs/development.md) for prod
 
 ```
 src/vs/workbench/contrib/agent/   # source (this directory)
-├── gui/            # React sidebar (Vite)
-├── workbench/      # Workbench integration, runtime and services
-│   └── runtime/
-│       ├── core/      # LLM, tools, context providers, config
-│       └── services/  # Provider adapters, configuration, fetch and policies
-└── shared/         # Agent view and protocol IDs
+├── browser/          # Portable workbench contributions
+├── common/           # Service contracts and turn policies
+├── electron-browser/ # Desktop services and view
+├── electron-utility/    # Worker lifecycle
+├── gui/              # Conversation webview
+├── runtime/
+│   ├── core/         # LLM, tools, context providers, config
+│   └── services/     # Provider adapters, configuration, fetch and policies
+└── shared/           # Agent view and protocol IDs
 ```
 
 Quantum builds the native runtime and GUI into `out/agent`. The workbench owns the view, commands, autocomplete provider, and runtime lifecycle; this directory is not registered or loaded as an extension.
@@ -89,7 +92,7 @@ Host hooks **outside** this folder (edit only when changing how Agent is loaded 
 | `build/lib/preLaunch.ts` | Ensures `out/agent` exists before launch |
 | `src/tsconfig.json` | Excludes separately built Agent runtime from workbench transpile |
 
-Integrate from the shell via **commands**. Runtime sources live under `workbench/runtime/`.
+Integrate from the shell via **commands**. Runtime sources live under `runtime/`.
 
 - `agent.openPanel`, `agent.focusAgentInput` (**Cmd/Ctrl+L**)
 - `agent.browser.*` — workbench browser bridge
@@ -127,7 +130,7 @@ Chat/tool turns: `runAgentDriver` in `gui/src/redux/thunks/streamModelTurn.ts` o
 - One LLM stream at a time: the native worker serializes `llm/streamChat` invocations and releases the lock before tool execution
 - Turn orchestration, approvals, and the live session projection remain in the React webview
 - The workbench restores the active session and persists its identity; Core persists transcript, todo, and plan data while Redux stores the live UI projection
-- **Stream continuation:** only inside `workbench/runtime/core/llm/streamChat.ts` (up to 3 segments when truncated or clearly cut off — no extra GUI re-stream loops)
+- **Stream continuation:** only inside `runtime/core/llm/streamChat.ts` (up to 3 segments when truncated or clearly cut off — no extra GUI re-stream loops)
 - Step depth resets per user message; tools at `depth + 1`
 - Mixed approval: auto tools do not auto-resume the LLM
 - IPC: long timeouts for `tools/call` and `llm/assembleChat`

@@ -3,6 +3,7 @@
   "author": "Suryanshu Nabheet",
   "version": "0.0.1",
   "private": true,
+  "type": "module",
   "repository": {
     "type": "git",
     "url": "https://github.com/Suryanshu-Nabheet/Quantum.git"
@@ -17,8 +18,8 @@
     "esbuild:visualize": "esbuild-visualizer --metadata ../../../../../out/agent/meta/esbuild.json --filename ../../../../../out/agent/meta/stats.html --open",
     "tsc": "tsc -p ./",
     "tsc:check": "tsc -p ./ --noEmit",
-    "test": "cd workbench/runtime/core && vitest run && cd ../../.. && vitest run --config workbench/runtime/services/vitest.config.ts",
-    "lint": "eslint --no-inline-config --config eslint.config.mjs gui/src workbench",
+    "test": "cd runtime/core && vitest run && cd ../.. && vitest run --config runtime/services/vitest.config.ts",
+    "lint": "eslint --no-inline-config --config eslint.config.mjs gui/src browser common electron-browser electron-utility runtime shared",
     "verify": "npm run tsc:check && npm run lint && npm test && npm --prefix gui run tsc:check && npm --prefix gui test",
     "build:webview": "npm run build --prefix gui && node ../../../../../scripts/agent/ensure-webview.js",
     "build:agent": "npm run build:webview && npm run esbuild-base -- --minify",

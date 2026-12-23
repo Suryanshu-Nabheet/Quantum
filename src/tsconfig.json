@@ -36,8 +36,8 @@
 	"exclude": [
 		"vs/workbench/contrib/webview/browser/pre/service-worker.js",
 		"vs/workbench/contrib/agent/gui/**",
-		"vs/workbench/contrib/agent/workbench/common/agentTurnPolicy.ts",
-		"vs/workbench/contrib/agent/workbench/runtime/**",
+		"vs/workbench/contrib/agent/common/agentTurnPolicy.ts",
+		"vs/workbench/contrib/agent/runtime/**",
 		"vs/workbench/contrib/agent/node_modules/**"
 	]
 }

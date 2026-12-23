@@ -6,18 +6,18 @@ existing conversation UI remains a bundled webview.
 
 ## Workbench layers
 
-- `workbench/common` contains service identifiers and contracts shared across
+- `common` contains service identifiers and contracts shared across
   workbench layers. It must not depend on Electron implementations or the GUI.
-- `workbench/browser` registers portable workbench contributions: the view
+- `browser` registers portable workbench contributions: the view
   container, commands, keybindings, settings, and browser integrations.
-- `workbench/electron-browser` owns the desktop view pane and renderer-side
+- `electron-browser` owns the desktop view pane and renderer-side
   services that communicate with the shared process.
-- `workbench/electron-main` owns the per-window Agent worker lifecycle and IPC.
-- `workbench/runtime` owns the Node worker entry point, Core source and
+- `electron-utility` owns the per-window Agent worker lifecycle and IPC in the shared process.
+- `runtime` owns the Node worker entry point, Core source and
   service implementations. Core and services build into the runtime bundle.
 
 The Agent view pane is registered by the desktop entry point. Browser
-contributions depend only on contracts from `workbench/common`; they must not
+contributions depend only on contracts from `common`; they must not
 import Electron service implementations.
 
 ## Current runtime ownership
@@ -25,18 +25,18 @@ import Electron service implementations.
 - The workbench persists the active session identity, and Core owns transcript
   history on disk. The webview renders a Redux projection and performs
   one-step model and tool execution in `gui/src/redux/thunks`.
-- `workbench/runtime/core` owns prompts, tool and MCP implementations, and
-  history storage. `workbench/runtime/services` owns provider adapters,
+- `runtime/core` owns prompts, tool and MCP implementations, and
+  history storage. `runtime/services` owns provider adapters,
   configuration, fetch, model metadata and terminal policy.
-  `workbench/runtime/core/llm/prompting` owns message assembly and the base
-  system message (webview re-exports it). `workbench/common/agentTurnPolicy.ts`
-  owns shared turn decisions, and `workbench/common/agentSessionStore.ts`
+  `runtime/core/llm/prompting` owns message assembly and the base
+  system message (webview re-exports it). `common/agentTurnPolicy.ts`
+  owns shared turn decisions, and `common/agentSessionStore.ts`
   defines the session-store seam the turn driver operates through.
-- `workbench/electron-browser` maps Agent requests to IDE services such as
+- `electron-browser` maps Agent requests to IDE services such as
   editors, files, terminals, SCM, browser views, and secret storage.
-- `workbench/electron-main` creates and disposes the worker for each window.
-- `workbench/common/agentToolHistory.ts` owns tool lookup and the
-  continuation gate. `workbench/common/agentToolBatch.ts` schedules
+- `electron-utility` creates and disposes the worker for each window.
+- `common/agentToolHistory.ts` owns tool lookup and the
+  continuation gate. `common/agentToolBatch.ts` schedules
   independent calls together and serializes writes and terminal calls.
   The webview supplies execution and continuation callbacks.
 

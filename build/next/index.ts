@@ -33,7 +33,7 @@ const REPO_ROOT = path.dirname(path.dirname(import.meta.dirname));
  */
 const AGENT_SEPARATE_BUILD_PATH_PREFIXES = [
 	'vs/workbench/contrib/agent/gui/',
-	'vs/workbench/contrib/agent/workbench/runtime/',
+	'vs/workbench/contrib/agent/runtime/',
 	'vs/workbench/contrib/agent/node_modules/',
 ] as const;
 
@@ -43,9 +43,6 @@ const AGENT_SEPARATE_BUILD_GLOB_EXCLUDES = [
 
 function isAgentSeparateBuildSource(relativePath: string): boolean {
 	if (!relativePath.startsWith('vs/workbench/contrib/agent/')) {
-		return false;
-	}
-	if (relativePath.startsWith('vs/workbench/contrib/agent/workbench/') || relativePath.startsWith('vs/workbench/contrib/agent/shared/')) {
 		return false;
 	}
 	return AGENT_SEPARATE_BUILD_PATH_PREFIXES.some(prefix => relativePath.startsWith(prefix));

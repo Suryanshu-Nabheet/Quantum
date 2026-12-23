@@ -1725,7 +1725,7 @@ export default tseslint.config(
 						'vs/editor/contrib/*/~',
 						'vs/workbench/~',
 						'vs/workbench/services/*/~',
-						'vs/workbench/contrib/agent/workbench/**',
+						'vs/workbench/contrib/agent/{browser,common,electron-browser,electron-utility}/**',
 						'vs/workbench/contrib/agent/shared/**',
 						'vs/workbench/contrib/chat/common/**',
 						'assert',
@@ -1748,7 +1748,7 @@ export default tseslint.config(
 						'vs/workbench/~',
 						'vs/workbench/services/*/~',
 						'vs/workbench/contrib/*/~',
-						'vs/workbench/contrib/agent/workbench/**',
+						'vs/workbench/contrib/agent/{browser,common,electron-browser,electron-utility}/**',
 						'vs/workbench/contrib/agent/shared/**',
 						'vs/workbench/contrib/terminalContrib/*/~'
 					]
@@ -1763,7 +1763,7 @@ export default tseslint.config(
 						'vs/editor/contrib/*/~',
 						'vs/workbench/~',
 						'vs/workbench/services/*/~',
-						'vs/workbench/contrib/agent/workbench/**',
+						'vs/workbench/contrib/agent/{browser,common,electron-browser,electron-utility}/**',
 						'vs/workbench/contrib/agent/shared/**',
 						'vs/workbench/contrib/chat/common/**',
 						{
@@ -1928,14 +1928,14 @@ export default tseslint.config(
 						'vs/workbench/api/~',
 						'vs/workbench/services/*/~',
 						'vs/workbench/contrib/*/~',
-						'vs/workbench/contrib/agent/workbench/**',
+						'vs/workbench/contrib/agent/{browser,common,electron-browser,electron-utility}/**',
 						'vs/workbench/contrib/terminal/terminal.all.js',
 						'vs/sessions/common/theme.js', // side-effect import for color registry
 						'vs/sessions/common/sizes.js' // side-effect import for size registry
 					]
 				},
 				{
-					'target': 'src/vs/workbench/contrib/agent/workbench/**',
+					'target': 'src/vs/workbench/contrib/agent/{browser,common,electron-browser,electron-utility}/**',
 					'restrictions': [
 						'vs/base/~',
 						'vs/base/parts/*/~',
@@ -1944,7 +1944,7 @@ export default tseslint.config(
 						'vs/editor/contrib/*/~',
 						'vs/workbench/~',
 						'vs/workbench/services/*/~',
-						'vs/workbench/contrib/agent/workbench/**',
+						'vs/workbench/contrib/agent/{browser,common,electron-browser,electron-utility}/**',
 						'vs/workbench/contrib/agent/shared/**',
 						'vs/workbench/contrib/chat/common/**',
 						'vs/workbench/contrib/browserView/**',
