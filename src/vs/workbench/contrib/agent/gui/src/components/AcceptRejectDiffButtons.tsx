@@ -1,5 +1,5 @@
 import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { ApplyState } from "core";
+import { ApplyState } from "workbench/runtime/core/index.js";
 import { useContext, useState } from "react";
 import { HostBridgeContext, IHostBridge } from "../context/HostBridge";
 import { useAppDispatch } from "../redux/hooks";
