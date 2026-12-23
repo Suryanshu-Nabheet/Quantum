@@ -19,4 +19,4 @@ export {
 	type AgentBrowserPageSummary,
 	type AgentBrowserSharingState,
 	type AgentBrowserToolId,
-} from '../workbench/common/agentBrowserBridge.js';
+} from '../common/agentBrowserBridge.js';
