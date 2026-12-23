@@ -1,5 +1,5 @@
-import { AgentErrorReason } from "core/util/errors";
-import * as ideUtils from "core/util/ideUtils";
+import { AgentErrorReason } from "workbench/runtime/core/util/errors";
+import * as ideUtils from "workbench/runtime/core/util/ideUtils";
 import { beforeEach, describe, expect, it, Mock, vi } from "vitest";
 import { applyForEditTool } from "../../redux/thunks/handleApplyStateUpdate";
 import { ClientToolExtras } from "./callClientTool";
@@ -9,7 +9,7 @@ vi.mock("uuid", () => ({
   v4: vi.fn(() => "test-uuid"),
 }));
 
-vi.mock("core/util/ideUtils", () => ({
+vi.mock("workbench/runtime/core/util/ideUtils", () => ({
   resolveRelativePathInDir: vi.fn(),
 }));
 

@@ -9,7 +9,7 @@ import type {
   ToolCallDelta,
   ToolCallState,
   ToolStatus,
-} from "core";
+} from "workbench/runtime/core/index.js";
 import type { ChatHistoryItemWithMessageId } from "../redux/slices/sessionSlice";
 
 /**

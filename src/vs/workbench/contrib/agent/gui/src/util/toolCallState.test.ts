@@ -1,5 +1,5 @@
-import { ToolCallDelta, ToolCallState } from "core";
-import { canonicalToolName } from "core/tools/builtIn";
+import { ToolCallDelta, ToolCallState } from "workbench/runtime/core/index.js";
+import { canonicalToolName } from "workbench/runtime/core/tools/builtIn";
 import { addToolCallDeltaToState } from "./toolCallState";
 
 it("repairs duplicated tool-name markers before tool dispatch", () => {

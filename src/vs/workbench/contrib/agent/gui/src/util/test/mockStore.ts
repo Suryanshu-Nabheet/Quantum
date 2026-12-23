@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { copyOf } from "core/util";
+import { copyOf } from "workbench/runtime/core/util";
 import { vi } from "vitest";
 import { MockHostBridge } from "../../context/MockHostBridge";
 import configReducer, {

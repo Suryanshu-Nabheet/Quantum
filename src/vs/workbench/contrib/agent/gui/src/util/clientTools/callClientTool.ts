@@ -1,6 +1,6 @@
-import { ContextItem, ToolCallState } from "core";
-import { BuiltInToolNames } from "core/tools/builtIn";
-import { AgentError, AgentErrorReason } from "core/util/errors";
+import { ContextItem, ToolCallState } from "workbench/runtime/core/index.js";
+import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
+import { AgentError, AgentErrorReason } from "workbench/runtime/core/util/errors";
 import { IHostBridge } from "../../context/HostBridge";
 import { AppThunkDispatch, RootState } from "../../redux/store";
 import { editToolImpl } from "./editImpl";

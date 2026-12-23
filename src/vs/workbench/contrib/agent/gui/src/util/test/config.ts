@@ -1,6 +1,6 @@
 import { EnhancedStore } from "@reduxjs/toolkit";
-import { BrowserSerializedAgentConfig, ModelDescription } from "core";
-import { copyOf } from "core/util";
+import { BrowserSerializedAgentConfig, ModelDescription } from "workbench/runtime/core/index.js";
+import { copyOf } from "workbench/runtime/core/util";
 import { MockHostBridge } from "../../context/MockHostBridge";
 
 interface TestConfigUpdateParams {
