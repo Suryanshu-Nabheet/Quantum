@@ -16,7 +16,7 @@ import type {
   TerminalCommandResult,
   TerminalOptions,
   Thread,
-} from "../";
+} from "..";
 
 
 export type ToIdeFromWebviewOrCoreProtocol = {

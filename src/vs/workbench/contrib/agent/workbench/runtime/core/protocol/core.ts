@@ -1,5 +1,5 @@
-import { ConfigResult, MCPServer, ModelRole } from "agent-config";
-import { ToolPolicy } from "terminal-security";
+import { ConfigResult, MCPServer, ModelRole } from "../../services/agent-config/index.js";
+import { ToolPolicy } from "../../services/terminal-security/index.js";
 
 import { AutocompleteInput } from "../autocomplete/util/types";
 import { SharedConfigSchema } from "../config/sharedConfig";
@@ -29,7 +29,7 @@ import {
     Skill,
     SlashCommandDescWithSource,
     ToolCall
-} from "../";
+} from "..";
 import { ProfileDescription } from "../config/ProfileLifecycleManager";
 
 import { AgentErrorReason } from "../util/errors";

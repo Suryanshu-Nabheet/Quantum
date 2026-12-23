@@ -1,4 +1,4 @@
-import { ConfigResult } from "agent-config";
+import { ConfigResult } from "../../services/agent-config/index.js";
 
 import { ProfileDescription } from "../config/ProfileLifecycleManager";
 import type {

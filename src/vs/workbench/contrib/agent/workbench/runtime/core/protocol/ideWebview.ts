@@ -14,7 +14,7 @@ import {
   RangeInFileWithContents,
   SetCodeToEditPayload,
   ShowFilePayload,
-} from "../";
+} from "..";
 
 export type ToIdeFromWebviewProtocol = ToIdeFromWebviewOrCoreProtocol & {
   agentGuiReady: [undefined, void];
