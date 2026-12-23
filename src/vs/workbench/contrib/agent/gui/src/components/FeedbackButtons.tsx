@@ -2,7 +2,7 @@ import {
   HandThumbDownIcon,
   HandThumbUpIcon,
 } from "@heroicons/react/24/outline";
-import { ChatHistoryItem } from "workbench/runtime/core/index.js";
+import { ChatHistoryItem } from "agent/runtime/core/index.js";
 import { useContext, useState } from "react";
 import { HostBridgeContext } from "../context/HostBridge";
 import { useAppSelector } from "../redux/hooks";
