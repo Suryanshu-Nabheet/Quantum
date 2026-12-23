@@ -1,4 +1,4 @@
-import type { FromWebviewProtocol } from "workbench/runtime/core/protocol";
+import type { FromWebviewProtocol } from "agent/runtime/core/protocol";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { HostBridgeContext } from "../context/HostBridge";
 

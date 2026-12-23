@@ -7,7 +7,7 @@ import {
 } from "react";
 import { HostBridgeContext } from "../context/HostBridge";
 
-import { FromCoreProtocol } from "workbench/runtime/core/protocol";
+import { FromCoreProtocol } from "agent/runtime/core/protocol";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { setConfigLoading, setConfigResult } from "../redux/slices/configSlice";
 import { setLastNonEditSessionEmpty } from "../redux/slices/editState";
@@ -24,7 +24,7 @@ import {
 } from "../redux/slices/sessionSlice";
 import { setTTSActive } from "../redux/slices/uiSlice";
 
-import { modelSupportsReasoning } from "workbench/runtime/core/llm/autodetect";
+import { modelSupportsReasoning } from "agent/runtime/core/llm/autodetect";
 import { cancelStream } from "../redux/thunks/cancelStream";
 import { handleApplyStateUpdate } from "../redux/thunks/handleApplyStateUpdate";
 import { refreshSessionMetadata } from "../redux/thunks/session";
