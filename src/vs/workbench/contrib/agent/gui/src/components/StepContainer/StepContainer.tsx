@@ -1,5 +1,5 @@
-import { ChatHistoryItem } from "workbench/runtime/core/index.js";
-import { renderChatMessage, stripImages } from "workbench/runtime/core/util/messageContent";
+import { ChatHistoryItem } from "agent/runtime/core/index.js";
+import { renderChatMessage, stripImages } from "agent/runtime/core/util/messageContent";
 import { memo, useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppSelector } from "../../redux/hooks";

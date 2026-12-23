@@ -4,9 +4,9 @@ import {
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
-import { ChatHistoryItem } from "workbench/runtime/core/index.js";
-import { modelSupportsNativeTools } from "workbench/runtime/core/llm/toolSupport";
-import { renderChatMessage } from "workbench/runtime/core/util/messageContent";
+import { ChatHistoryItem } from "agent/runtime/core/index.js";
+import { modelSupportsNativeTools } from "agent/runtime/core/llm/toolSupport";
+import { renderChatMessage } from "agent/runtime/core/util/messageContent";
 import { useMemo } from "react";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { selectSelectedChatModel } from "../../redux/slices/configSlice";
