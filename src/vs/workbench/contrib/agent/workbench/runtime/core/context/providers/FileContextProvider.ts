@@ -1,11 +1,11 @@
-import { BaseContextProvider } from "../";
+import { BaseContextProvider } from "..";
 import {
   ContextItem,
   ContextProviderDescription,
   ContextProviderExtras,
   ContextSubmenuItem,
   LoadSubmenuItemsArgs,
-} from "../../";
+} from "../..";
 import {
   INLINE_IMAGE_MIME_BY_EXT,
   PATH_ONLY_ATTACH_EXTS,

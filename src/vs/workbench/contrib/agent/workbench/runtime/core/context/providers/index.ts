@@ -1,5 +1,5 @@
-import { BaseContextProvider } from "../";
-import { ContextProviderName } from "../../";
+import { BaseContextProvider } from "..";
+import { ContextProviderName } from "../..";
 
 import BranchContextProvider from "./BranchContextProvider";
 import CommitContextProvider from "./CommitContextProvider";

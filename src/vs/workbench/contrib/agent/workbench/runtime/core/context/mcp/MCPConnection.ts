@@ -3,7 +3,7 @@ import { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import { homedir } from "os";
 import { fileURLToPath } from "url";
 
-import { getTemplateVariables } from "agent-config";
+import { getTemplateVariables } from "../../../services/agent-config/index.js";
 import {
   SSEClientTransport,
   SseError,
