@@ -10,7 +10,7 @@ export default defineConfig({
 		environment: 'node',
 		globals: true,
 		testTimeout: 10000,
-		include: ['workbench/runtime/services/**/*.{test,vitest}.{ts,js}'],
+		include: ['runtime/services/**/*.{test,vitest}.{ts,js}'],
 		exclude: ['**/*.live.test.ts', '**/node_modules/**'],
 	},
 });
