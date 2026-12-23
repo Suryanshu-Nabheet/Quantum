@@ -3,15 +3,15 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { getWindow } from '../../../../../base/browser/dom.js';
-import { IDisposable } from '../../../../../base/common/lifecycle.js';
-import { Action2, registerAction2 } from '../../../../../platform/actions/common/actions.js';
-import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
-import { HoverPosition } from '../../../../../base/browser/ui/hover/hoverWidget.js';
-import { IHoverService } from '../../../../../platform/hover/browser/hover.js';
-import { IViewsService } from '../../../../services/views/common/viewsService.js';
-import { ViewPane } from '../../../../browser/parts/views/viewPane.js';
-import { AGENT_GUI_VIEW_ID } from '../../shared/ids.js';
+import { getWindow } from '../../../../base/browser/dom.js';
+import { IDisposable } from '../../../../base/common/lifecycle.js';
+import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { HoverPosition } from '../../../../base/browser/ui/hover/hoverWidget.js';
+import { IHoverService } from '../../../../platform/hover/browser/hover.js';
+import { IViewsService } from '../../../services/views/common/viewsService.js';
+import { ViewPane } from '../../../browser/parts/views/viewPane.js';
+import { AGENT_GUI_VIEW_ID } from '../shared/ids.js';
 
 export const AGENT_SHOW_WEBVIEW_HOVER_COMMAND = 'agent.internal.showWebviewHover';
 export const AGENT_HIDE_WEBVIEW_HOVER_COMMAND = 'agent.internal.hideWebviewHover';

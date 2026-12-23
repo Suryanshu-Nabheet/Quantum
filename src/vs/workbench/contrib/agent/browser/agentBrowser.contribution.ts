@@ -3,14 +3,14 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { Action2, registerAction2 } from '../../../../../platform/actions/common/actions.js';
-import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
-import { localize2 } from '../../../../../nls.js';
-import { IEditorService } from '../../../../services/editor/common/editorService.js';
-import { BrowserViewSharingState, IBrowserViewWorkbenchService } from '../../../browserView/common/browserView.js';
-import { IPlaywrightService } from '../../../../../platform/browserView/common/playwrightService.js';
-import { IViewsService } from '../../../../services/views/common/viewsService.js';
-import { AGENT_GUI_VIEW_ID } from '../../shared/ids.js';
+import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { localize2 } from '../../../../nls.js';
+import { IEditorService } from '../../../services/editor/common/editorService.js';
+import { BrowserViewSharingState, IBrowserViewWorkbenchService } from '../../browserView/common/browserView.js';
+import { IPlaywrightService } from '../../../../platform/browserView/common/playwrightService.js';
+import { IViewsService } from '../../../services/views/common/viewsService.js';
+import { AGENT_GUI_VIEW_ID } from '../shared/ids.js';
 import { IAgentNativeService } from '../common/agentNativeService.js';
 import {
 	AGENT_ATTACH_BROWSER_CONTEXT_COMMAND,
@@ -21,7 +21,7 @@ import {
 	type AgentAttachBrowserContextArgs,
 	type AgentBrowserPageSummary,
 } from '../common/agentBrowserBridge.js';
-import { IWorkbenchContribution, WorkbenchPhase, registerWorkbenchContribution2 } from '../../../../common/contributions.js';
+import { IWorkbenchContribution, WorkbenchPhase, registerWorkbenchContribution2 } from '../../../common/contributions.js';
 
 function toSharingState(state: BrowserViewSharingState): AgentBrowserPageSummary['sharingState'] {
 	switch (state) {

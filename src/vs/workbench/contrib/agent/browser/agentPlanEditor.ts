@@ -3,22 +3,22 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import * as DOM from '../../../../../base/browser/dom.js';
-import { Dimension } from '../../../../../base/browser/dom.js';
-import { CancellationToken } from '../../../../../base/common/cancellation.js';
-import { DisposableStore } from '../../../../../base/common/lifecycle.js';
-import { IStorageService } from '../../../../../platform/storage/common/storage.js';
-import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
-import { IThemeService } from '../../../../../platform/theme/common/themeService.js';
-import { localize } from '../../../../../nls.js';
-import { FileAccess } from '../../../../../base/common/network.js';
-import { MarkdownString } from '../../../../../base/common/htmlContent.js';
-import { IMarkdownRendererService } from '../../../../../platform/markdown/browser/markdownRenderer.js';
-import { IEditorOptions } from '../../../../../platform/editor/common/editor.js';
-import { EditorPane } from '../../../../browser/parts/editor/editorPane.js';
-import { IEditorOpenContext } from '../../../../common/editor.js';
-import { EditorInput } from '../../../../common/editor/editorInput.js';
-import { IEditorGroup } from '../../../../services/editor/common/editorGroupsService.js';
+import * as DOM from '../../../../base/browser/dom.js';
+import { Dimension } from '../../../../base/browser/dom.js';
+import { CancellationToken } from '../../../../base/common/cancellation.js';
+import { DisposableStore } from '../../../../base/common/lifecycle.js';
+import { IStorageService } from '../../../../platform/storage/common/storage.js';
+import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
+import { IThemeService } from '../../../../platform/theme/common/themeService.js';
+import { localize } from '../../../../nls.js';
+import { FileAccess } from '../../../../base/common/network.js';
+import { MarkdownString } from '../../../../base/common/htmlContent.js';
+import { IMarkdownRendererService } from '../../../../platform/markdown/browser/markdownRenderer.js';
+import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
+import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
+import { IEditorOpenContext } from '../../../common/editor.js';
+import { EditorInput } from '../../../common/editor/editorInput.js';
+import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import { AgentPlanEditorInput } from './agentPlanEditorInput.js';
 import type { IAgentPlanTask, IAgentPlanViewData } from '../common/agentPlanEditorService.js';
 
@@ -215,7 +215,7 @@ function ensureAgentPlanStyles(document: Document): void {
 	const link = document.createElement('link');
 	link.id = styleId;
 	link.rel = 'stylesheet';
-	link.href = FileAccess.asBrowserUri('vs/workbench/contrib/agent/workbench/browser/media/agentPlanEditor.css').toString(true);
+	link.href = FileAccess.asBrowserUri('vs/workbench/contrib/agent/browser/media/agentPlanEditor.css').toString(true);
 	document.head.appendChild(link);
 }
 

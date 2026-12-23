@@ -3,16 +3,16 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { encodeBase64 } from '../../../../../base/common/buffer.js';
-import { generateUuid } from '../../../../../base/common/uuid.js';
-import { CancellationToken } from '../../../../../base/common/cancellation.js';
-import { Action2, registerAction2 } from '../../../../../platform/actions/common/actions.js';
-import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
-import { localize2 } from '../../../../../nls.js';
-import { IPlaywrightService } from '../../../../../platform/browserView/common/playwrightService.js';
-import { ILanguageModelToolsService, IToolInvocation, IToolResult } from '../../../chat/common/tools/languageModelToolsService.js';
-import { IEditorService } from '../../../../services/editor/common/editorService.js';
-import { BrowserViewSharingState, IBrowserViewWorkbenchService } from '../../../browserView/common/browserView.js';
+import { encodeBase64 } from '../../../../base/common/buffer.js';
+import { generateUuid } from '../../../../base/common/uuid.js';
+import { CancellationToken } from '../../../../base/common/cancellation.js';
+import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { localize2 } from '../../../../nls.js';
+import { IPlaywrightService } from '../../../../platform/browserView/common/playwrightService.js';
+import { ILanguageModelToolsService, IToolInvocation, IToolResult } from '../../chat/common/tools/languageModelToolsService.js';
+import { IEditorService } from '../../../services/editor/common/editorService.js';
+import { BrowserViewSharingState, IBrowserViewWorkbenchService } from '../../browserView/common/browserView.js';
 import {
 	AGENT_BROWSER_CLOSE_PAGE_COMMAND,
 	AGENT_BROWSER_INVOKE_TOOL_COMMAND,
@@ -20,7 +20,7 @@ import {
 	type AgentBrowserInvokeToolArgs,
 	type AgentBrowserPageSummary,
 } from '../common/agentBrowserBridge.js';
-import { IWorkbenchContribution, WorkbenchPhase, registerWorkbenchContribution2 } from '../../../../common/contributions.js';
+import { IWorkbenchContribution, WorkbenchPhase, registerWorkbenchContribution2 } from '../../../common/contributions.js';
 
 function toSharingState(state: BrowserViewSharingState): AgentBrowserPageSummary['sharingState'] {
 	switch (state) {
