@@ -1,4 +1,4 @@
-import { ctxItemToRifWithContents } from "core/commands/util";
+import { ctxItemToRifWithContents } from "workbench/runtime/core/commands/util";
 import type { Root } from "hast";
 import {
   isValidElement,
