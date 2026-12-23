@@ -1,18 +1,18 @@
-import { ModelRole } from "agent-config";
-import { ModelDescription } from "core";
+import { ModelRole } from "workbench/runtime/services/agent-config/index.js";
+import { ModelDescription } from "workbench/runtime/core/index.js";
 import {
   SharedConfigSchema,
   modifyAnyConfigWithSharedConfig,
-} from "core/config/sharedConfig";
+} from "workbench/runtime/core/config/sharedConfig";
 import type {
   AgentAccessMode,
   TerminalAutoExecution,
-} from "core/tools/policies/agentAccess";
+} from "workbench/runtime/core/tools/policies/agentAccess";
 import {
   DEFAULT_AGENT_ACCESS_MODE,
   DEFAULT_TERMINAL_AUTO_EXECUTION,
-} from "core/tools/policies/agentAccess";
-import { DEFAULT_PROTECTED_FILE_PATTERNS } from "core/tools/policies/protectedPaths";
+} from "workbench/runtime/core/tools/policies/agentAccess";
+import { DEFAULT_PROTECTED_FILE_PATTERNS } from "workbench/runtime/core/tools/policies/protectedPaths";
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Shortcut from "../../../components/gui/Shortcut";

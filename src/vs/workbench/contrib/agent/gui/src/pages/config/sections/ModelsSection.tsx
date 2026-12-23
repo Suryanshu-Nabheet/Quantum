@@ -1,5 +1,5 @@
-import { ModelRole } from "agent-config";
-import { ModelDescription } from "core";
+import { ModelRole } from "workbench/runtime/services/agent-config/index.js";
+import { ModelDescription } from "workbench/runtime/core/index.js";
 import { useContext, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ConfirmationDialog from "../../../components/dialogs/ConfirmationDialog";

@@ -1,8 +1,8 @@
-import { ModelDescription } from "core";
+import { ModelDescription } from "workbench/runtime/core/index.js";
 import {
   SharedConfigSchema,
   modifyAnyConfigWithSharedConfig,
-} from "core/config/sharedConfig";
+} from "workbench/runtime/core/config/sharedConfig";
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { ConfigPanel } from "../components/ConfigPanel";

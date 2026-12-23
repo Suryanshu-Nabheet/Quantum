@@ -3,9 +3,9 @@ import {
   ChevronUpDownIcon,
   CubeIcon,
 } from "@heroicons/react/24/outline";
-import { ModelRole } from "agent-config";
-import { ModelDescription } from "core";
-import { LLMConfigurationStatuses } from "core/llm/constants";
+import { ModelRole } from "workbench/runtime/services/agent-config/index.js";
+import { ModelDescription } from "workbench/runtime/core/index.js";
+import { LLMConfigurationStatuses } from "workbench/runtime/core/llm/constants";
 import { MouseEvent, ReactNode } from "react";
 import { defaultBorderRadius } from "../../../components";
 import InfoHover from "../../../components/InfoHover";

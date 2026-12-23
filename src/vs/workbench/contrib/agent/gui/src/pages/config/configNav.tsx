@@ -9,7 +9,7 @@ import {
   SparklesIcon,
   PencilIcon,
 } from "@heroicons/react/24/outline";
-import { IDE_SETTINGS_LABEL } from "core/util/branding";
+import { IDE_SETTINGS_LABEL } from "workbench/runtime/core/util/branding";
 import { CONFIG_NAV_ICON_CLASS } from "./configLayout";
 
 export type ConfigNavAction =
