@@ -1,5 +1,5 @@
 import { createSelector } from "@reduxjs/toolkit";
-import { BuiltInToolNames } from "core/tools/builtIn";
+import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
 import {
   ComboBoxItem,
   ComboBoxItemType,
