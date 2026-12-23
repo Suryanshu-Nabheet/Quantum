@@ -1,4 +1,4 @@
-import { TodoItem } from "core";
+import { TodoItem } from "workbench/runtime/core/index.js";
 import { useEffect, useRef, useState } from "react";
 
 const styles = {
