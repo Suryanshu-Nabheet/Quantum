@@ -33,6 +33,10 @@ import Electron service implementations.
 - `workbench/electron-browser` maps Agent requests to IDE services such as
   editors, files, terminals, SCM, browser views, and secret storage.
 - `workbench/electron-main` creates and disposes the worker for each window.
+- `workbench/common/agentToolHistory.ts` owns tool lookup and the
+  continuation gate. `workbench/common/agentToolBatch.ts` schedules
+  independent calls together and serializes writes and terminal calls.
+  The webview supplies execution and continuation callbacks.
 
 The workbench routes history list/load/save/delete/clear operations, stores the
 active session id, and restores the selected session before passing it to the
