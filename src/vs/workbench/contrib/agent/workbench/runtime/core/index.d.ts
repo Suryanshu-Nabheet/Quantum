@@ -2,8 +2,8 @@ import {
   ModelRole,
   PromptTemplates,
   ToolOverrideConfig,
-} from "agent-config";
-import { ToolPolicy } from "terminal-security";
+} from "../services/agent-config/index.js";
+import { ToolPolicy } from "../services/terminal-security/index.js";
 import { McpUiResourceMeta } from "@modelcontextprotocol/ext-apps";
 import { TextResourceContents } from "@modelcontextprotocol/sdk/types.js";
 import { LLMConfigurationStatuses } from "./llm/constants";

@@ -1,4 +1,4 @@
-import { fetchwithRequestOptions } from "fetch";
+import { fetchwithRequestOptions } from "../services/fetch/index.js";
 import * as URI from "uri-js";
 import { v4 as uuidv4 } from "uuid";
 
