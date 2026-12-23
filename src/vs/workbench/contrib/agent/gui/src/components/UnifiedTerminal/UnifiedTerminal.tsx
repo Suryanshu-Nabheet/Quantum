@@ -1,5 +1,5 @@
 import Anser, { AnserJsonEntry } from "anser";
-import { ToolCallState } from "workbench/runtime/core/index.js";
+import { ToolCallState } from "agent/runtime/core/index.js";
 import { escapeCarriageReturn } from "escape-carriage";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
