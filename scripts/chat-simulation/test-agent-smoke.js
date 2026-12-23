@@ -104,25 +104,64 @@ function seedAgentConfig(agentGlobalDir) {
 	);
 }
 
-/** @param {import('playwright').Browser} browser */
-async function findAgentWebviewPage(browser) {
-	// The Agent GUI is its own webview target with the Vite bundle loaded.
+// Electron exposes webviews as iframe targets. Playwright may only expose the
+// containing workbench page, so connect to the target through CDP directly.
+async function findAgentWebviewTarget(port) {
 	const deadline = Date.now() + 30_000;
 	while (Date.now() < deadline) {
-		const pages = browser.contexts().flatMap(ctx => ctx.pages());
-		for (const page of pages) {
-			const isAgentGui = await page.evaluate(() =>
-				!!document.querySelector('#root') &&
-				!!Array.from(document.querySelectorAll('link, script')).some(el =>
-					(el.getAttribute('src') || el.getAttribute('href') || '').includes('assets/index'))
-			).catch(() => false);
-			if (isAgentGui) {
-				return page;
+		const targets = JSON.parse(await getJson(`http://127.0.0.1:${port}/json/list`));
+		for (const target of targets.filter(item => item.type === 'iframe' && item.url.includes('vscode-webview:'))) {
+			const socket = new WebSocket(target.webSocketDebuggerUrl);
+			await new Promise((resolve, reject) => {
+				socket.onopen = resolve;
+				socket.onerror = reject;
+			});
+			let id = 0;
+			const pending = new Map();
+			socket.onmessage = event => {
+				const message = JSON.parse(event.data);
+				const request = pending.get(message.id);
+				if (request) {
+					pending.delete(message.id);
+					if (message.error) {
+						request.reject(new Error(message.error.message));
+					} else {
+						request.resolve(message.result);
+					}
+				}
+			};
+			const send = (method, params) => new Promise((resolve, reject) => {
+				const requestId = ++id;
+				pending.set(requestId, { resolve, reject });
+				socket.send(JSON.stringify({ id: requestId, method, params }));
+			});
+			const evaluate = async expression => {
+				const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+				if (result.exceptionDetails) {
+					throw new Error(result.exceptionDetails.text);
+				}
+				return result.result.value;
+			};
+			const doc = 'document.querySelector("iframe#active-frame")?.contentDocument';
+			if (await evaluate(`!!(${doc})?.querySelector("#root")`)) {
+				return { send, evaluate, doc, close: () => socket.close() };
 			}
+			socket.close();
 		}
-		await new Promise(r => setTimeout(r, 500));
+		await new Promise(resolve => setTimeout(resolve, 500));
 	}
-	throw new Error('Timed out waiting for the Agent webview page');
+	throw new Error('Timed out waiting for the Agent webview target');
+}
+
+async function waitForAgentCondition(target, expression, timeout = 30_000) {
+	const deadline = Date.now() + timeout;
+	while (Date.now() < deadline) {
+		if (await target.evaluate(expression)) {
+			return;
+		}
+		await new Promise(resolve => setTimeout(resolve, 250));
+	}
+	throw new Error('Timed out waiting for Agent UI');
 }
 
 /** @param {import('playwright').Browser} browser */
@@ -210,37 +249,48 @@ async function main() {
 		const workbench = await findWorkbenchPage(browser);
 		pass('found workbench page');
 
-		const agentPage = await findAgentWebviewPage(browser);
-		pass('found Agent webview page');
-
-		// The webview needs a moment to mount; wait for the main input.
-		const inputSelector = 'textarea, [contenteditable="true"], input[type="text"]';
-		await agentPage.waitForSelector(inputSelector, { timeout: 30_000 });
-		pass('Agent input rendered');
-		await agentPage.screenshot({ path: path.join(screenshotDir, '01-agent-panel.png') });
-
-		// -- Drive one agent turn ---------------------------------------------
-
-		const input = await agentPage.$(inputSelector);
-		if (!input) {
-			fail('Agent input not found');
+		// Quantum has its own onboarding overlay, independent of --skip-welcome.
+		const onboardingNext = workbench.locator('.onboarding-overlay .onboarding-button.primary');
+		for (let step = 0; step < 10 && await onboardingNext.isVisible(); step++) {
+			try {
+				await onboardingNext.click({ timeout: 5000 });
+			} catch (error) {
+				if (!await onboardingNext.isVisible()) {
+					break;
+				}
+				throw error;
+			}
+			await new Promise(resolve => setTimeout(resolve, 300));
 		}
-		await input.click();
-		await input.type('Hello from the Agent smoke test', { delay: 15 });
-		await agentPage.keyboard.press('Enter');
-		pass('sent user message');
 
-		// MockLLM replies with "Test Completion" and the response renders in
-		// the transcript area.
-		const responseSelector = 'text=Test Completion';
+
+		const agent = await findAgentWebviewTarget(port);
 		try {
-			await agentPage.waitForSelector(responseSelector, { timeout: 30_000 });
-		} catch {
-			const bodyText = await agentPage.evaluate(() => document.body.innerText.slice(0, 2000));
-			fail(`model response did not render. Webview text:\n${bodyText}`);
+			pass('found Agent webview target');
+			await waitForAgentCondition(agent, `!!(${agent.doc})?.querySelector('textarea, [contenteditable="true"], input[type="text"]')`);
+			pass('Agent input rendered');
+			await workbench.screenshot({ path: path.join(screenshotDir, '01-agent-panel.png') });
+
+			const point = await agent.evaluate(`(() => {
+				const doc = ${agent.doc};
+				const input = doc.querySelector('[contenteditable="true"]') || doc.querySelector('textarea, input[type="text"]');
+				const rect = input.getBoundingClientRect();
+				const frame = document.querySelector('iframe#active-frame').getBoundingClientRect();
+				return { x: frame.x + rect.x + 10, y: frame.y + rect.y + 10 };
+			})()`);
+			await agent.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 });
+			await agent.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
+			await agent.send('Input.insertText', { text: 'Hello from the Agent smoke test' });
+			await waitForAgentCondition(agent, `(${agent.doc})?.body?.innerText.includes('Hello from the Agent smoke test')`, 5000);
+			await agent.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+			await agent.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+			pass('sent user message');
+			await waitForAgentCondition(agent, `(${agent.doc})?.body?.innerText.includes('Test Completion')`);
+			pass('model response rendered');
+			await workbench.screenshot({ path: path.join(screenshotDir, '02-agent-turn.png') });
+		} finally {
+			agent.close();
 		}
-		pass('model response rendered');
-		await agentPage.screenshot({ path: path.join(screenshotDir, '02-agent-turn.png') });
 
 		await browser.close().catch(() => { });
 		console.log(`\nAGENT SMOKE PASSED — screenshots in ${screenshotDir}`);
