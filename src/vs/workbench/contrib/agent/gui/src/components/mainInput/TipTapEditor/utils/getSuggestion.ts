@@ -2,7 +2,7 @@ import { Editor, ReactRenderer } from "@tiptap/react";
 import {
   ContextProviderDescription,
   ContextSubmenuItemWithProvider,
-} from "workbench/runtime/core/index.js";
+} from "agent/runtime/core/index.js";
 import { createElement, MutableRefObject } from "react";
 import tippy from "tippy.js";
 import { IHostBridge } from "../../../../context/HostBridge";

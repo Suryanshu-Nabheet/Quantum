@@ -1,5 +1,5 @@
-import { SetCodeToEditPayload } from "workbench/runtime/core/index.js";
-import { getUriPathBasename } from "workbench/runtime/core/util/uri";
+import { SetCodeToEditPayload } from "agent/runtime/core/index.js";
+import { getUriPathBasename } from "agent/runtime/core/util/uri";
 
 export function getEditFilenameAndRangeText(code: SetCodeToEditPayload) {
   const fileName = getUriPathBasename(code.filepath);

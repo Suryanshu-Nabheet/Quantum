@@ -1,4 +1,4 @@
-import { ContextProviderDescription, SlashCommandSource } from "workbench/runtime/core/index.js";
+import { ContextProviderDescription, SlashCommandSource } from "agent/runtime/core/index.js";
 
 export type ComboBoxItemType =
   | "contextProvider"

@@ -1,5 +1,5 @@
-import { RuleMetadata } from "workbench/runtime/core/index.js";
-import { quantumSettingsPath } from "workbench/runtime/core/util/branding";
+import { RuleMetadata } from "agent/runtime/core/index.js";
+import { quantumSettingsPath } from "agent/runtime/core/util/branding";
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { HostBridgeContext } from "../../../context/HostBridge";

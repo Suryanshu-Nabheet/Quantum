@@ -4,7 +4,7 @@ import {
   InputModifiers,
   RuleMetadata,
   SlashCommandSource,
-} from "workbench/runtime/core/index.js";
+} from "agent/runtime/core/index.js";
 import { memo, useMemo } from "react";
 import { defaultBorderRadius, vscBackground } from "..";
 import { useAppSelector } from "../../redux/hooks";

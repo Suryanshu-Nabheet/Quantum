@@ -1,6 +1,6 @@
 import { Editor, EditorContent, JSONContent } from "@tiptap/react";
-import { ContextProviderDescription, InputModifiers } from "workbench/runtime/core/index.js";
-import { modelSupportsImages } from "workbench/runtime/core/llm/autodetect";
+import { ContextProviderDescription, InputModifiers } from "agent/runtime/core/index.js";
+import { modelSupportsImages } from "agent/runtime/core/llm/autodetect";
 import {
   memo,
   useCallback,

@@ -1,6 +1,6 @@
-import { SlashCommandDescWithSource } from "workbench/runtime/core/index.js";
-import { SUPPORTED_PROMPT_CONTEXT_PROVIDERS } from "workbench/runtime/core/promptFiles";
-import { resolveRelativePathInDir } from "workbench/runtime/core/util/ideUtils";
+import { SlashCommandDescWithSource } from "agent/runtime/core/index.js";
+import { SUPPORTED_PROMPT_CONTEXT_PROVIDERS } from "agent/runtime/core/promptFiles";
+import { resolveRelativePathInDir } from "agent/runtime/core/util/ideUtils";
 import { IHostBridge } from "../../../../context/HostBridge";
 import { GetContextRequest } from "./types";
 

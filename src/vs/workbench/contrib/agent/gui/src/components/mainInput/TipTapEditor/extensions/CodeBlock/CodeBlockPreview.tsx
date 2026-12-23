@@ -1,7 +1,7 @@
 import { NodeViewProps } from "@tiptap/react";
-import { ContextItemWithId } from "workbench/runtime/core/index.js";
-import { ctxItemToRifWithContents } from "workbench/runtime/core/commands/util";
-import { dedent, getMarkdownLanguageTagForFile } from "workbench/runtime/core/util";
+import { ContextItemWithId } from "agent/runtime/core/index.js";
+import { ctxItemToRifWithContents } from "agent/runtime/core/commands/util";
+import { dedent, getMarkdownLanguageTagForFile } from "agent/runtime/core/util";
 import { useContext, useMemo } from "react";
 import { HostBridgeContext } from "../../../../../context/HostBridge";
 import FileIcon from "../../../../FileIcon";

@@ -1,7 +1,7 @@
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
-import { ContextItemWithId } from "workbench/runtime/core/index.js";
-import { ctxItemToRifWithContents } from "workbench/runtime/core/commands/util";
-import { getUriPathBasename } from "workbench/runtime/core/util/uri";
+import { ContextItemWithId } from "agent/runtime/core/index.js";
+import { ctxItemToRifWithContents } from "agent/runtime/core/commands/util";
+import { getUriPathBasename } from "agent/runtime/core/util/uri";
 import { ComponentType, useContext, useMemo } from "react";
 import {
   HostBridgeContext,

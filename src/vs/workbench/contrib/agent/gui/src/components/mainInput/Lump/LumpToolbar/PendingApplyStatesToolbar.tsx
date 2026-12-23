@@ -1,8 +1,8 @@
-import { ApplyState } from "workbench/runtime/core/index.js";
+import { ApplyState } from "agent/runtime/core/index.js";
 import { useContext, useState } from "react";
 import { diffLines } from "diff";
 import { HostBridgeContext } from "../../../../context/HostBridge";
-import { getUriPathBasename } from "workbench/runtime/core/util/uri";
+import { getUriPathBasename } from "agent/runtime/core/util/uri";
 import AcceptRejectDiffButtons from "../../../AcceptRejectDiffButtons";
 import FileIcon from "../../../FileIcon";
 

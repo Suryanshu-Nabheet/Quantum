@@ -8,8 +8,8 @@ import {
   MessagePart,
   RangeInFile,
   SlashCommandDescWithSource,
-} from "workbench/runtime/core/index.js";
-import { stripImages } from "workbench/runtime/core/util/messageContent";
+} from "agent/runtime/core/index.js";
+import { stripImages } from "agent/runtime/core/util/messageContent";
 import { IHostBridge } from "../../../../context/HostBridge";
 import { setIsGatheringContext } from "../../../../redux/slices/sessionSlice";
 import { RootState } from "../../../../redux/store";

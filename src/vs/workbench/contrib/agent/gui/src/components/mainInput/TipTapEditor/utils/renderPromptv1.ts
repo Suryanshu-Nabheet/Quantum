@@ -2,10 +2,10 @@ import {
   ContextProviderName,
   RangeInFile,
   SlashCommandDescWithSource,
-} from "workbench/runtime/core/index.js";
-import { SUPPORTED_PROMPT_CONTEXT_PROVIDERS } from "workbench/runtime/core/promptFiles";
-import { renderTemplatedString } from "workbench/runtime/core/util/handlebars/renderTemplatedString";
-import { resolveRelativePathInDir } from "workbench/runtime/core/util/ideUtils";
+} from "agent/runtime/core/index.js";
+import { SUPPORTED_PROMPT_CONTEXT_PROVIDERS } from "agent/runtime/core/promptFiles";
+import { renderTemplatedString } from "agent/runtime/core/util/handlebars/renderTemplatedString";
+import { resolveRelativePathInDir } from "agent/runtime/core/util/ideUtils";
 import { IHostBridge } from "../../../../context/HostBridge";
 
 export async function getRenderedV1Prompt(

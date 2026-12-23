@@ -1,4 +1,4 @@
-import { SlashCommandDescWithSource } from "workbench/runtime/core/index.js";
+import { SlashCommandDescWithSource } from "agent/runtime/core/index.js";
 import { IHostBridge } from "../../../../context/HostBridge";
 
 export async function renderMcpPrompt(

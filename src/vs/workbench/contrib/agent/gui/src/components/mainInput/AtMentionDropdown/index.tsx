@@ -5,7 +5,7 @@ import {
   PlusIcon,
 } from "@heroicons/react/24/outline";
 import type { Editor } from "@tiptap/react";
-import type { RangeInFile } from "workbench/runtime/core/index.js";
+import type { RangeInFile } from "agent/runtime/core/index.js";
 import {
   forwardRef,
   useContext,
