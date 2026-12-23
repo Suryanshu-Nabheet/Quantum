@@ -622,7 +622,8 @@ describe("runTerminalCommandImpl", () => {
         );
 
         expect(mockRunCommand).toHaveBeenCalled();
-        expect(result[0].status).toMatch(/Command completed|Sent to terminal/);
+        expect(result[0].status).toBe("Completion was not observed; the command may still be running.");
+        expect(result[0].content).toContain("Check the terminal before retrying");
       });
 
       it("should handle local environment with file URIs", async () => {

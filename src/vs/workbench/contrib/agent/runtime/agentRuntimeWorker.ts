@@ -47,7 +47,7 @@ function requestHost(kind: 'ide' | 'core', messageType: string, data: unknown): 
 		const timeout = setTimeout(() => {
 			pendingHostRequests.delete(id);
 			reject(new Error(`Quantum Agent timed out waiting for ${messageType}.`));
-		}, 120_000);
+		}, messageType === 'runCommand' ? 600_000 : 120_000);
 		const settle = {
 			resolve(value: unknown) {
 				clearTimeout(timeout);

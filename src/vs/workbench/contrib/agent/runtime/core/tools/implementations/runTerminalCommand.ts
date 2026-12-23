@@ -497,7 +497,9 @@ export const runTerminalCommandImpl: ToolImpl = async (args, extras) => {
     waitForCompletion,
   });
 
-  let status = "Sent to terminal";
+  let status = waitForCompletion && !result
+    ? "Completion was not observed; the command may still be running."
+    : "Sent to terminal";
   if (result?.exitCode !== undefined) {
     status = result.exitCode === 0
       ? "Command completed"
@@ -507,7 +509,9 @@ export const runTerminalCommandImpl: ToolImpl = async (args, extras) => {
   return [{
     name: "Terminal",
     description: "Terminal command output",
-    content: result?.output ?? "Command sent to the integrated Agent terminal.",
+    content: result?.output ?? (waitForCompletion
+      ? "Command completion was not observed. Check the terminal before retrying."
+      : "Command sent to the integrated Agent terminal."),
     status,
   }];
 };

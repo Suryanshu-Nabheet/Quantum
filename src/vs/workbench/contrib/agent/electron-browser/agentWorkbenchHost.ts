@@ -13,6 +13,8 @@ import { IWorkbenchEnvironmentService } from '../../../services/environment/comm
 import { FileOperationResult, IFileService, toFileOperationResult } from '../../../../platform/files/common/files.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
+import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
+import { localize } from '../../../../nls.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IProductService } from '../../../../platform/product/common/productService.js';
 import { ISecretStorageService } from '../../../../platform/secrets/common/secrets.js';
@@ -61,6 +63,15 @@ import {
 
 const ACTIVE_AGENT_SESSION_STORAGE_KEY = 'quantum.agent.activeSessionId';
 
+// Only these built-in operations can run without native confirmation. Their
+// arguments are reprocessed and checked against the runtime's path policy.
+const READ_ONLY_AGENT_TOOLS = new Set(['read_file', 'read_file_range', 'ls', 'file_glob_search']);
+
+const PRIVILEGED_GUI_OPERATIONS = new Set([
+	'writeFile', 'removeFile', 'saveFile', 'runCommand', 'invokeBrowserTool',
+	'applyToFile', 'insertAtCursor', 'acceptDiff', 'rejectDiff', 'updateAgentPlan',
+]);
+
 const NATIVE_IDE_OPERATIONS = new Set([
 	'getIdeInfo', 'getWorkspaceDirs', 'resolveRealPath', 'isWorkspaceRemote', 'getIdeSettings', 'isTelemetryEnabled', 'getUniqueId',
 	'readSecrets', 'writeSecrets', 'fileExists', 'readFile', 'writeFile', 'removeFile', 'readRangeInFile',
@@ -88,6 +99,7 @@ export class AgentWorkbenchHost extends Disposable {
 		@IFileService private readonly fileService: IFileService,
 		@IProductService private readonly productService: IProductService,
 		@INotificationService private readonly notificationService: INotificationService,
+		@IDialogService private readonly dialogService: IDialogService,
 		@IEditorService private readonly editorService: IEditorService,
 		@IOpenerService private readonly openerService: IOpenerService,
 		@ISecretStorageService private readonly secretStorageService: ISecretStorageService,
@@ -244,6 +256,14 @@ export class AgentWorkbenchHost extends Disposable {
 	}
 
 	handleGuiRequest(messageType: string, payload: unknown): { handled: boolean; value?: unknown } {
+		// Webview state cannot establish approval for a privileged operation.
+		if (messageType === 'tools/call' || PRIVILEGED_GUI_OPERATIONS.has(messageType)) {
+			return { handled: true, value: this.confirmGuiOperation(messageType, payload) };
+		}
+		return this.handleApprovedGuiRequest(messageType, payload);
+	}
+
+	private handleApprovedGuiRequest(messageType: string, payload: unknown): { handled: boolean; value?: unknown } {
 		if (messageType === 'readSecrets' || messageType === 'writeSecrets') {
 			throw new Error('Agent secret storage is available only to the native runtime.');
 		}
@@ -426,6 +446,62 @@ export class AgentWorkbenchHost extends Disposable {
 		return this.invokeCoreRequest('apply/resolveFile', { filepath }) as Promise<string>;
 	}
 
+	private async canRunReadOnlyTool(payload: unknown): Promise<boolean> {
+		const call = (payload as { toolCall?: { function?: { name?: string; arguments?: string } } } | undefined)?.toolCall?.function;
+		if (!call?.name || !READ_ONLY_AGENT_TOOLS.has(call.name)) {
+			return false;
+		}
+		try {
+			const args: unknown = JSON.parse(call.arguments || '{}');
+			if (!args || typeof args !== 'object' || Array.isArray(args)) {
+				return false;
+			}
+			const prepared = await this.invokeCoreRequest('tools/preprocessArgs', {
+				toolName: call.name, args,
+			}) as { preprocessedArgs?: Record<string, unknown>; errorReason?: unknown };
+			if (prepared.errorReason) {
+				return false;
+			}
+			const decision = await this.invokeCoreRequest('tools/evaluatePolicy', {
+				toolName: call.name,
+				basePolicy: 'allowedWithoutPermission',
+				parsedArgs: args,
+				processedArgs: prepared.preprocessedArgs,
+				agentAccessMode: 'sandboxed',
+				terminalAutoExecution: 'ask',
+			}) as { policy?: string };
+			return decision.policy === 'allowedWithoutPermission';
+		} catch {
+			return false;
+		}
+	}
+
+	private async confirmGuiOperation(messageType: string, payload: unknown): Promise<unknown> {
+		if (messageType === 'tools/call' && await this.canRunReadOnlyTool(payload)) {
+			return this.invokeCoreRequest(messageType, payload);
+		}
+		const data = payload as { toolCall?: { function?: { name?: string; arguments?: string } } } | undefined;
+		const tool = messageType === 'tools/call' ? data?.toolCall?.function : undefined;
+		const detail = tool ? String(tool.arguments ?? '') : JSON.stringify(payload, null, 2);
+		const result = await this.dialogService.confirm({
+			message: localize('agent.confirmOperation', "Allow Agent to run {0}?", tool?.name ?? messageType),
+			detail,
+			primaryButton: localize('agent.allowOperation', "Allow"),
+			type: 'warning',
+		});
+		if (!result.confirmed) {
+			throw new Error('Agent operation was not approved.');
+		}
+		if (messageType === 'tools/call') {
+			return this.invokeCoreRequest(messageType, payload);
+		}
+		const request = this.handleApprovedGuiRequest(messageType, payload);
+		if (!request.handled) {
+			throw new Error('Unknown privileged Agent operation.');
+		}
+		return request.value;
+	}
+
 	private invokeCoreRequest(messageType: string, data: unknown): Promise<unknown> {
 		return this.agentService.invoke({ id: generateUuid(), messageType, data });
 	}
@@ -602,6 +678,8 @@ export class AgentWorkbenchHost extends Disposable {
 				try {
 					const completed = new Promise<{ output: string; exitCode?: number } | undefined>(resolve => {
 						const observe = (detection: ICommandDetectionCapability) => {
+							clearTimeout(timer);
+							timer = setTimeout(() => resolve(undefined), 590_000);
 							commandListener.value = detection.onCommandFinished(finished => {
 								if (finished.command.trim() === command.trim()) {
 									resolve({ output: finished.getOutput()?.slice(-100_000) ?? '', exitCode: finished.exitCode });
@@ -614,7 +692,7 @@ export class AgentWorkbenchHost extends Disposable {
 						}
 						listeners.add(instance.capabilities.onDidAddCommandDetectionCapability(observe));
 						listeners.add(instance.onDisposed(() => resolve(undefined)));
-						timer = setTimeout(() => resolve(undefined), 20_000);
+						timer ??= setTimeout(() => resolve(undefined), 20_000);
 					});
 					await instance.sendText(command, true);
 					return await completed;
