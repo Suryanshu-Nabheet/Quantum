@@ -1,4 +1,4 @@
-import { markdownToRule } from "agent-config";
+import { markdownToRule } from "../../../services/agent-config/index.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDE } from "../..";
 import { walkDirs } from "../../indexing/walkDir";
@@ -9,7 +9,7 @@ vi.mock("../../indexing/walkDir", () => ({
   walkDirs: vi.fn(),
 }));
 
-vi.mock("agent-config", () => ({
+vi.mock("../../../services/agent-config/index.js", () => ({
   markdownToRule: vi.fn(),
 }));
 

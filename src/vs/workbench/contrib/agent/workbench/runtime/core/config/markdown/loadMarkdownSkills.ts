@@ -1,7 +1,7 @@
 import {
   ConfigValidationError,
   parseMarkdownRule,
-} from "agent-config";
+} from "../../../services/agent-config/index.js";
 import z from "zod";
 import { IDE, Skill } from "../..";
 import { walkDir } from "../../indexing/walkDir";

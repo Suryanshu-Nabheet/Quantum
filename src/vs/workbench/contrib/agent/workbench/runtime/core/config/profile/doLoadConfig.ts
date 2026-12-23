@@ -1,4 +1,4 @@
-import { AgentSettings, ConfigResult, ConfigValidationError } from "agent-config";
+import { AgentSettings, ConfigResult, ConfigValidationError } from "../../../services/agent-config/index.js";
 
 import {
     AgentConfig,
@@ -6,7 +6,7 @@ import {
     ILLMLogger,
     RuleWithSource,
     Tool,
-} from "../../";
+} from "../..";
 import { convertRuleBlockToSlashCommand } from "../../commands/slash/ruleBlockSlashCommand";
 import { MCPManagerSingleton } from "../../context/mcp/MCPManagerSingleton";
 import MCPContextProvider from "../../context/providers/MCPContextProvider";

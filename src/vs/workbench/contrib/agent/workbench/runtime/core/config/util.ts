@@ -1,7 +1,7 @@
 import { withAgentStateLock } from "../util/stateFile";
 import fs from "fs";
 
-import { markdownToRule, MCPServer, ModelConfig, ModelRole } from "agent-config";
+import { markdownToRule, MCPServer, ModelConfig, ModelRole } from "../../services/agent-config/index.js";
 import { v4 as uuidv4 } from "uuid";
 import {
     AgentConfig,
@@ -10,7 +10,7 @@ import {
     ILLM,
     JSONModelDescription,
     PromptTemplate,
-} from "../";
+} from "..";
 import { PROMPTS_DIR_NAME, RULES_DIR_NAME } from "../promptFiles";
 import {
     GlobalContext,

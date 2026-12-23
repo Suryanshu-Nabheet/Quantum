@@ -1,6 +1,6 @@
 // ProfileHandlers manage the loading of a config, allowing us to abstract over different ways of getting to a AgentConfig
 
-import { ConfigResult } from "agent-config";
+import { ConfigResult } from "../../../services/agent-config/index.js";
 import { AgentConfig } from "../../index.js";
 import { ProfileDescription } from "../ProfileLifecycleManager.js";
 

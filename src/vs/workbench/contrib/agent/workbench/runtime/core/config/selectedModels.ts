@@ -1,5 +1,5 @@
 import { withAgentStateLock } from "../util/stateFile";
-import { ModelRole } from "agent-config";
+import { ModelRole } from "../../services/agent-config/index.js";
 
 import { AgentConfig, ILLM } from "..";
 import { LLMConfigurationStatuses } from "../llm/constants";

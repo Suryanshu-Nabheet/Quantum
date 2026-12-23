@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import {
   mergeRequestOptions,
   ModelConfig,
-} from "agent-config";
+} from "../../../services/agent-config/index.js";
 
 import { AgentConfig, ILLMLogger, LLMOptions } from "../..";
 import { BaseLLM } from "../../llm";

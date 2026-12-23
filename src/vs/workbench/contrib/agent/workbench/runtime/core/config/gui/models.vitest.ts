@@ -1,4 +1,4 @@
-import { ModelConfig } from "agent-config";
+import { ModelConfig } from "../../../services/agent-config/index.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AgentConfig, ILLMLogger } from "../..";

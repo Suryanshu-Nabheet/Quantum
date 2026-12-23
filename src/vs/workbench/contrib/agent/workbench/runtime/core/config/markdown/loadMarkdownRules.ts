@@ -1,7 +1,7 @@
 import {
   ConfigValidationError,
   markdownToRule,
-} from "agent-config";
+} from "../../../services/agent-config/index.js";
 import { IDE, RuleWithSource } from "../..";
 import { joinPathsToUri } from "../../util/uri";
 

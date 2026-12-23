@@ -4,7 +4,7 @@ import {
   ConfigValidationError,
   ModelRole,
   ResolvedAgentSettings,
-} from "agent-config";
+} from "../../../services/agent-config/index.js";
 
 import {
   AgentConfig,

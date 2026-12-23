@@ -3,7 +3,7 @@ import {
   mergeRequestOptions,
   RequestOptions,
   Rule,
-} from "agent-config";
+} from "../../../services/agent-config/index.js";
 import {
   InternalMcpOptions,
   InternalSseMcpOptions,

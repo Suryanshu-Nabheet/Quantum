@@ -1,7 +1,7 @@
 import {
   ResolvedAgentSettings,
   ConfigValidationError,
-} from "agent-config";
+} from "../../services/agent-config/index.js";
 import { IContextProvider, IdeType } from "..";
 import { contextProviderClassFromName, Providers } from "../context/providers";
 import MCPContextProvider from "../context/providers/MCPContextProvider";

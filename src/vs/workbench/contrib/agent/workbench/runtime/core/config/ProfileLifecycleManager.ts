@@ -1,4 +1,4 @@
-import { ConfigResult, ConfigValidationError } from "agent-config";
+import { ConfigResult, ConfigValidationError } from "../../services/agent-config/index.js";
 
 import {
   BrowserSerializedAgentConfig,

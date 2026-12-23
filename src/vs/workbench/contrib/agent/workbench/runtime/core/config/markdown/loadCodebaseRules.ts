@@ -1,7 +1,7 @@
 import {
   ConfigValidationError,
   markdownToRule,
-} from "agent-config";
+} from "../../../services/agent-config/index.js";
 import { IDE, RuleWithSource } from "../..";
 import { walkDirs } from "../../indexing/walkDir";
 import { RULES_MARKDOWN_FILENAME } from "../../llm/rules/constants";

@@ -1,4 +1,4 @@
-import { ConfigResult } from "agent-config";
+import { ConfigResult } from "../../../services/agent-config/index.js";
 
 import { AgentConfig, IDE, ILLMLogger } from "../../index.js";
 import { ProfileDescription } from "../ProfileLifecycleManager.js";

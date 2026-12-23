@@ -1,4 +1,4 @@
-import { ModelRole } from "agent-config";
+import { ModelRole } from "../../services/agent-config/index.js";
 
 import {
     AgentConfig,
