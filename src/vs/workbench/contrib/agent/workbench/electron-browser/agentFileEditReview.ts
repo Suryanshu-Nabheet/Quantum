@@ -9,7 +9,7 @@ import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { IFileService } from '../../../../../platform/files/common/files.js';
 import { INotificationService } from '../../../../../platform/notification/common/notification.js';
 import { ITextFileService } from '../../../../services/textfile/common/textfiles.js';
-import type { ApplyState, ApplyToFilePayload } from '../../core/index.js';
+import type { ApplyState, ApplyToFilePayload } from '../runtime/core/index.js';
 
 const MAX_AGENT_DIFF_FILE_BYTES = 1024 * 1024;
 

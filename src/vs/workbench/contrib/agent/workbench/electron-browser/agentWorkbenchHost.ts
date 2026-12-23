@@ -24,7 +24,7 @@ import { IAgentNativeService } from '../common/agentNativeService.js';
 import { IAgentWorkbenchHost } from '../common/agentWorkbenchHost.js';
 import { IAgentPlanEditorService } from '../common/agentPlanEditorService.js';
 import type { IAgentPlanViewData } from '../common/agentPlanEditorService.js';
-import type { ApplyState, ApplyToFilePayload, BaseSessionMetadata, Session } from '../../core/index.js';
+import type { ApplyState, ApplyToFilePayload, BaseSessionMetadata, Session } from '../runtime/core/index.js';
 import { AgentFileEditReview } from './agentFileEditReview.js';
 import { getSCMRepository, getWorkspaceDiff } from './agentScmBridge.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
