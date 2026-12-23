@@ -4,8 +4,8 @@ import {
   MessageModes,
   RangeInFileWithContents,
   SetCodeToEditPayload,
-} from "core";
-import { stripImages } from "core/util/messageContent";
+} from "workbench/runtime/core/index.js";
+import { stripImages } from "workbench/runtime/core/util/messageContent";
 import { resolveEditorContent } from "../../components/mainInput/TipTapEditor";
 import {
   clearCodeToEdit,

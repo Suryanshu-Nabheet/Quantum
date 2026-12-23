@@ -1,5 +1,5 @@
-import { ToolCallState } from "core";
-import { AgentErrorReason } from "core/util/errors";
+import { ToolCallState } from "workbench/runtime/core/index.js";
+import { AgentErrorReason } from "workbench/runtime/core/util/errors";
 import { IHostBridge } from "../../context/HostBridge";
 import {
   errorToolCall,

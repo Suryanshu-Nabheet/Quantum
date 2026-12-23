@@ -1,5 +1,5 @@
-import { ApplyState, ApplyToFilePayload, ToolCallState } from "core";
-import { EDIT_MODE_STREAM_ID } from "core/edit/constants";
+import { ApplyState, ApplyToFilePayload, ToolCallState } from "workbench/runtime/core/index.js";
+import { EDIT_MODE_STREAM_ID } from "workbench/runtime/core/edit/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   selectApplyStateByToolCallId,

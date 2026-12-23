@@ -1,8 +1,8 @@
 import { createAsyncThunk, unwrapResult } from "@reduxjs/toolkit";
-import { BaseSessionMetadata, ChatMessage, Session } from "core";
+import { BaseSessionMetadata, ChatMessage, Session } from "workbench/runtime/core/index.js";
 
-import { NEW_SESSION_TITLE } from "core/util/constants";
-import { renderChatMessage } from "core/util/messageContent";
+import { NEW_SESSION_TITLE } from "workbench/runtime/core/util/constants";
+import { renderChatMessage } from "workbench/runtime/core/util/messageContent";
 import { IHostBridge } from "../../context/HostBridge";
 import { selectSelectedChatModel } from "../slices/configSlice";
 import { selectSelectedProfile } from "../slices/profilesSlice";

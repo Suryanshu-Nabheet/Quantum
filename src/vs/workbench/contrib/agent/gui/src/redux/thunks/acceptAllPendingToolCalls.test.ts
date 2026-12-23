@@ -1,6 +1,6 @@
-import { AssistantChatMessage, ModelDescription, PromptLog } from "core";
-import { serializeTool } from "core/tools";
-import { grepSearchTool } from "core/tools/definitions";
+import { AssistantChatMessage, ModelDescription, PromptLog } from "workbench/runtime/core/index.js";
+import { serializeTool } from "workbench/runtime/core/tools";
+import { grepSearchTool } from "workbench/runtime/core/tools/definitions";
 import { describe, expect, it, vi } from "vitest";
 import { MockHostBridge } from "../../context/MockHostBridge";
 import { createMockStore } from "../../util/test/mockStore";

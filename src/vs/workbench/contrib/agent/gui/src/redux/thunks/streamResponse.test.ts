@@ -4,7 +4,7 @@ import {
   ChatMessage,
   InputModifiers,
   PromptLog,
-} from "core";
+} from "workbench/runtime/core/index.js";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { expectStreamResponseLifecycle } from "../../util/test/dispatchAssertions";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";
@@ -28,9 +28,9 @@ vi.mock(
   }),
 );
 
-import { ModelDescription } from "core";
-import { serializeTool } from "core/tools";
-import { grepSearchTool } from "core/tools/definitions";
+import { ModelDescription } from "workbench/runtime/core/index.js";
+import { serializeTool } from "workbench/runtime/core/tools";
+import { grepSearchTool } from "workbench/runtime/core/tools/definitions";
 import { resolveEditorContent } from "../../components/mainInput/TipTapEditor/utils/resolveEditorContent";
 import { RootState } from "../store";
 

@@ -1,5 +1,5 @@
 import { JSONContent } from "@tiptap/core";
-import { InputModifiers } from "core";
+import { InputModifiers } from "workbench/runtime/core/index.js";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";
 import { streamResponseThunk } from "./streamResponse";

@@ -4,8 +4,8 @@ import {
   LLMFullCompletionOptions,
   ModelDescription,
   Tool,
-} from "core";
-import { ToCoreProtocol } from "core/protocol";
+} from "workbench/runtime/core/index.js";
+import { ToCoreProtocol } from "workbench/runtime/core/protocol";
 import { selectActiveTools } from "../selectors/selectActiveTools";
 import { selectSelectedChatModel } from "../slices/configSlice";
 import {
@@ -24,23 +24,23 @@ import {
   setToolGenerated,
   recoverMarkdownJsonToolCallOnLastAssistant,
 } from "../slices/sessionSlice";
-import { tryParseMarkdownJsonToolCall } from "core/tools/markdownJsonToolCall";
+import { tryParseMarkdownJsonToolCall } from "workbench/runtime/core/tools/markdownJsonToolCall";
 import { ThunkApiType, AppDispatch, RootState } from "../store";
 import { constructMessages } from "../util/constructMessages";
 
-import { modelSupportsNativeTools } from "core/llm/toolSupport";
-import { applyToolOverrides } from "core/tools/applyToolOverrides";
-import { addSystemMessageToolsToSystemMessage } from "core/tools/systemMessageTools/buildToolsSystemMessage";
-import { interceptSystemToolCalls } from "core/tools/systemMessageTools/interceptSystemToolCalls";
-import { SystemMessageToolCodeblocksFramework } from "core/tools/systemMessageTools/toolCodeblocks";
+import { modelSupportsNativeTools } from "workbench/runtime/core/llm/toolSupport";
+import { applyToolOverrides } from "workbench/runtime/core/tools/applyToolOverrides";
+import { addSystemMessageToolsToSystemMessage } from "workbench/runtime/core/tools/systemMessageTools/buildToolsSystemMessage";
+import { interceptSystemToolCalls } from "workbench/runtime/core/tools/systemMessageTools/interceptSystemToolCalls";
+import { SystemMessageToolCodeblocksFramework } from "workbench/runtime/core/tools/systemMessageTools/toolCodeblocks";
 import {
   selectCurrentToolCalls,
   selectPendingToolCalls,
 } from "../selectors/selectToolCalls";
 import { findAllCurToolCalls } from "../util";
 import { getBaseSystemMessage } from "../util/getBaseSystemMessage";
-import { planBriefBlock } from "core/tools/implementations/createPlan";
-import { todosSystemBlock } from "core/tools/implementations/writeTodos";
+import { planBriefBlock } from "workbench/runtime/core/tools/implementations/createPlan";
+import { todosSystemBlock } from "workbench/runtime/core/tools/implementations/writeTodos";
 import { evaluateToolPolicies } from "./evaluateToolPolicies";
 import { preprocessToolCalls } from "./preprocessToolCallArgs";
 import { canResumeAfterToolCall } from "workbench/common/agentToolHistory";
@@ -70,12 +70,12 @@ import {
   ensureAgentTurnInactive,
   PostStreamPhaseResult,
 } from "../util/agentStreamContinuation";
-import { renderChatMessage } from "core/util/messageContent";
-import { BuiltInToolNames } from "core/tools/builtIn";
+import { renderChatMessage } from "workbench/runtime/core/util/messageContent";
+import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
 import {
   isStreamDroppedError,
   withAgentIdleResumeNudge,
-} from "core/llm/streamContinuation";
+} from "workbench/runtime/core/llm/streamContinuation";
 import { injectQueuedMessageIfReady } from "./drainMessageQueue";
 import type { IAgentSessionStore } from "workbench/common/agentSessionStore";
 import { createReduxAgentSessionStore } from "../util/reduxAgentSessionStore";

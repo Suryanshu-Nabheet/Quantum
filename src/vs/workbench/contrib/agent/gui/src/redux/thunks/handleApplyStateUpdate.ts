@@ -1,6 +1,6 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { ApplyState, ApplyToFilePayload } from "core";
-import { EDIT_MODE_STREAM_ID } from "core/edit/constants";
+import { ApplyState, ApplyToFilePayload } from "workbench/runtime/core/index.js";
+import { EDIT_MODE_STREAM_ID } from "workbench/runtime/core/edit/constants";
 import {
   selectApplyStateByToolCallId,
   selectToolCallById,
