@@ -1,5 +1,5 @@
 import { createSelector } from "@reduxjs/toolkit";
-import { ToolStatus } from "workbench/runtime/core/index.js";
+import { ToolStatus } from "agent/runtime/core/index.js";
 import { RootState } from "../store";
 import {
   findAllCurToolCalls,
