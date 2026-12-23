@@ -1,8 +1,8 @@
-import { ModelDescription, Tool } from "core";
+import { ModelDescription, Tool } from "workbench/runtime/core/index.js";
 import {
 	getBaseSystemMessage as getBaseSystemMessageShared,
 	type ProviderPresentationEntry,
-} from "core/llm/prompting";
+} from "workbench/runtime/core/llm/prompting";
 import { PROVIDER_PRESENTATION_ENTRIES } from "../../util/providerPresentation";
 
 export const NO_TOOL_WARNING =

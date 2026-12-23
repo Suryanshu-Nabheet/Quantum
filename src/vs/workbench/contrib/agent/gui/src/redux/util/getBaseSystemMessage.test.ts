@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
-import { ModelDescription, Tool } from "core";
+import { ModelDescription, Tool } from "workbench/runtime/core/index.js";
 import {
   buildAssistantIdentityBlock,
   DEFAULT_AGENT_SYSTEM_MESSAGE,
   DEFAULT_CHAT_SYSTEM_MESSAGE,
   DEFAULT_PLAN_SYSTEM_MESSAGE,
-} from "core/llm/defaultSystemMessages";
+} from "workbench/runtime/core/llm/defaultSystemMessages";
 import { getBaseSystemMessage, NO_TOOL_WARNING } from "./getBaseSystemMessage";
 
 function withIdentity(

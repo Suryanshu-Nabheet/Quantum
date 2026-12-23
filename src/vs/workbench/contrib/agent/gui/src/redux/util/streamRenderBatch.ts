@@ -1,4 +1,4 @@
-import { ChatMessage } from "core";
+import { ChatMessage } from "workbench/runtime/core/index.js";
 import type { IAgentSessionStore } from "workbench/common/agentSessionStore";
 
 /** Coalesce high-frequency stream chunks; flush on the next microtask for low latency. */

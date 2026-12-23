@@ -1,4 +1,4 @@
-import { ContextItem, ContextWindowUsage, PromptLog, RuleMetadata, Tool, ToolCallDelta } from "core";
+import { ContextItem, ContextWindowUsage, PromptLog, RuleMetadata, Tool, ToolCallDelta } from "workbench/runtime/core/index.js";
 import type { IAgentSessionStore } from "workbench/common/agentSessionStore";
 import { selectSelectedChatModel } from "../slices/configSlice";
 import {
@@ -101,7 +101,7 @@ export class ReduxAgentSessionStore implements IAgentSessionStore {
     this.dispatch(addPromptCompletionPair(logs));
   }
 
-  streamUpdate(chunks: import("core").ChatMessage[]): void {
+  streamUpdate(chunks: import("workbench/runtime/core/index.js").ChatMessage[]): void {
     this.dispatch(streamUpdate(chunks));
   }
 

@@ -1,5 +1,5 @@
-import { ChatMessage } from "core";
-import { renderContextItems } from "core/util/messageContent";
+import { ChatMessage } from "workbench/runtime/core/index.js";
+import { renderContextItems } from "workbench/runtime/core/util/messageContent";
 import { AppDispatch } from "../store";
 import { findToolCallById } from "../util";
 import { streamUpdate, ChatHistoryItemWithMessageId } from "../slices/sessionSlice";

@@ -1,4 +1,4 @@
 export {
 	constructMessages,
 	toolCallStateToContextItems,
-} from "core/llm/prompting";
+} from "workbench/runtime/core/llm/prompting";

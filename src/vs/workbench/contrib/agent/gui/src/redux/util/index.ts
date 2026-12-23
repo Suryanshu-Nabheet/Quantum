@@ -1,4 +1,4 @@
-import { ContextItem, ToolCallState, ToolStatus } from "core";
+import { ContextItem, ToolCallState, ToolStatus } from "workbench/runtime/core/index.js";
 import { IHostBridge } from "../../context/HostBridge";
 import { ChatHistoryItemWithMessageId } from "../slices/sessionSlice";
 import { RootState } from "../store";
