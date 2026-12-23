@@ -2,9 +2,9 @@ import {
   getRuleType,
   RuleType,
   RuleTypeDescriptions,
-} from "agent-config";
+} from "workbench/runtime/services/agent-config/index.js";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
-import { CreateRuleBlockArgs } from "core/tools/implementations/createRuleBlock";
+import { CreateRuleBlockArgs } from "workbench/runtime/core/tools/implementations/createRuleBlock";
 import { useContext, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { HostBridgeContext } from "../../context/HostBridge";
