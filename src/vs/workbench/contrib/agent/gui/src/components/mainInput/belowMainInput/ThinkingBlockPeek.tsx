@@ -1,4 +1,4 @@
-import { ChatHistoryItem } from "core";
+import { ChatHistoryItem } from "workbench/runtime/core/index.js";
 import ThinkingReasoning from "../../ui/thinking-reasoning";
 
 interface ThinkingBlockPeekProps {

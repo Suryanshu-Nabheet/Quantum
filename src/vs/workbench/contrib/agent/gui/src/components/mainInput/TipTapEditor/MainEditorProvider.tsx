@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/react";
-import { InputModifiers } from "core";
+import { InputModifiers } from "workbench/runtime/core/index.js";
 import {
   createContext,
   useContext,

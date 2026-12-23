@@ -4,12 +4,12 @@ import {
   PhotoIcon,
 } from "@heroicons/react/24/outline";
 import { LightBulbIcon as LightBulbIconSolid } from "@heroicons/react/24/solid";
-import { InputModifiers, ToolCallState } from "core";
+import { InputModifiers, ToolCallState } from "workbench/runtime/core/index.js";
 import {
   modelSupportsImages,
   modelSupportsReasoning,
-} from "core/llm/autodetect";
-import { BuiltInToolNames } from "core/tools/builtIn";
+} from "workbench/runtime/core/llm/autodetect";
+import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
 import { memo, useContext, useRef } from "react";
 import { HostBridgeContext } from "../../context/HostBridge";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";

@@ -7,9 +7,9 @@ import {
   MessagePart,
   RangeInFile,
   TextMessagePart,
-} from "core";
-import { ctxItemToRifWithContents } from "core/commands/util";
-import { getUriDescription } from "core/util/uri";
+} from "workbench/runtime/core/index.js";
+import { ctxItemToRifWithContents } from "workbench/runtime/core/commands/util";
+import { getUriDescription } from "workbench/runtime/core/util/uri";
 import { CodeBlock, Mention, PromptBlock } from "../extensions";
 import { GetContextRequest } from "./types";
 

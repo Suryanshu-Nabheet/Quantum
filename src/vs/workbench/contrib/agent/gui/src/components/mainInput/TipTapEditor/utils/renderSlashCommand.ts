@@ -1,5 +1,5 @@
-import { MessagePart, RangeInFile, SlashCommandDescWithSource } from "core";
-import { stripImages } from "core/util/messageContent";
+import { MessagePart, RangeInFile, SlashCommandDescWithSource } from "workbench/runtime/core/index.js";
+import { stripImages } from "workbench/runtime/core/util/messageContent";
 import { IHostBridge } from "../../../../context/HostBridge";
 import { renderMcpPrompt } from "./renderMcpPrompt";
 import { getRenderedV1Prompt } from "./renderPromptv1";

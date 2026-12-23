@@ -1,4 +1,4 @@
-import { SlashCommandDescWithSource } from "core";
+import { SlashCommandDescWithSource } from "workbench/runtime/core/index.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockHostBridge } from "../../../../context/MockHostBridge";
 import { getPromptV2ContextRequests } from "./renderPromptv2";

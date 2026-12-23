@@ -1,7 +1,7 @@
 import { Editor } from "@tiptap/react";
-import { InputModifiers, ContextItemWithId } from "core";
+import { InputModifiers, ContextItemWithId } from "workbench/runtime/core/index.js";
 import { v4 as uuidv4 } from "uuid";
-import { rifWithContentsToContextItem } from "core/commands/util";
+import { rifWithContentsToContextItem } from "workbench/runtime/core/commands/util";
 import { MutableRefObject } from "react";
 import { useWebviewListener } from "../../../hooks/useWebviewListener";
 import { clearCodeToEdit } from "../../../redux/slices/editState";
