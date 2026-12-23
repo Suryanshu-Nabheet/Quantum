@@ -3,8 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { URI } from '../../../../../base/common/uri.js';
-import { asWebviewUri, webviewGenericCspSource } from '../../../webview/common/webview.js';
+import { URI } from '../../../../base/common/uri.js';
+import { asWebviewUri, webviewGenericCspSource } from '../../webview/common/webview.js';
 
 export interface IAgentWebviewContentOptions {
 	readonly guiRoot: URI;

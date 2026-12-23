@@ -3,11 +3,11 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { localize2 } from '../../../../../nls.js';
-import { SyncDescriptor } from '../../../../../platform/instantiation/common/descriptors.js';
-import { Registry } from '../../../../../platform/registry/common/platform.js';
-import { Extensions as ViewExtensions, IViewsRegistry } from '../../../../common/views.js';
-import { AGENT_GUI_VIEW_ID } from '../../shared/ids.js';
+import { localize2 } from '../../../../nls.js';
+import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
+import { Registry } from '../../../../platform/registry/common/platform.js';
+import { Extensions as ViewExtensions, IViewsRegistry } from '../../../common/views.js';
+import { AGENT_GUI_VIEW_ID } from '../shared/ids.js';
 import { agentViewContainer } from '../browser/agentView.contribution.js';
 import { AgentViewPane } from './agentViewPane.js';
 

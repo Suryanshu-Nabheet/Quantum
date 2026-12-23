@@ -3,11 +3,11 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { URI } from '../../../../../base/common/uri.js';
-import { extUri, relativePath } from '../../../../../base/common/resources.js';
-import { IFileService } from '../../../../../platform/files/common/files.js';
-import { linesDiffComputers } from '../../../../../editor/common/diff/linesDiffComputers.js';
-import { ISCMRepository, ISCMResource, ISCMService } from '../../../scm/common/scm.js';
+import { URI } from '../../../../base/common/uri.js';
+import { extUri, relativePath } from '../../../../base/common/resources.js';
+import { IFileService } from '../../../../platform/files/common/files.js';
+import { linesDiffComputers } from '../../../../editor/common/diff/linesDiffComputers.js';
+import { ISCMRepository, ISCMResource, ISCMService } from '../../scm/common/scm.js';
 
 export const MAX_AGENT_DIFF_FILES = 100;
 export const MAX_AGENT_DIFF_BYTES = 900 * 1024;

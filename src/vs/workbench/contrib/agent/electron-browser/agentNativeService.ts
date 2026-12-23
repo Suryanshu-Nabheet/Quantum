@@ -3,11 +3,11 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { Emitter, Event } from '../../../../../base/common/event.js';
-import { Disposable, toDisposable, type IDisposable } from '../../../../../base/common/lifecycle.js';
-import { IChannel, IServerChannel } from '../../../../../base/parts/ipc/common/ipc.js';
-import { InstantiationType, registerSingleton } from '../../../../../platform/instantiation/common/extensions.js';
-import { ISharedProcessService } from '../../../../../platform/ipc/electron-browser/services.js';
+import { Emitter, Event } from '../../../../base/common/event.js';
+import { Disposable, toDisposable, type IDisposable } from '../../../../base/common/lifecycle.js';
+import { IChannel, IServerChannel } from '../../../../base/parts/ipc/common/ipc.js';
+import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
+import { ISharedProcessService } from '../../../../platform/ipc/electron-browser/services.js';
 import {
 	IAgentNativeService,
 	type IAgentNativeHostRequest,
