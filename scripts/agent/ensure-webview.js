@@ -30,10 +30,6 @@ const guiInputs = [
 	"tsconfig.json",
 	"tsconfig.node.json",
 ];
-const agentPackageOutputs = ["agent-config", "terminal-security"].map((name) =>
-	path.join(root, "../../../../../out/agent-packages", name, "index.js"),
-);
-
 function assetPath(rootDir, asset) {
 	return path.join(rootDir, "assets", asset);
 }
@@ -72,7 +68,7 @@ function guiBuildIsStale() {
 	const sourceTime = Math.max(
 		...[
 			...guiInputs.map((input) => path.join(root, "gui", input)),
-			...agentPackageOutputs,
+			path.join(root, "workbench/runtime"),
 		].map(newestMtime),
 	);
 	const oldestOutputTime = Math.min(

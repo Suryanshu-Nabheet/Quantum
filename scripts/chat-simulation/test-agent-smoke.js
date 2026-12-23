@@ -14,7 +14,7 @@
  * response rendered), and captures screenshots as proof.
  *
  * Prerequisites: a compiled build (`npm run compile` / `./scripts/setup.sh`)
- * and the agent artifacts (`node scripts/build-packages.js`, `npm run
+ * and the agent artifacts (`npm ci in the Agent directory`, `npm run
  * build:webview`, `npm run esbuild` in src/vs/workbench/contrib/agent —
  * `./scripts/setup.sh` runs all of these).
  *

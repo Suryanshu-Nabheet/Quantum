@@ -9,7 +9,6 @@ const { agentDir, repoRoot, agentDistPath } = require("./paths");
 
 function findModulePath(name) {
 	return [
-		path.join(agentDir, "core/node_modules", name),
 		path.join(agentDir, "node_modules", name),
 		path.join(repoRoot, "node_modules", name),
 	].find((candidate) => fs.existsSync(candidate));
@@ -56,12 +55,12 @@ function copyRuntimeFiles() {
 		"tiktokenWorkerPool.mjs",
 	]) {
 		fs.copyFileSync(
-			path.join(agentDir, "core/llm", file),
+			path.join(agentDir, "workbench/runtime/core/llm", file),
 			agentDistPath("out", file),
 		);
 	}
 	fs.copyFileSync(
-		path.join(agentDir, "core/util/start_ollama.sh"),
+		path.join(agentDir, "workbench/runtime/core/util/start_ollama.sh"),
 		agentDistPath("out/start_ollama.sh"),
 	);
 

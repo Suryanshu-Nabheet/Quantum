@@ -67,10 +67,9 @@ jobs:
               exit 0
             fi
             echo "npm ci failed (attempt $i) — cleaning nested agent modules and retrying..."
-            rm -rf src/vs/workbench/contrib/agent/core/node_modules \
+            rm -rf \
                    src/vs/workbench/contrib/agent/gui/node_modules \
                    src/vs/workbench/contrib/agent/node_modules \
-                   src/vs/workbench/contrib/agent/packages/*/node_modules \
                    node_modules || true
             sleep $((i * 5))
           done

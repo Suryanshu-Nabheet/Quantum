@@ -10,12 +10,12 @@ See the [Quantum development guide](../../../../../docs/development.md) for prod
 
 ```
 src/vs/workbench/contrib/agent/   # source (this directory)
-├── core/           # LLM, tools, context providers, config
 ├── gui/            # React sidebar (Vite)
-├── workbench/      # Native Quantum workbench integration and runtime bridge
-├── shared/         # Agent view and protocol IDs
-├── packages/       # shared libraries
-└── scripts/        # build helpers for the generated Agent runtime
+├── workbench/      # Workbench integration, runtime and services
+│   └── runtime/
+│       ├── core/      # LLM, tools, context providers, config
+│       └── services/  # Provider adapters, configuration, fetch and policies
+└── shared/         # Agent view and protocol IDs
 ```
 
 Quantum builds the native runtime and GUI into `out/agent`. The workbench owns the view, commands, autocomplete provider, and runtime lifecycle; this directory is not registered or loaded as an extension.
@@ -32,10 +32,8 @@ npm run watch      # includes agent esbuild watch
 
 | Script | Purpose |
 |--------|---------|
-| `build-packages.js` | Build `packages/*` in dependency order → `out/agent-packages` |
 | `ensure-webview.js` | Build/copy GUI into `out/agent/webview/` |
 | `watch-gui.js` | Typecheck and rebuild GUI changes, then refresh `out/agent/webview/` under gulp `watch-agent` |
-| `watch-packages.js` | Watch local packages (gulp `watch-agent`) |
 | `esbuild.js` | Bundle native runtime worker and runtime into `out/agent/runtime/` |
 | `copy-native-assets.js` | Copy onnxruntime/tokenizers/workers into `out/agent` |
 | `clean-artifacts.js` | `npm run clean` — local caches + `out/agent*` |
@@ -91,7 +89,7 @@ Host hooks **outside** this folder (edit only when changing how Agent is loaded 
 | `build/lib/preLaunch.ts` | Ensures `out/agent` exists before launch |
 | `src/tsconfig.json` | Excludes separately built Agent runtime from workbench transpile |
 
-Integrate from the shell via **commands**, not deep imports into `core/` or `gui/`:
+Integrate from the shell via **commands**. Runtime sources live under `workbench/runtime/`.
 
 - `agent.openPanel`, `agent.focusAgentInput` (**Cmd/Ctrl+L**)
 - `agent.browser.*` — workbench browser bridge
@@ -129,7 +127,7 @@ Chat/tool turns: `runAgentDriver` in `gui/src/redux/thunks/streamModelTurn.ts` o
 - One LLM stream at a time: the native worker serializes `llm/streamChat` invocations and releases the lock before tool execution
 - Turn orchestration, approvals, and the live session projection remain in the React webview
 - The workbench restores the active session and persists its identity; Core persists transcript, todo, and plan data while Redux stores the live UI projection
-- **Stream continuation:** only inside `core/llm/streamChat.ts` (up to 3 segments when truncated or clearly cut off — no extra GUI re-stream loops)
+- **Stream continuation:** only inside `workbench/runtime/core/llm/streamChat.ts` (up to 3 segments when truncated or clearly cut off — no extra GUI re-stream loops)
 - Step depth resets per user message; tools at `depth + 1`
 - Mixed approval: auto tools do not auto-resume the LLM
 - IPC: long timeouts for `tools/call` and `llm/assembleChat`

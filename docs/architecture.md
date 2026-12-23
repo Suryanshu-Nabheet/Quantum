@@ -35,12 +35,12 @@ The runtime is built into `out/agent/runtime/`, and the GUI is built into `out/a
 
 | Path under `agent/` | Responsibility |
 | --- | --- |
-| `core/llm/` | Model providers, prompts, streaming, and capability decisions |
-| `core/tools/` | Tool definitions, execution, argument handling, and policies |
-| `core/config/` | Configuration loading, model setup, and rules |
+| `workbench/runtime/core/llm/` | Model providers, prompts, streaming, and capability decisions |
+| `workbench/runtime/core/tools/` | Tool definitions, execution, argument handling, and policies |
+| `workbench/runtime/core/config/` | Configuration loading, model setup, and rules |
 | `gui/src/` | Agent interface, settings, conversation state, and turn orchestration |
 | `workbench/` | Native workbench integration and runtime bridge |
-| `packages/` | Shared configuration, fetch, model information, adapters, and terminal policy packages |
+| `workbench/runtime/services/` | Configuration, fetch, model information, adapters, and terminal policy |
 
 Web search is a built-in Agent tool. It sends the query to Exa's hosted MCP endpoint and returns its text results to the model. Browser tools use the browser bridge and are separate from web search. Tool outputs and external page content are data supplied to the model, so users should verify claims and review actions.
 

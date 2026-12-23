@@ -281,11 +281,8 @@ async function main() {
 			continue;
 		}
 
-		// Agent packages share file: linked deps (core ↔ gui ↔ extension).
-		// Installing them in parallel races npm extract into the same node_modules
-		// (ENOTEMPTY on whatwg-url/lib etc). Run them sequentially after natives.
+		// Install Agent and GUI dependencies after native modules.
 		if (
-			dir === 'src/vs/workbench/contrib/agent/core' ||
 			dir === 'src/vs/workbench/contrib/agent/gui' ||
 			dir === 'src/vs/workbench/contrib/agent'
 		) {

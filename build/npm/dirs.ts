@@ -54,7 +54,6 @@ export const dirs = [
 	'extensions/quantum-project-tree',
 	'extensions/quantum-theme',
 	'extensions/quantum-timeline',
-	'src/vs/workbench/contrib/agent/core',
 	'src/vs/workbench/contrib/agent/gui',
 	'src/vs/workbench/contrib/agent',
 	'extensions/typescript-language-features',

@@ -205,12 +205,9 @@ export const compileElectronPreloadsTask = task.define('compile-electron-preload
 /** Agent runtime sources are built separately; match exclusions in src/tsconfig.json. */
 function agentRuntimeCompileExcludes(src: string): string[] {
 	return [
-		`!${src}/vs/workbench/contrib/agent/core/**`,
 		`!${src}/vs/workbench/contrib/agent/gui/**`,
-		`!${src}/vs/workbench/contrib/agent/packages/**`,
 		`!${src}/vs/workbench/contrib/agent/workbench/runtime/**`,
 		`!${src}/vs/workbench/contrib/agent/node_modules/**`,
-		`!${src}/vs/workbench/contrib/agent/vitest.config.ts`,
 	];
 }
 

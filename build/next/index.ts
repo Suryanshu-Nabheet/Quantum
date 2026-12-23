@@ -32,16 +32,13 @@ const REPO_ROOT = path.dirname(path.dirname(import.meta.dirname));
  * Native workbench integration and shared IDs still transpile with the main workbench bundle.
  */
 const AGENT_SEPARATE_BUILD_PATH_PREFIXES = [
-	'vs/workbench/contrib/agent/core/',
 	'vs/workbench/contrib/agent/gui/',
-	'vs/workbench/contrib/agent/packages/',
 	'vs/workbench/contrib/agent/workbench/runtime/',
 	'vs/workbench/contrib/agent/node_modules/',
 ] as const;
 
 const AGENT_SEPARATE_BUILD_GLOB_EXCLUDES = [
 	...AGENT_SEPARATE_BUILD_PATH_PREFIXES.map(prefix => `${prefix}**`),
-	'vs/workbench/contrib/agent/vitest.config.ts',
 ];
 
 function isAgentSeparateBuildSource(relativePath: string): boolean {
@@ -51,8 +48,7 @@ function isAgentSeparateBuildSource(relativePath: string): boolean {
 	if (relativePath.startsWith('vs/workbench/contrib/agent/workbench/') || relativePath.startsWith('vs/workbench/contrib/agent/shared/')) {
 		return false;
 	}
-	return AGENT_SEPARATE_BUILD_PATH_PREFIXES.some(prefix => relativePath.startsWith(prefix))
-		|| relativePath === 'vs/workbench/contrib/agent/vitest.config.ts';
+	return AGENT_SEPARATE_BUILD_PATH_PREFIXES.some(prefix => relativePath.startsWith(prefix));
 }
 
 const commit = getVersion(REPO_ROOT);
@@ -433,9 +429,9 @@ function getResourcePatternsForTarget(target: BuildTarget): string[] {
 
 async function cleanDir(dir: string): Promise<void> {
 	const fullPath = path.join(REPO_ROOT, dir);
-	// Match gulpfile.ts rimrafOutPreservingAgent: keep agent runtime + packages
+	// Match gulpfile.ts rimrafOutPreservingAgent: keep agent runtime
 	// so parallel `watch-agent` is not wiped when client transpile restarts.
-	const preserveNames = dir === OUT_DIR ? ['agent', 'agent-packages'] : [];
+	const preserveNames = dir === OUT_DIR ? ['agent'] : [];
 	const preserved = preserveNames
 		.map(name => {
 			const source = path.join(fullPath, name);

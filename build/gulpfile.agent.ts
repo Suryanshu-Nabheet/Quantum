@@ -13,50 +13,10 @@ import * as task from './lib/task.ts';
 
 const root = path.dirname(import.meta.dirname);
 const agentRoot = path.join(root, 'src/vs/workbench/contrib/agent');
-const agentPackagesOutRoot = path.join(root, 'out/agent-packages');
-const requiredAgentPackages = ['config-types', 'fetch', 'llm-info', 'agent-config', 'openai-adapters', 'terminal-security'];
 const agentChildProcesses = new Set<cp.ChildProcess>();
 const agentWatchRestartTimers = new Set<NodeJS.Timeout>();
 let agentWatchStopping = false;
 let agentWatchShutdownCode: number | undefined;
-
-function newestMtime(pathToCheck: string): number {
-	const stat = fs.statSync(pathToCheck);
-	if (!stat.isDirectory()) {
-		return stat.mtimeMs;
-	}
-
-	let newest = stat.mtimeMs;
-	for (const entry of fs.readdirSync(pathToCheck, { withFileTypes: true })) {
-		if (entry.name === 'node_modules') {
-			continue;
-		}
-		newest = Math.max(newest, newestMtime(path.join(pathToCheck, entry.name)));
-	}
-	return newest;
-}
-
-function agentPackagesBuilt(): boolean {
-	for (const name of requiredAgentPackages) {
-		const builtIndex = path.join(agentPackagesOutRoot, name, 'index.js');
-		if (!fs.existsSync(builtIndex)) {
-			return false;
-		}
-		if (!fs.existsSync(path.join(agentPackagesOutRoot, name, 'node_modules'))) {
-			return false;
-		}
-		const packageRoot = path.join(agentRoot, 'packages', name);
-		const newestSource = Math.max(
-			newestMtime(path.join(packageRoot, 'src')),
-			newestMtime(path.join(packageRoot, 'package.json')),
-			newestMtime(path.join(packageRoot, 'tsconfig.json'))
-		);
-		if (newestSource > fs.statSync(builtIndex).mtimeMs) {
-			return false;
-		}
-	}
-	return true;
-}
 
 async function cleanAgentSourceGeneratedArtifacts(): Promise<void> {
 	const generatedPaths = [
@@ -65,13 +25,6 @@ async function cleanAgentSourceGeneratedArtifacts(): Promise<void> {
 		'out',
 		'webview',
 		'gui/dist',
-		'core/dist',
-		'packages/config-types/dist',
-		'packages/fetch/dist',
-		'packages/llm-info/dist',
-		'packages/agent-config/dist',
-		'packages/openai-adapters/dist',
-		'packages/terminal-security/dist'
 	];
 	const repoGeneratedPaths = [
 		path.join(root, 'out/agent/meta'),
@@ -236,9 +189,6 @@ function keepWatchProcessAlive(scriptName: string, label: string, args: string[]
 
 export async function compileAgentRuntime(): Promise<void> {
 	await removeLegacyAgentBuildOutput();
-	if (!agentPackagesBuilt()) {
-		await runNodeScript('build-packages.js');
-	}
 	await runNodeScript('ensure-webview.js');
 	await runNodeScript('esbuild.js', ['--minify'], { SKIP_INSTALLS: 'true' });
 	await runNodeScript('copy-native-assets.js');
@@ -254,17 +204,13 @@ function watchAgentRuntime(): NodeJS.ReadWriteStream {
 	void (async () => {
 		try {
 			await removeLegacyAgentBuildOutput();
-			if (!agentPackagesBuilt()) {
-				await runNodeScript('build-packages.js');
-			}
 			await runNodeScript('ensure-webview.js');
 			await runNodeScript('copy-native-assets.js');
 
-			fancyLog('[agent] watching native runtime (esbuild) + GUI (typecheck and Vite build) + packages + native assets');
+			fancyLog('[agent] watching native runtime (esbuild) + GUI (typecheck and Vite build) + native assets');
 
 			keepWatchProcessAlive('esbuild.js', 'native runtime', ['--sourcemap', '--watch']);
 			keepWatchProcessAlive('watch-gui.js', 'GUI');
-			keepWatchProcessAlive('watch-packages.js', 'packages');
 		} catch (err) {
 			stream.emit('error', err);
 		}

@@ -26,7 +26,7 @@ const root = path.dirname(import.meta.dirname);
 
 async function rimrafOutPreservingAgent(): Promise<void> {
 	const outPath = path.join(root, 'out');
-	const preservedPaths = ['agent', 'agent-packages'].map(name => {
+	const preservedPaths = ['agent'].map(name => {
 		return {
 			name,
 			source: path.join(outPath, name),

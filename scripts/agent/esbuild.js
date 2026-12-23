@@ -15,38 +15,13 @@ const esbuild = require(require.resolve("esbuild", { paths: [agentRoot] }));
 
 const flags = process.argv.slice(2);
 
-const packageNames = [
-	"config-types",
-	"fetch",
-	"llm-info",
-	"agent-config",
-	"openai-adapters",
-	"terminal-security",
-];
-
-// Local packages publish `main` as a relative path into ide/out/agent-packages.
-// npm installs them as symlinks under core/node_modules and gui/node_modules;
-// resolving `main` from the symlink path (not the realpath) misses the build
-// output and breaks watch-agent esbuild. Alias to absolute built entrypoints.
-const localPackageAliases = Object.fromEntries(
-	packageNames.map((name) => [
-		name,
-		path.join(ideRoot, "out/agent-packages", name, "index.js"),
-	]),
-);
-
 const baseConfig = {
 	bundle: true,
 	absWorkingDir: agentRoot,
 	external: ["esbuild", "./xhr-sync-worker.js"],
 	format: "cjs",
 	platform: "node",
-	// Deduplicate dependencies that each local package (openai-adapters, fetch,
-	// agent-config, config-types) vendors its own copy of under packages/*/node_modules.
-	// All copies are the same version (verified), so resolve them to the
-	// single hoisted copy in agent/node_modules to avoid bundling 2-4x.
 	alias: {
-		...localPackageAliases,
 		zod: path.join(agentRoot, "node_modules/zod"),
 		"web-streams-polyfill": path.join(
 			agentRoot,
@@ -54,13 +29,7 @@ const baseConfig = {
 		),
 		"bignumber.js": path.join(agentRoot, "node_modules/bignumber.js"),
 	},
-	nodePaths: [
-		path.join(agentRoot, "node_modules"),
-		path.join(agentRoot, "packages"),
-		...packageNames.map((name) =>
-			path.join(agentRoot, "packages", name, "node_modules"),
-		),
-	],
+	nodePaths: [path.join(agentRoot, "node_modules")],
 	minify: flags.includes("--minify"),
 	sourcemap: flags.includes("--sourcemap"),
 	// Dev/watch builds emit the bundle graph for `esbuild:visualize`. The

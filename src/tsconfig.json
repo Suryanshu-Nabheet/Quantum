@@ -35,13 +35,9 @@
 	],
 	"exclude": [
 		"vs/workbench/contrib/webview/browser/pre/service-worker.js",
-		"vs/workbench/contrib/agent/src/**",
-		"vs/workbench/contrib/agent/core/**",
 		"vs/workbench/contrib/agent/gui/**",
-		"vs/workbench/contrib/agent/packages/**",
 		"vs/workbench/contrib/agent/workbench/common/agentTurnPolicy.ts",
 		"vs/workbench/contrib/agent/workbench/runtime/**",
-		"vs/workbench/contrib/agent/node_modules/**",
-		"vs/workbench/contrib/agent/vitest.config.ts"
+		"vs/workbench/contrib/agent/node_modules/**"
 	]
 }

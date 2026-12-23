@@ -13,8 +13,8 @@ existing conversation UI remains a bundled webview.
 - `workbench/electron-browser` owns the desktop view pane and renderer-side
   services that communicate with the shared process.
 - `workbench/electron-main` owns the per-window Agent worker lifecycle and IPC.
-- `workbench/runtime` is the Node worker entry point. It adapts the existing
-  Agent runtime to the workbench-owned process boundary.
+- `workbench/runtime` owns the Node worker entry point, Core source and
+  service implementations. Core and services build into the runtime bundle.
 
 The Agent view pane is registered by the desktop entry point. Browser
 contributions depend only on contracts from `workbench/common`; they must not
@@ -25,8 +25,10 @@ import Electron service implementations.
 - The workbench persists the active session identity, and Core owns transcript
   history on disk. The webview renders a Redux projection and performs
   one-step model and tool execution in `gui/src/redux/thunks`.
-- `core` owns provider adapters, prompts, tool and MCP implementations, and
-  history storage. `core/llm/prompting` owns message assembly and the base
+- `workbench/runtime/core` owns prompts, tool and MCP implementations, and
+  history storage. `workbench/runtime/services` owns provider adapters,
+  configuration, fetch, model metadata and terminal policy.
+  `workbench/runtime/core/llm/prompting` owns message assembly and the base
   system message (webview re-exports it). `workbench/common/agentTurnPolicy.ts`
   owns shared turn decisions, and `workbench/common/agentSessionStore.ts`
   defines the session-store seam the turn driver operates through.
@@ -80,7 +82,7 @@ esbuild:visualize` renders it. First recorded baseline:
   gpt-family models — the active code path, not dead weight),
   agent core ~1.4 MB, `@google/genai` 0.8 MB, `@xenova/transformers`
   0.8 MB, `zod` 0.7 MB, `@smithy/core` 0.7 MB (AWS SDK chain).
-- Local packages in `out/agent-packages/` total 1.3 MB.
+- The former separate package outputs totaled 1.3 MB.
 - Core vitest suite: 113 files / 1739 tests in ~43 s; `tsc:check` ~4.5 s.
 
 Cold-start and resident-memory numbers still need an app-level run; use
