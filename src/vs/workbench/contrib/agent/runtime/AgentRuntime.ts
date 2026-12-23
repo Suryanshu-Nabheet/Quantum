@@ -57,7 +57,7 @@ class AgentRuntimeMessenger extends InProcessMessenger<ToCoreProtocol, FromCoreP
 /** Runs Agent Core behind a host-provided IDE request and event bridge. */
 export class AgentRuntime {
 	private readonly core: Core;
-	private readonly initialized: Promise<void>;
+	private initialized: Promise<void> | undefined;
 	private readonly ideEventHandlers = new Map<keyof FromIdeProtocol, Set<IdeEventHandler>>();
 	private readonly ide: IDE;
 
@@ -82,10 +82,20 @@ export class AgentRuntime {
 			new AgentRuntimeMessenger(requestCore, emitCoreMessage),
 			this.ide,
 		);
-		this.initialized = this.core.configHandler.loadConfig().then(async () => {
-			const openFiles = await this.ide.getOpenFiles();
-			this.core.invoke('files/opened', { uris: openFiles });
-		});
+		void this.initialize().catch(error => console.error('[Agent] Initialization failed', error));
+	}
+
+	private initialize(): Promise<void> {
+		if (!this.initialized) {
+			this.initialized = this.core.configHandler.loadConfig().then(async () => {
+				const openFiles = await this.ide.getOpenFiles();
+				this.core.invoke('files/opened', { uris: openFiles });
+			}).catch(error => {
+				this.initialized = undefined;
+				throw error;
+			});
+		}
+		return this.initialized;
 	}
 
 	invoke<T extends keyof ToCoreProtocol>(
@@ -93,11 +103,11 @@ export class AgentRuntime {
 		data: ToCoreProtocol[T][0],
 		messageId?: string,
 	): Promise<ToCoreProtocol[T][1]> {
-		return this.initialized.then(() => this.core.invoke(messageType, data, messageId));
+		return this.initialize().then(() => this.core.invoke(messageType, data, messageId));
 	}
 
 	complete(input: AutocompleteInput, signal: AbortSignal): Promise<AutocompleteOutcome | undefined> {
-		return this.initialized.then(() => this.core.completionProvider.provideLightweightInlineCompletionItems(input, signal)).then(outcome => {
+		return this.initialize().then(() => this.core.completionProvider.provideLightweightInlineCompletionItems(input, signal)).then(outcome => {
 			if (outcome) {
 				this.core.completionProvider.markDisplayed(outcome.completionId, outcome);
 			}

@@ -223,7 +223,6 @@ export class HostBridge implements IHostBridge {
     this.post(messageType, data, messageId);
 
     const buffer: GeneratorYieldType<FromWebviewProtocol[T][1]>[] = [];
-    let index = 0;
     let done = false;
     let returnVal: GeneratorReturnType<FromWebviewProtocol[T][1]> | undefined =
       undefined;
@@ -303,10 +302,8 @@ export class HostBridge implements IHostBridge {
         if (error) {
           throw new Error(error);
         }
-        if (buffer.length > index) {
-          const chunks = buffer.slice(index);
-          index = buffer.length;
-          yield chunks;
+        if (buffer.length > 0) {
+          yield buffer.splice(0);
           continue;
         }
         if (done) {
@@ -317,9 +314,8 @@ export class HostBridge implements IHostBridge {
         });
       }
 
-      if (buffer.length > index) {
-        const chunks = buffer.slice(index);
-        yield chunks;
+      if (buffer.length > 0) {
+        yield buffer.splice(0);
       }
 
       if (!returnVal) {
@@ -329,6 +325,9 @@ export class HostBridge implements IHostBridge {
     } catch (e) {
       throw e;
     } finally {
+      if (!done) {
+        this.post("abort", messageId);
+      }
       window.removeEventListener("message", handler);
       if (idleTimeout) {
         clearTimeout(idleTimeout);

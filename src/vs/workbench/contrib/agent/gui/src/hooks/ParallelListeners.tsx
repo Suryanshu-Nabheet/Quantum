@@ -1,3 +1,5 @@
+import { useStore } from "react-redux";
+import type { RootState } from "../redux/store";
 import {
   useCallback,
   useContext,
@@ -37,6 +39,7 @@ import { useWebviewListener } from "./useWebviewListener";
 
 function ParallelListeners() {
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
   const hostBridge = useContext(HostBridgeContext);
   const history = useAppSelector((store) => store.session.history);
   const isInEdit = useAppSelector((store) => store.session.isInEdit);
@@ -50,6 +53,7 @@ function ParallelListeners() {
 
   // Load symbols for chat on any session change
   const sessionId = useAppSelector((state) => state.session.id);
+  const initialSessionId = useRef(sessionId);
 
   const handleConfigUpdate = useCallback(
     async (isInitial: boolean, result: FromCoreProtocol["configUpdate"][0]) => {
@@ -248,8 +252,12 @@ function ParallelListeners() {
   });
 
   useWebviewListener("loadAgentSession", async (data) => {
-    dispatch(newSession(data.session));
-  });
+    const session = store.getState().session;
+    if (data.session && session.id === initialSessionId.current &&
+        session.history.length === 0 && !session.isStreaming) {
+      dispatch(newSession(data.session));
+    }
+  }, [dispatch, store]);
 
   useWebviewListener("setTTSActive", async (status) => {
     dispatch(setTTSActive(status));
