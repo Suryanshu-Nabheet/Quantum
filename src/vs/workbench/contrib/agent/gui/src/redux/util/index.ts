@@ -1,10 +1,10 @@
-import { ContextItem, ToolCallState, ToolStatus } from "workbench/runtime/core/index.js";
+import { ContextItem, ToolCallState, ToolStatus } from "agent/runtime/core/index.js";
 import { IHostBridge } from "../../context/HostBridge";
 import { ChatHistoryItemWithMessageId } from "../slices/sessionSlice";
 import { RootState } from "../store";
-import { findCurrentToolCalls, findToolCall } from "workbench/common/agentToolHistory";
+import { findCurrentToolCalls, findToolCall } from "agent/common/agentToolHistory";
 export { findCurrentToolCalls as findAllCurToolCalls, findToolCall as findToolCallById };
-export { driverOwnsToolBatch } from "workbench/common/agentToolBatch";
+export { driverOwnsToolBatch } from "agent/common/agentToolBatch";
 
 /**
  * Finds current tool calls with a specific status.

@@ -8,13 +8,13 @@ import {
   ToolCall,
   ToolResultChatMessage,
   UserChatMessage,
-} from "workbench/runtime/core/index.js";
-import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
+} from "agent/runtime/core/index.js";
+import { BuiltInToolNames } from "agent/runtime/core/tools/builtIn";
 import {
   CANCELLED_TOOL_CALL_MESSAGE,
   NO_TOOL_CALL_OUTPUT_MESSAGE,
-} from "workbench/runtime/core/tools/constants";
-import { renderChatMessage } from "workbench/runtime/core/util/messageContent";
+} from "agent/runtime/core/tools/constants";
+import { renderChatMessage } from "agent/runtime/core/util/messageContent";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { constructMessages } from "./constructMessages";
 
@@ -34,7 +34,7 @@ const NORMAL_RULE: RuleWithSource = {
   rule: "Always apply rule",
 };
 
-vi.mock("workbench/runtime/core/llm/rules/getSystemMessageWithRules", async (importOriginal) => {
+vi.mock("agent/runtime/core/llm/rules/getSystemMessageWithRules", async (importOriginal) => {
   const original = (await importOriginal()) as any;
   return {
     ...original,

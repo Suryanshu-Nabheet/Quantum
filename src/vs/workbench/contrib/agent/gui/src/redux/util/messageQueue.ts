@@ -1,5 +1,5 @@
 import { JSONContent } from "@tiptap/react";
-import { InputModifiers } from "workbench/runtime/core/index.js";
+import { InputModifiers } from "agent/runtime/core/index.js";
 
 /** next-break: after the current tool round. after-turn: when this loop stops. */
 export type QueuedMessageWhen = "next-break" | "after-turn";

@@ -1,4 +1,4 @@
-import { ToolCallState, ToolStatus } from "workbench/runtime/core/index.js";
+import { ToolCallState, ToolStatus } from "agent/runtime/core/index.js";
 import { ChatHistoryItemWithMessageId } from "../slices/sessionSlice";
 import {
   findAllCurToolCalls,

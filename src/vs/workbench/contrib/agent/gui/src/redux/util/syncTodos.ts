@@ -1,4 +1,4 @@
-import { normalizeTodos } from "workbench/runtime/core/tools/implementations/writeTodos";
+import { normalizeTodos } from "agent/runtime/core/tools/implementations/writeTodos";
 import { AppDispatch } from "../store";
 import { setTodos, setTodosSnapshot } from "../slices/sessionSlice";
 
