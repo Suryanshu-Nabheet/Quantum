@@ -1,7 +1,7 @@
 import {
   extractBase64FromDataUrl as extractBase64FromDataUrlFromAdapter,
   parseDataUrl as parseDataUrlFromAdapter,
-} from "openai-adapters";
+} from "../../services/openai-adapters/index.js";
 
 export function canParseUrl(url: string): boolean {
   if ((URL as any)?.canParse) {

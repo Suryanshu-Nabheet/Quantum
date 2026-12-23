@@ -5,8 +5,8 @@ import path from "path";
 
 import { languageForFilepath } from "../autocomplete/constants/AutocompleteLanguageInfo.js";
 import { ChatMessage, IDE } from "../index.js";
-import { renderChatMessage } from "../util/messageContent.js";
-import { getAgentGlobalPath } from "../util/paths.js";
+import { renderChatMessage } from "./messageContent.js";
+import { getAgentGlobalPath } from "./paths.js";
 
 // If useful elsewhere, helper funcs should move to core/util/index.ts or similar
 function getOffsetDatetime(date: Date): Date {

@@ -7,7 +7,7 @@ import {
   getMarkdownLanguageTagForFile,
   removeCodeBlocksAndTrim,
   removeQuotesAndEscapes,
-} from "./";
+} from ".";
 
 describe("deduplicateArray", () => {
   it("should return an empty array when given an empty array", () => {

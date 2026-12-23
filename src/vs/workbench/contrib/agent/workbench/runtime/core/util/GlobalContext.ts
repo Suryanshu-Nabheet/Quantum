@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 
-import { MCPServer, ModelConfig, ModelRole } from "agent-config";
+import { MCPServer, ModelConfig, ModelRole } from "../../services/agent-config/index.js";
 
 import {
     salvageSharedConfig,
