@@ -58,7 +58,7 @@ export default defineConfig({
       yaml: require.resolve("yaml"),
       // uri-js is CJS-only (no module/exports entry); core imports it directly.
       "uri-js": require.resolve("uri-js"),
-      workbench: resolve(__dirname, "../workbench"),
+      agent: resolve(__dirname, ".."),
     },
   },
   build: {

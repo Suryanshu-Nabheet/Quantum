@@ -18,7 +18,7 @@
     "jsx": "react-jsx",
     "noEmitOnError": false,
     "paths": {
-      "workbench/*": ["../workbench/*"]
+      "agent/*": ["../*"]
     },
     "types": []
     // Disabled for now since it's causing too many errors
