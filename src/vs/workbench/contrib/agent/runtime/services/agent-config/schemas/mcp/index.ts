@@ -1,5 +1,5 @@
 import z from "zod";
-import { requestOptionsSchema } from "../../schemas/models.js";
+import { requestOptionsSchema } from "../models.js";
 
 const baseMcpServerSchema = z.object({
   name: z.string(),
