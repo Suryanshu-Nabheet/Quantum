@@ -1,5 +1,5 @@
-import { MCPServer } from "agent-config";
-import { MCPServerStatus } from "core";
+import { MCPServer } from "workbench/runtime/services/agent-config/index.js";
+import { MCPServerStatus } from "workbench/runtime/core/index.js";
 import { useContext, useState } from "react";
 import { Button, Input } from "../components";
 import { HostBridgeContext } from "../context/HostBridge";
