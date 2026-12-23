@@ -50,11 +50,7 @@ beforeEach(async function () {
 });
 
 afterEach(async () => {
-	try {
-		await page.evaluate('window.waitForEditorWorkers?.()');
-	} finally {
-		await page.close();
-	}
+	await page.close();
 	for (const e of pageErrors) {
 		throw e;
 	}
@@ -142,10 +138,6 @@ describe('API Integration Tests', function (): void {
 	});
 	describe('Accessibility', function (): void {
 		beforeEach(async () => {
-			await page.goto(APP);
-			await page.waitForFunction('!!window.instance', undefined, {
-				timeout: TIMEOUT,
-			});
 			await injectAxe(page);
 			await page.evaluate(`
 			(function () {
