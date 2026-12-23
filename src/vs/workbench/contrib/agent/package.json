@@ -11,7 +11,7 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "esbuild-base": "node scripts/esbuild.js",
+    "esbuild-base": "node ../../../../../scripts/agent/esbuild.js",
     "esbuild": "npm run esbuild-base -- --sourcemap",
     "esbuild-watch": "npm run esbuild-base -- --sourcemap --watch",
     "esbuild:visualize": "esbuild-visualizer --metadata ../../../../../out/agent/meta/esbuild.json --filename ../../../../../out/agent/meta/stats.html --open",
@@ -20,15 +20,15 @@
     "test": "npm --prefix core run vitest",
     "lint": "eslint --no-inline-config --config eslint.config.mjs core gui/src packages workbench",
     "verify": "npm run tsc:check && npm run lint && npm test && npm --prefix packages/fetch test && npm --prefix packages/terminal-security test && npm --prefix packages/openai-adapters test && npm --prefix gui run tsc:check && npm --prefix gui test && npm --prefix packages/agent-config test",
-    "build:webview": "npm run build --prefix gui && node scripts/ensure-webview.js",
-    "build:agent": "node scripts/build-packages.js && npm run build:webview && npm run esbuild-base -- --minify",
-    "predev": "node scripts/ensure-webview.js",
+    "build:webview": "npm run build --prefix gui && node ../../../../../scripts/agent/ensure-webview.js",
+    "build:agent": "node ../../../../../scripts/agent/build-packages.js && npm run build:webview && npm run esbuild-base -- --minify",
+    "predev": "node ../../../../../scripts/agent/ensure-webview.js",
     "dev": "concurrently -n gui,host,core,esbuild -c cyan,magenta,yellow,blue \"npm run dev --prefix gui\" \"npm run tsc:watch:host\" \"npm run tsc:watch:core\" \"npm run esbuild-watch\"",
     "tsc:watch": "concurrently -n gui,host,core -c cyan,magenta,yellow \"npm run tsc:watch:gui\" \"npm run tsc:watch:host\" \"npm run tsc:watch:core\"",
     "tsc:watch:gui": "tsc --project gui/tsconfig.json --watch --noEmit --pretty",
     "tsc:watch:host": "tsc -p ./ --watch --noEmit --pretty",
     "tsc:watch:core": "tsc --project core/tsconfig.json --watch --noEmit --pretty",
-    "clean": "node scripts/clean-artifacts.js"
+    "clean": "node ../../../../../scripts/agent/clean-artifacts.js"
   },
   "devDependencies": {
     "@types/node": "16.x",
