@@ -4,8 +4,8 @@ import {
   LLMFullCompletionOptions,
   ModelDescription,
   Tool,
-} from "workbench/runtime/core/index.js";
-import { ToCoreProtocol } from "workbench/runtime/core/protocol";
+} from "agent/runtime/core/index.js";
+import { ToCoreProtocol } from "agent/runtime/core/protocol";
 import { selectActiveTools } from "../selectors/selectActiveTools";
 import { selectSelectedChatModel } from "../slices/configSlice";
 import {
@@ -24,26 +24,26 @@ import {
   setToolGenerated,
   recoverMarkdownJsonToolCallOnLastAssistant,
 } from "../slices/sessionSlice";
-import { tryParseMarkdownJsonToolCall } from "workbench/runtime/core/tools/markdownJsonToolCall";
+import { tryParseMarkdownJsonToolCall } from "agent/runtime/core/tools/markdownJsonToolCall";
 import { ThunkApiType, AppDispatch, RootState } from "../store";
 import { constructMessages } from "../util/constructMessages";
 
-import { modelSupportsNativeTools } from "workbench/runtime/core/llm/toolSupport";
-import { applyToolOverrides } from "workbench/runtime/core/tools/applyToolOverrides";
-import { addSystemMessageToolsToSystemMessage } from "workbench/runtime/core/tools/systemMessageTools/buildToolsSystemMessage";
-import { interceptSystemToolCalls } from "workbench/runtime/core/tools/systemMessageTools/interceptSystemToolCalls";
-import { SystemMessageToolCodeblocksFramework } from "workbench/runtime/core/tools/systemMessageTools/toolCodeblocks";
+import { modelSupportsNativeTools } from "agent/runtime/core/llm/toolSupport";
+import { applyToolOverrides } from "agent/runtime/core/tools/applyToolOverrides";
+import { addSystemMessageToolsToSystemMessage } from "agent/runtime/core/tools/systemMessageTools/buildToolsSystemMessage";
+import { interceptSystemToolCalls } from "agent/runtime/core/tools/systemMessageTools/interceptSystemToolCalls";
+import { SystemMessageToolCodeblocksFramework } from "agent/runtime/core/tools/systemMessageTools/toolCodeblocks";
 import {
   selectCurrentToolCalls,
   selectPendingToolCalls,
 } from "../selectors/selectToolCalls";
 import { findAllCurToolCalls } from "../util";
 import { getBaseSystemMessage } from "../util/getBaseSystemMessage";
-import { planBriefBlock } from "workbench/runtime/core/tools/implementations/createPlan";
-import { todosSystemBlock } from "workbench/runtime/core/tools/implementations/writeTodos";
+import { planBriefBlock } from "agent/runtime/core/tools/implementations/createPlan";
+import { todosSystemBlock } from "agent/runtime/core/tools/implementations/writeTodos";
 import { evaluateToolPolicies } from "./evaluateToolPolicies";
 import { preprocessToolCalls } from "./preprocessToolCallArgs";
-import { canResumeAfterToolCall } from "workbench/common/agentToolHistory";
+import { canResumeAfterToolCall } from "agent/common/agentToolHistory";
 import {
   agentStoppedBeforeFinishing,
   agentStepLimitMessage,
@@ -51,7 +51,7 @@ import {
   getAgentContinuationReason,
   isAgentStepLimitReached,
   resolveMaxAgentSteps,
-} from "workbench/common/agentTurnPolicy";
+} from "agent/common/agentTurnPolicy";
 import { createStreamRenderBatcher } from "../util/streamRenderBatch";
 import { withAgentStreamLock } from "../util/agentStreamLock";
 import {
@@ -70,14 +70,14 @@ import {
   ensureAgentTurnInactive,
   PostStreamPhaseResult,
 } from "../util/agentStreamContinuation";
-import { renderChatMessage } from "workbench/runtime/core/util/messageContent";
-import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
+import { renderChatMessage } from "agent/runtime/core/util/messageContent";
+import { BuiltInToolNames } from "agent/runtime/core/tools/builtIn";
 import {
   isStreamDroppedError,
   withAgentIdleResumeNudge,
-} from "workbench/runtime/core/llm/streamContinuation";
+} from "agent/runtime/core/llm/streamContinuation";
 import { injectQueuedMessageIfReady } from "./drainMessageQueue";
-import type { IAgentSessionStore } from "workbench/common/agentSessionStore";
+import type { IAgentSessionStore } from "agent/common/agentSessionStore";
 import { createReduxAgentSessionStore } from "../util/reduxAgentSessionStore";
 
 let driverTail: Promise<void> = Promise.resolve();
@@ -725,7 +725,6 @@ async function runPostStreamToolPhase({
         {
           depth: depth + 1,
           isAutoApproved: true,
-          deferToolResults: true,
           resumeAgent: false,
         },
       );
@@ -745,16 +744,12 @@ async function runPostStreamToolPhase({
       const otherCalls = generatedCalls4
         .filter((call) => call.toolCall.function?.name !== BuiltInToolNames.CreatePlan)
         .map((call) => toAgentToolCallRef(call));
-      const otherIds = otherCalls.map((call) => call.toolCallId);
-      if (planCalls.length > 0 && otherIds.length > 0) {
-        if (otherIds.length > 0) {
-          await runParallelToolCalls(dispatch, otherCalls, {
-            depth: depth + 1,
-            isAutoApproved: true,
-            deferToolResults: true,
-            resumeAgent: false,
-          });
-        }
+      if (planCalls.length > 0 && otherCalls.length > 0) {
+        await runParallelToolCalls(dispatch, otherCalls, {
+          depth: depth + 1,
+          isAutoApproved: true,
+          resumeAgent: false,
+        });
         for (const planCall of planCalls) {
           store.errorToolCall(planCall.toolCallId, [
             {
@@ -766,51 +761,22 @@ async function runPostStreamToolPhase({
             },
           ]);
         }
-        const anchorId = otherIds.at(-1) ?? planCalls.at(-1)?.toolCallId;
+        const anchorId = otherCalls.at(-1)?.toolCallId;
         if (!anchorId || streamAborter.signal.aborted) {
           return "stop";
         }
-        store.resetNextCodeBlockToApplyIndex();
-        if (
-          !canResumeAfterToolCall(
-            getState().session.history,
-            anchorId,
-            store.config.ui?.resumeAfterToolRejection,
-          )
-        ) {
-          return "stop";
-        }
-        if (!store.session.isStreaming) {
-          store.setActive();
-        }
-        return "continue";
+        return finishToolCallBatch(store, getState, anchorId);
       }
       const pendingCalls = generatedCalls4.map((call) => toAgentToolCallRef(call));
-      const pendingIds = pendingCalls.map((call) => call.toolCallId);
       await runParallelToolCalls(dispatch, pendingCalls, {
         depth: depth + 1,
         isAutoApproved: true,
-        deferToolResults: true,
         resumeAgent: false,
       });
       if (planCalls.length > 0) {
         return "stop";
       }
-      const anchorId = pendingIds[pendingIds.length - 1];
-      store.resetNextCodeBlockToApplyIndex();
-      if (
-        !canResumeAfterToolCall(
-          getState().session.history,
-          anchorId,
-          store.config.ui?.resumeAfterToolRejection,
-        )
-      ) {
-        return "stop";
-      }
-      if (!store.session.isStreaming) {
-        store.setActive();
-      }
-      return "continue";
+      return finishToolCallBatch(store, getState, pendingCalls[pendingCalls.length - 1].toolCallId);
     } else {
       const lastToolCallId =
         originalToolCalls[originalToolCalls.length - 1]?.toolCallId;
@@ -822,24 +788,28 @@ async function runPostStreamToolPhase({
         if (streamAborter.signal.aborted) {
           return "stop";
         }
-        // Finalize exactly as the resume thunk did, then let the loop take
-        // the next turn instead of re-entering streamModelTurn recursively.
-        store.resetNextCodeBlockToApplyIndex();
-        if (
-          !canResumeAfterToolCall(
-            getState().session.history,
-            lastToolCallId,
-            store.config.ui?.resumeAfterToolRejection,
-          )
-        ) {
-          return "stop";
-        }
-        if (!store.session.isStreaming) {
-          store.setActive();
-        }
-        return "continue";
+        return finishToolCallBatch(store, getState, lastToolCallId);
       }
     }
   }
   return "stop";
+}
+
+function finishToolCallBatch(
+  store: IAgentSessionStore,
+  getState: () => RootState,
+  anchorId: string,
+): PostStreamPhaseResult {
+  store.resetNextCodeBlockToApplyIndex();
+  if (!canResumeAfterToolCall(
+    getState().session.history,
+    anchorId,
+    store.config.ui?.resumeAfterToolRejection,
+  )) {
+    return "stop";
+  }
+  if (!store.session.isStreaming) {
+    store.setActive();
+  }
+  return "continue";
 }

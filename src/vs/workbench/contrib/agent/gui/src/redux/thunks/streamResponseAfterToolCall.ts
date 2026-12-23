@@ -10,7 +10,7 @@ import { createReduxAgentSessionStore } from "../util/reduxAgentSessionStore";
 import { streamThunkWrapper } from "./streamThunkWrapper";
 import { appendToolResultMessage } from "../util/toolResultMessages";
 
-import { canResumeAfterToolCall } from "workbench/common/agentToolHistory";
+import { canResumeAfterToolCall } from "agent/common/agentToolHistory";
 
 const resumingToolCalls = new Set<string>();
 

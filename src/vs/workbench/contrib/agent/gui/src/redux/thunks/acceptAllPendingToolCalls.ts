@@ -19,7 +19,6 @@ export const acceptAllPendingToolCalls = createAsyncThunk<
   await runParallelToolCalls(dispatch, pending.map((tc) => toAgentToolCallRef(tc)), {
     depth,
     isAutoApproved: false,
-    deferToolResults: true,
     resumeAgent: true,
   });
 });

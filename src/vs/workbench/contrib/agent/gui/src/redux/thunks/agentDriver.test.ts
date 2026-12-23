@@ -1,6 +1,6 @@
-import { AssistantChatMessage, ModelDescription, PromptLog } from "workbench/runtime/core/index.js";
-import { serializeTool } from "workbench/runtime/core/tools";
-import { grepSearchTool } from "workbench/runtime/core/tools/definitions";
+import { AssistantChatMessage, ModelDescription, PromptLog } from "agent/runtime/core/index.js";
+import { serializeTool } from "agent/runtime/core/tools";
+import { grepSearchTool } from "agent/runtime/core/tools/definitions";
 import { describe, expect, it, vi } from "vitest";
 import { getEmptyRootState } from "../../util/test/mockStore";
 import { createMockStore } from "../../util/test/mockStore";

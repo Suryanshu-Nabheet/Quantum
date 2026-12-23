@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ModelDescription } from "workbench/runtime/core/index.js";
+import { ModelDescription } from "agent/runtime/core/index.js";
 import { getEmptyRootState, createMockStore } from "../../util/test/mockStore";
 import { RootState } from "../store";
 import { resumeOpenTodos } from "./resumeOpenTodos";

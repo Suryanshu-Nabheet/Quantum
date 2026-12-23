@@ -1,5 +1,5 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { ContextItem } from "workbench/runtime/core/index.js";
+import { ContextItem } from "agent/runtime/core/index.js";
 import {
   acceptToolCall,
   updateToolCallOutput,

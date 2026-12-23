@@ -1,5 +1,5 @@
 import { JSONContent } from "@tiptap/core";
-import { AssistantChatMessage, InputModifiers, PromptLog } from "workbench/runtime/core/index.js";
+import { AssistantChatMessage, InputModifiers, PromptLog } from "agent/runtime/core/index.js";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { createMockStore } from "../../util/test/mockStore";
 import { streamResponseThunk } from "./streamResponse";
@@ -22,13 +22,13 @@ vi.mock(
   }),
 );
 
-import { ModelDescription } from "workbench/runtime/core/index.js";
-import { serializeTool } from "workbench/runtime/core/tools";
+import { ModelDescription } from "agent/runtime/core/index.js";
+import { serializeTool } from "agent/runtime/core/tools";
 import {
   editFileTool,
   grepSearchTool,
   runTerminalCommandTool,
-} from "workbench/runtime/core/tools/definitions";
+} from "agent/runtime/core/tools/definitions";
 import { resolveEditorContent } from "../../components/mainInput/TipTapEditor/utils/resolveEditorContent";
 import { MockHostBridge } from "../../context/MockHostBridge";
 import { RootState } from "../store";

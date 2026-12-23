@@ -1,8 +1,8 @@
 import { createAsyncThunk, unwrapResult } from "@reduxjs/toolkit";
-import { ContextItem, McpUiState } from "workbench/runtime/core/index.js";
-import { BuiltInToolNames, CLIENT_TOOLS_IMPLS } from "workbench/runtime/core/tools/builtIn";
-import { getStringArg } from "workbench/runtime/core/tools/parseArgs";
-import { AgentError, AgentErrorReason } from "workbench/runtime/core/util/errors";
+import { ContextItem, McpUiState } from "agent/runtime/core/index.js";
+import { BuiltInToolNames, CLIENT_TOOLS_IMPLS } from "agent/runtime/core/tools/builtIn";
+import { getStringArg } from "agent/runtime/core/tools/parseArgs";
+import { AgentError, AgentErrorReason } from "agent/runtime/core/util/errors";
 import { callClientTool } from "../../util/clientTools/callClientTool";
 import { selectSelectedChatModel } from "../slices/configSlice";
 import {

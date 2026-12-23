@@ -1,6 +1,6 @@
-import { ModelRole } from "workbench/runtime/services/agent-config/index.js";
+import { ModelRole } from "agent/runtime/services/agent-config/index.js";
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { ProfileDescription } from "workbench/runtime/core/config/ProfileLifecycleManager";
+import { ProfileDescription } from "agent/runtime/core/config/ProfileLifecycleManager";
 import { updateConfig } from "../slices/configSlice";
 import { ThunkApiType } from "../store";
 

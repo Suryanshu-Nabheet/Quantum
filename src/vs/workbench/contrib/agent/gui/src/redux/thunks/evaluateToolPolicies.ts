@@ -1,13 +1,13 @@
-import { ToolPolicy } from "workbench/runtime/services/terminal-security/index.js";
-import { Tool, ToolCallState } from "workbench/runtime/core/index.js";
+import { ToolPolicy } from "agent/runtime/services/terminal-security/index.js";
+import { Tool, ToolCallState } from "agent/runtime/core/index.js";
 import type {
   AgentAccessMode,
   TerminalAutoExecution,
-} from "workbench/runtime/core/tools/policies/agentAccess";
+} from "agent/runtime/core/tools/policies/agentAccess";
 import {
   DEFAULT_AGENT_ACCESS_MODE,
   DEFAULT_TERMINAL_AUTO_EXECUTION,
-} from "workbench/runtime/core/tools/policies/agentAccess";
+} from "agent/runtime/core/tools/policies/agentAccess";
 import { IHostBridge } from "../../context/HostBridge";
 import { errorToolCall, updateToolCallOutput } from "../slices/sessionSlice";
 import { DEFAULT_TOOL_SETTING, ToolPolicies } from "../slices/uiSlice";
