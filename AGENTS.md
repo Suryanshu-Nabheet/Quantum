@@ -29,7 +29,7 @@ These rules apply to **every** change. Do not skip them.
 
 2. **Test in the desktop before you commit.** After the build/test loop is green, launch Code OSS and smoke-test the affected feature in the desktop before pushing. For the standard Agent smoke, run `npm run smoke:agent` (seeds an isolated Agent profile with the built-in mock provider, opens the panel, drives one full turn, and saves screenshots as proof). For manual or feature-specific smoke, use the launch skill (`.agents/skills/launch/SKILL.md`): build, launch with `./scripts/code.sh --remote-debugging-port=9224`, attach with `@playwright/cli`, exercise the changed feature, and take a screenshot as proof. If the desktop environment is genuinely unavailable (no display / build infeasible in the current run), say so explicitly and rely on the build+test loop above — do not silently skip it. Always kill Code OSS when done.
 
-3. **Commit on `main` only.** Work on the `main` branch. Do not create `cursor/*` branches. Do not amend or force-push.
+3. **Commit on `main` only.** Work on the `main` branch. Do not create `cursor/*` branches. Do not amend or force-push unless a history rewrite is explicitly requested; publish an approved rewrite with `git push --force-with-lease origin main`.
 
 4. **Author as Suryanshu Nabheet, never as "Cursor Agent".** Commit with `git -c user.name="Suryanshu Nabheet" -c user.email="Suryanshu-Nabheet@users.noreply.github.com" commit ...`. The repo's default git identity is "Cursor Agent" — override it per-commit so the history shows the founder's name, not the agent's.
 
