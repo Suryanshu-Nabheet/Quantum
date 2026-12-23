@@ -43,7 +43,7 @@ import { planBriefBlock } from "core/tools/implementations/createPlan";
 import { todosSystemBlock } from "core/tools/implementations/writeTodos";
 import { evaluateToolPolicies } from "./evaluateToolPolicies";
 import { preprocessToolCalls } from "./preprocessToolCallArgs";
-import { canResumeAfterToolCall } from "./streamResponseAfterToolCall";
+import { canResumeAfterToolCall } from "workbench/common/agentToolHistory";
 import {
   agentStoppedBeforeFinishing,
   agentStepLimitMessage,

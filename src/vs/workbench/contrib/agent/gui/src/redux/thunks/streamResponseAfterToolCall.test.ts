@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ChatHistoryItemWithMessageId } from "../slices/sessionSlice";
-import { canResumeAfterToolCall } from "./streamResponseAfterToolCall";
+import { canResumeAfterToolCall } from "workbench/common/agentToolHistory";
 
 describe("tool continuation gate", () => {
   it("does not resume an old tool after a response or a new user message", () => {
