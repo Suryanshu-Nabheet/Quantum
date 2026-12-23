@@ -1,6 +1,6 @@
-import { ModelRole } from "workbench/runtime/services/agent-config/index.js";
-import { ModelDescription } from "workbench/runtime/core/index.js";
-import { quantumSettingsPath } from "workbench/runtime/core/util/branding";
+import { ModelRole } from "agent/runtime/services/agent-config/index.js";
+import { ModelDescription } from "agent/runtime/core/index.js";
+import { quantumSettingsPath } from "agent/runtime/core/util/branding";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
