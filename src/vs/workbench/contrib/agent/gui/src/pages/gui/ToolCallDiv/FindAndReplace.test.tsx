@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { ApplyState } from "workbench/runtime/core/index.js";
-import { EditOperation } from "workbench/runtime/core/tools/definitions/multiEdit";
+import { ApplyState } from "agent/runtime/core/index.js";
+import { EditOperation } from "agent/runtime/core/tools/definitions/multiEdit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FindAndReplaceDisplay } from "./FindAndReplace";
 
@@ -19,7 +19,7 @@ vi.mock("../../../components/ui", () => ({
   useFontSize: () => 14,
 }));
 
-vi.mock("workbench/runtime/core/edit/searchAndReplace/performReplace", () => ({
+vi.mock("agent/runtime/core/edit/searchAndReplace/performReplace", () => ({
   executeFindAndReplace: vi.fn(),
 }));
 
@@ -36,7 +36,7 @@ vi.mock("react", async () => {
 });
 
 // Import mocked modules
-import { executeFindAndReplace } from "workbench/runtime/core/edit/searchAndReplace/performReplace";
+import { executeFindAndReplace } from "agent/runtime/core/edit/searchAndReplace/performReplace";
 import { useAppSelector } from "../../../redux/hooks";
 
 const mockPost = vi.fn();

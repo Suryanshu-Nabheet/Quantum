@@ -1,7 +1,7 @@
 import * as Icons from "@heroicons/react/24/outline";
-import { ContextItem, ContextItemWithId, ToolCallState } from "workbench/runtime/core/index.js";
+import { ContextItem, ContextItemWithId, ToolCallState } from "agent/runtime/core/index.js";
 import { ComponentType, SVGProps } from "react";
-import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
+import { BuiltInToolNames } from "agent/runtime/core/tools/builtIn";
 
 const FILE_AND_DIRECTORY_TOOLS = new Set<string>([
   BuiltInToolNames.ReadFile,

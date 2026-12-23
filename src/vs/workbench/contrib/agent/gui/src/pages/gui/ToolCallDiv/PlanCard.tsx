@@ -6,16 +6,16 @@ import ReactMarkdown from "react-markdown";
 import { SecureImageComponent } from "../../../components/StyledMarkdownPreview/SecureImageComponent";
 import { CHAT_UI_TEXT_CLASS } from "../../../styles/chatLayout";
 import remarkGfm from "remark-gfm";
-import type { AgentPlanViewData, ToolCallState } from "workbench/runtime/core/index.js";
-import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
+import type { AgentPlanViewData, ToolCallState } from "agent/runtime/core/index.js";
+import { BuiltInToolNames } from "agent/runtime/core/tools/builtIn";
 import {
   formatPlanBuildMessage,
   formatPlanDocument,
   normalizePlan,
   planFileName,
   planToTodos,
-} from "workbench/runtime/core/tools/implementations/createPlan";
-import type { AgentPlan } from "workbench/runtime/core/tools/implementations/createPlan";
+} from "agent/runtime/core/tools/implementations/createPlan";
+import type { AgentPlan } from "agent/runtime/core/tools/implementations/createPlan";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { HostBridgeContext } from "../../../context/HostBridge";
 import { getMetaKeyLabel, isMetaEquivalentKeyPressed } from "../../../util";

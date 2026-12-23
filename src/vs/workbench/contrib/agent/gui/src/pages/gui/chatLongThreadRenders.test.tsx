@@ -1,5 +1,5 @@
 import { act, screen } from "@testing-library/react";
-import { ChatHistoryItem } from "workbench/runtime/core/index.js";
+import { ChatHistoryItem } from "agent/runtime/core/index.js";
 import { describe, expect, it, vi } from "vitest";
 import { MockHostBridge } from "../../context/MockHostBridge";
 import { renderWithProviders } from "../../util/test/render";

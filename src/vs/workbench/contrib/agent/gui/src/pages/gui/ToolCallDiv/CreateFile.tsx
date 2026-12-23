@@ -1,4 +1,4 @@
-import { getMarkdownLanguageTagForFile } from "workbench/runtime/core/util";
+import { getMarkdownLanguageTagForFile } from "agent/runtime/core/util";
 import StyledMarkdownPreview from "../../../components/StyledMarkdownPreview";
 
 interface CreateFileToolCallProps {

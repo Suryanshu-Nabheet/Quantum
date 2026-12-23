@@ -1,6 +1,6 @@
-import { ToolCallState } from "workbench/runtime/core/index.js";
-import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
-import { EditOperation } from "workbench/runtime/core/tools/definitions/multiEdit";
+import { ToolCallState } from "agent/runtime/core/index.js";
+import { BuiltInToolNames } from "agent/runtime/core/tools/builtIn";
+import { EditOperation } from "agent/runtime/core/tools/definitions/multiEdit";
 import { CreateFile } from "./CreateFile";
 import { EditFile } from "./EditFile";
 import { FindAndReplaceDisplay } from "./FindAndReplace";

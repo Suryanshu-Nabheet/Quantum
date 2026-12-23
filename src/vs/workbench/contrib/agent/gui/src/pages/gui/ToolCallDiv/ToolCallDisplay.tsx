@@ -1,4 +1,4 @@
-import { Tool, ToolCallState } from "workbench/runtime/core/index.js";
+import { Tool, ToolCallState } from "agent/runtime/core/index.js";
 import { useContext, useMemo } from "react";
 import { openContextItem } from "../../../components/mainInput/belowMainInput/ContextItemsPeek";
 import { HostBridgeContext } from "../../../context/HostBridge";

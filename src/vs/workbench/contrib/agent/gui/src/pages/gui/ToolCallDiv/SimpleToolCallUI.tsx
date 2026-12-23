@@ -1,5 +1,5 @@
-import { Tool, ToolCallState } from "workbench/runtime/core/index.js";
-import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
+import { Tool, ToolCallState } from "agent/runtime/core/index.js";
+import { BuiltInToolNames } from "agent/runtime/core/tools/builtIn";
 import { ComponentType, useContext, useMemo, useState } from "react";
 import {
   ContextItemsPeekItem,
