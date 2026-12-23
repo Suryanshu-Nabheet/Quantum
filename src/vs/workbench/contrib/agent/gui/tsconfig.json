@@ -18,8 +18,6 @@
     "jsx": "react-jsx",
     "noEmitOnError": false,
     "paths": {
-      "core": ["../core"],
-      "core/*": ["../core/*"],
       "workbench/*": ["../workbench/*"]
     },
     "types": []
