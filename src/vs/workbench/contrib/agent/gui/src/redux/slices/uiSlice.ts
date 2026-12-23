@@ -1,16 +1,16 @@
-import { ToolPolicy } from "terminal-security";
+import { ToolPolicy } from "workbench/runtime/services/terminal-security/index.js";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { Tool } from "core";
-import { BUILT_IN_GROUP_NAME } from "core/tools/builtIn";
+import { Tool } from "workbench/runtime/core/index.js";
+import { BUILT_IN_GROUP_NAME } from "workbench/runtime/core/tools/builtIn";
 import type {
   AgentAccessMode,
   TerminalAutoExecution,
-} from "core/tools/policies/agentAccess";
+} from "workbench/runtime/core/tools/policies/agentAccess";
 import {
   DEFAULT_AGENT_ACCESS_MODE,
   DEFAULT_TERMINAL_AUTO_EXECUTION,
-} from "core/tools/policies/agentAccess";
-import { DEFAULT_PROTECTED_FILE_PATTERNS } from "core/tools/policies/protectedPaths";
+} from "workbench/runtime/core/tools/policies/agentAccess";
+import { DEFAULT_PROTECTED_FILE_PATTERNS } from "workbench/runtime/core/tools/policies/protectedPaths";
 export type RulePolicy = "on" | "off";
 
 export type ToolGroupPolicy = "include" | "exclude";

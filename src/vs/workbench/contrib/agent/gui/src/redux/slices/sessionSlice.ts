@@ -28,16 +28,16 @@ import {
   TodoItem,
   ToolCallDelta,
   ToolCallState,
-} from "core";
+} from "workbench/runtime/core/index.js";
 
-import { appendStreamedAssistantText } from "core/llm/streamContinuation";
-import { mergeReasoningDetails } from "core/llm/openaiTypeConverters";
-import { stripMarkdownJsonToolCallFromAssistantText } from "core/tools/markdownJsonToolCall";
-import { NEW_SESSION_TITLE } from "core/util/constants";
+import { appendStreamedAssistantText } from "workbench/runtime/core/llm/streamContinuation";
+import { mergeReasoningDetails } from "workbench/runtime/core/llm/openaiTypeConverters";
+import { stripMarkdownJsonToolCallFromAssistantText } from "workbench/runtime/core/tools/markdownJsonToolCall";
+import { NEW_SESSION_TITLE } from "workbench/runtime/core/util/constants";
 import {
   renderChatMessage,
   renderContextItems,
-} from "core/util/messageContent";
+} from "workbench/runtime/core/util/messageContent";
 import { v4 as uuidv4 } from "uuid";
 import { QueuedMessage } from "../util/messageQueue";
 import { type InlineErrorMessageType } from "../../components/mainInput/InlineErrorMessage";
