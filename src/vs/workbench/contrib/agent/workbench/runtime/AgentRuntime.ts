@@ -3,17 +3,17 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { Core } from '../../core/core';
+import { Core } from './core/core';
 import type {
 	FromCoreProtocol,
 	FromIdeProtocol,
 	ToCoreProtocol,
-} from '../../core/protocol';
-import type { ToIdeFromWebviewOrCoreProtocol } from '../../core/protocol/ide';
-import { InProcessMessenger, type Message } from '../../core/protocol/messenger';
-import { MessageIde } from '../../core/protocol/messenger/messageIde';
-import type { IDE } from '../../core';
-import type { AutocompleteInput, AutocompleteOutcome } from '../../core/autocomplete/util/types';
+} from './core/protocol';
+import type { ToIdeFromWebviewOrCoreProtocol } from './core/protocol/ide';
+import { InProcessMessenger, type Message } from './core/protocol/messenger';
+import { MessageIde } from './core/protocol/messenger/messageIde';
+import type { IDE } from './core';
+import type { AutocompleteInput, AutocompleteOutcome } from './core/autocomplete/util/types';
 
 type IdeRequest = <T extends keyof ToIdeFromWebviewOrCoreProtocol>(
 	messageType: T,

@@ -4,9 +4,9 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { parentPort } from 'node:worker_threads';
-import type { FromIdeProtocol, ToCoreProtocol } from '../../core/protocol';
-import type { AutocompleteInput } from '../../core/autocomplete/util/types';
-import type { Message } from '../../core/protocol/messenger';
+import type { FromIdeProtocol, ToCoreProtocol } from './core/protocol';
+import type { AutocompleteInput } from './core/autocomplete/util/types';
+import type { Message } from './core/protocol/messenger';
 import { createInvocationLock } from '../common/agentInvocationLock';
 import { AgentRuntime } from './AgentRuntime';
 
