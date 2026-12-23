@@ -45,8 +45,7 @@ function agentCopyWebviewPlugin(): Plugin {
       if (process.env.AGENT_COPY_WEBVIEW !== "1" || error) {
         return;
       }
-      require("../scripts/utils").copyGuiDistToWebview();
-      console.log("[watch-gui] Copied out/agent-gui to out/agent/webview/");
+      require(resolve(__dirname, "../../../../../../scripts/agent/webview.js")).copyGuiDistToWebview();
     },
   };
 }
