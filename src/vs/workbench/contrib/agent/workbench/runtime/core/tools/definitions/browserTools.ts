@@ -1,5 +1,5 @@
 import type { Tool } from "../../index.js";
-import type { ToolPolicy } from "terminal-security";
+import type { ToolPolicy } from "../../../services/terminal-security/index.js";
 
 export const BROWSER_TOOL_GROUP = "Browser";
 

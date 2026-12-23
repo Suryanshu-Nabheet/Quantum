@@ -1,4 +1,4 @@
-import { ToolPolicy } from "terminal-security";
+import { ToolPolicy } from "../../../services/terminal-security/index.js";
 import { pathMatchesPatternList } from "../../util/pathPatternMatch";
 import { BuiltInToolNames } from "../builtIn";
 

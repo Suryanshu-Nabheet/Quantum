@@ -1,4 +1,4 @@
-import { ToolPolicy } from "terminal-security";
+import { ToolPolicy } from "../../../services/terminal-security/index.js";
 
 /**
  * Evaluates file access policy based on whether the file is within workspace boundaries

@@ -1,5 +1,5 @@
 import { ContextItem, ToolExtras } from "../..";
-import { AGENT_BROWSER_TOOL_IDS } from "../../../shared/browser.js";
+import { AGENT_BROWSER_TOOL_IDS } from "../../../../../shared/browser.js";
 
 export async function invokeBrowserToolImpl(
   args: Record<string, unknown>,

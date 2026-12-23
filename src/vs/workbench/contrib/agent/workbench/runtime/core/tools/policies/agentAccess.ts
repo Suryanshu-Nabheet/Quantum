@@ -1,4 +1,4 @@
-import { ToolPolicy } from "terminal-security";
+import { ToolPolicy } from "../../../services/terminal-security/index.js";
 import { BuiltInToolNames } from "../builtIn";
 
 /** High-level machine/filesystem access for the agent. */

@@ -1,6 +1,6 @@
 import { Tool } from "../..";
 
-import { ToolPolicy } from "terminal-security";
+import { ToolPolicy } from "../../../services/terminal-security/index.js";
 import { ResolvedPath, resolveInputPath } from "../../util/pathResolver";
 import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "../builtIn";
 import { resolveLsToolDirPath } from "../implementations/lsTool";

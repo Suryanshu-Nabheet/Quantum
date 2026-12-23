@@ -1,5 +1,5 @@
 import { Tool } from "../..";
-import { ToolPolicy } from "terminal-security";
+import { ToolPolicy } from "../../../services/terminal-security/index.js";
 import { AgentError, AgentErrorReason } from "../../util/errors";
 import { ResolvedPath, resolveInputPath } from "../../util/pathResolver";
 import { validateSingleEdit } from "../../edit/searchAndReplace/findAndReplaceUtils";

@@ -1,4 +1,4 @@
-import { ConfigValidationError } from "agent-config";
+import { ConfigValidationError } from "../../services/agent-config/index.js";
 import { Tool, ToolOverride } from "..";
 
 export interface ApplyToolOverridesResult {
