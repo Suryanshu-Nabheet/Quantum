@@ -7,7 +7,7 @@ import {
     StreamDiffLinesPayload,
     ToolResultChatMessage,
     UserChatMessage,
-} from "../";
+} from "..";
 import {
     filterCodeBlockLines,
     filterEnglishLinesAtEnd,
