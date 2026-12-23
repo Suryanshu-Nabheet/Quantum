@@ -1,6 +1,6 @@
-import { validateMultiEdit } from "workbench/runtime/core/edit/searchAndReplace/multiEditValidation";
-import { executeMultiFindAndReplace } from "workbench/runtime/core/edit/searchAndReplace/performReplace";
-import { validateSearchAndReplaceFilepath } from "workbench/runtime/core/edit/searchAndReplace/validateArgs";
+import { validateMultiEdit } from "agent/runtime/core/edit/searchAndReplace/multiEditValidation";
+import { executeMultiFindAndReplace } from "agent/runtime/core/edit/searchAndReplace/performReplace";
+import { validateSearchAndReplaceFilepath } from "agent/runtime/core/edit/searchAndReplace/validateArgs";
 import { v4 as uuid } from "uuid";
 import { applyForEditTool } from "../../redux/thunks/handleApplyStateUpdate";
 import {

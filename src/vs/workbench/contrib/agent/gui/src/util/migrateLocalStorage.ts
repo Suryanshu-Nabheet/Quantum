@@ -1,5 +1,5 @@
-import { ToolPolicy } from "workbench/runtime/services/terminal-security/index.js";
-import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
+import { ToolPolicy } from "agent/runtime/services/terminal-security/index.js";
+import { BuiltInToolNames } from "agent/runtime/core/tools/builtIn";
 import {
   clearToolPolicy,
   setAgentAccessMode,

@@ -1,6 +1,6 @@
-import { validateSingleEdit } from "workbench/runtime/core/edit/searchAndReplace/findAndReplaceUtils";
-import { executeFindAndReplace } from "workbench/runtime/core/edit/searchAndReplace/performReplace";
-import { validateSearchAndReplaceFilepath } from "workbench/runtime/core/edit/searchAndReplace/validateArgs";
+import { validateSingleEdit } from "agent/runtime/core/edit/searchAndReplace/findAndReplaceUtils";
+import { executeFindAndReplace } from "agent/runtime/core/edit/searchAndReplace/performReplace";
+import { validateSearchAndReplaceFilepath } from "agent/runtime/core/edit/searchAndReplace/validateArgs";
 import { v4 as uuid } from "uuid";
 import { applyForEditTool } from "../../redux/thunks/handleApplyStateUpdate";
 import {

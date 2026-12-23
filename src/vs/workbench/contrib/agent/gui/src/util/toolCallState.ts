@@ -1,6 +1,6 @@
-import { ToolCallDelta, ToolCallState } from "workbench/runtime/core/index.js";
-import { BuiltInToolNames, canonicalToolName } from "workbench/runtime/core/tools/builtIn";
-import { incrementalParseJson } from "workbench/runtime/core/util/incrementalParseJson";
+import { ToolCallDelta, ToolCallState } from "agent/runtime/core/index.js";
+import { BuiltInToolNames, canonicalToolName } from "agent/runtime/core/tools/builtIn";
+import { incrementalParseJson } from "agent/runtime/core/util/incrementalParseJson";
 
 // Merge streamed tool calls
 // See example of data coming in here:

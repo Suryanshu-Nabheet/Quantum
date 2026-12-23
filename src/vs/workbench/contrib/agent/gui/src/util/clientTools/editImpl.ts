@@ -1,5 +1,5 @@
-import { resolveSafeEditUri } from "workbench/runtime/core/edit/searchAndReplace/validateArgs";
-import { resolveRelativePathInDir } from "workbench/runtime/core/util/ideUtils";
+import { resolveSafeEditUri } from "agent/runtime/core/edit/searchAndReplace/validateArgs";
+import { resolveRelativePathInDir } from "agent/runtime/core/util/ideUtils";
 import { v4 as uuid } from "uuid";
 import { applyForEditTool } from "../../redux/thunks/handleApplyStateUpdate";
 import {

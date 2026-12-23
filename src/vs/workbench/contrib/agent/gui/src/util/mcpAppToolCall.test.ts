@@ -1,5 +1,5 @@
-import { Tool } from "workbench/runtime/core/index.js";
-import { getToolNameFromMCPServer } from "workbench/runtime/core/tools/mcpToolName";
+import { Tool } from "agent/runtime/core/index.js";
+import { getToolNameFromMCPServer } from "agent/runtime/core/tools/mcpToolName";
 import { IHostBridge } from "../context/HostBridge";
 import { RootState } from "../redux/store";
 import { callMCPAppTool } from "./mcpAppToolCall";

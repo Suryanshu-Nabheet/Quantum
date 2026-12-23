@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/dom";
 import { act } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
-import { ChatMessage } from "workbench/runtime/core/index.js";
+import { ChatMessage } from "agent/runtime/core/index.js";
 import { MockHostBridge } from "../../context/MockHostBridge";
 
 function logDomText() {

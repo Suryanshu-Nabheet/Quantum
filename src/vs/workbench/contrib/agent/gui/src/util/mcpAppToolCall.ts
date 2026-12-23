@@ -1,6 +1,6 @@
-import type { Tool } from "workbench/runtime/core/index.js";
-import { getToolNameFromMCPServer } from "workbench/runtime/core/tools/mcpToolName";
-import { generateOpenAIToolCallId } from "workbench/runtime/core/tools/systemMessageTools/systemToolUtils";
+import type { Tool } from "agent/runtime/core/index.js";
+import { getToolNameFromMCPServer } from "agent/runtime/core/tools/mcpToolName";
+import { generateOpenAIToolCallId } from "agent/runtime/core/tools/systemMessageTools/systemToolUtils";
 import type { IHostBridge } from "../context/HostBridge";
 import { DEFAULT_TOOL_SETTING } from "../redux/slices/uiSlice";
 import type { ToolGroupPolicies } from "../redux/slices/uiSlice";

@@ -1,4 +1,4 @@
-import { ModelDescription } from "workbench/runtime/core/index.js";
+import { ModelDescription } from "agent/runtime/core/index.js";
 import { getProviderPresentation } from "./providerPresentation";
 import { CUSTOM_OPENAI_PROVIDER_ID_PREFIX } from "./customProvider";
 
