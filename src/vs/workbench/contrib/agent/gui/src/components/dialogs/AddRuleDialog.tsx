@@ -1,4 +1,4 @@
-import { getRuleType, RuleType, RuleTypeDescriptions } from "workbench/runtime/services/agent-config/index.js";
+import { getRuleType, RuleType, RuleTypeDescriptions } from "agent/runtime/services/agent-config/index.js";
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { Input, SecondaryButton } from "..";
