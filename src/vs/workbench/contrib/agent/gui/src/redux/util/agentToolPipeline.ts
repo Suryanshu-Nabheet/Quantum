@@ -2,11 +2,7 @@ import { unwrapResult } from "@reduxjs/toolkit";
 import { AppDispatch } from "../store";
 import { callToolById } from "../thunks/callToolById";
 import { streamResponseAfterToolCall } from "../thunks/streamResponseAfterToolCall";
-import {
-  beginDeferredToolBatch,
-  endDeferredToolBatch,
-  isSerialAgentTool,
-} from "./index";
+import { runAgentToolBatch } from "workbench/common/agentToolBatch";
 
 export type AgentToolCallRef = {
   toolCallId: string;
@@ -76,27 +72,7 @@ export async function runParallelToolCalls(
     );
   };
 
-  beginDeferredToolBatch();
-  try {
-    const ordered = calls.some((call) => call.name);
-    if (!ordered) {
-      await Promise.all(calls.map((call) => runOne(call.toolCallId)));
-    } else {
-      let index = 0;
-      while (index < calls.length) {
-        if (isSerialAgentTool(calls[index].name)) {
-          await runOne(calls[index].toolCallId);
-          index += 1;
-          continue;
-        }
-        const group: string[] = [];
-        while (index < calls.length && !isSerialAgentTool(calls[index].name)) {
-          group.push(calls[index].toolCallId);
-          index += 1;
-        }
-        await Promise.all(group.map((toolCallId) => runOne(toolCallId)));
-      }
-    }
+  await runAgentToolBatch(calls, runOne, async () => {
     if (options.resumeAgent) {
       await resumeAgentAfterParallelTools(
         dispatch,
@@ -104,7 +80,5 @@ export async function runParallelToolCalls(
         options.depth,
       );
     }
-  } finally {
-    endDeferredToolBatch();
-  }
+  });
 }

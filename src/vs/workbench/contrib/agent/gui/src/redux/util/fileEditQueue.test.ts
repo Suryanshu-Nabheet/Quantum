@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { enqueueFileEdit, isSerialAgentTool } from "./index";
+import { enqueueFileEdit } from "./index";
+import { isSerialAgentTool } from "workbench/common/agentToolBatch";
 
 describe("file edit queue", () => {
   it("runs queued file edits one after another", async () => {
