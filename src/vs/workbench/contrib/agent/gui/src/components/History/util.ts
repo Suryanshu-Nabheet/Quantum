@@ -1,4 +1,4 @@
-import { BaseSessionMetadata } from "core";
+import { BaseSessionMetadata } from "workbench/runtime/core/index.js";
 
 
 export const parseDate = (date: string): Date => {
