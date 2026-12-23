@@ -28,7 +28,7 @@ npm run watch      # includes agent esbuild watch
 ./scripts/setup.sh --setup-only
 ```
 
-### Build scripts (this directory)
+### Build scripts (repository root `scripts/agent/`)
 
 | Script | Purpose |
 |--------|---------|
