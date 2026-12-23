@@ -1,6 +1,6 @@
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
-import { ToolCallState } from "core";
-import { BuiltInToolNames } from "core/tools/builtIn";
+import { ToolCallState } from "workbench/runtime/core/index.js";
+import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
 import { useAppSelector } from "../../../redux/hooks";
 import { RootState } from "../../../redux/store";
 import {

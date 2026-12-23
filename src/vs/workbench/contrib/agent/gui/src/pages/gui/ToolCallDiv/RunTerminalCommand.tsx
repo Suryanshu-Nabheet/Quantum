@@ -1,4 +1,4 @@
-import { ToolCallState } from "core";
+import { ToolCallState } from "workbench/runtime/core/index.js";
 import { UnifiedTerminalCommand } from "../../../components/UnifiedTerminal/UnifiedTerminal";
 
 interface RunTerminalCommandToolCallProps {

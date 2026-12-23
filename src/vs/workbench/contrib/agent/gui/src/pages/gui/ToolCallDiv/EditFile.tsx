@@ -1,5 +1,5 @@
-import { ContextItem, ToolCallState } from "core";
-import { getMarkdownLanguageTagForFile } from "core/util";
+import { ContextItem, ToolCallState } from "workbench/runtime/core/index.js";
+import { getMarkdownLanguageTagForFile } from "workbench/runtime/core/util";
 import StyledMarkdownPreview from "../../../components/StyledMarkdownPreview";
 
 type EditToolCallProps = {

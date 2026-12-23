@@ -1,10 +1,10 @@
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { ApplyState } from "core";
-import { trimEmptyLines } from "core/edit/searchAndReplace/findAndReplaceUtils";
-import { executeFindAndReplace } from "core/edit/searchAndReplace/performReplace";
-import { EditOperation } from "core/tools/definitions/multiEdit";
-import { renderContextItems } from "core/util/messageContent";
-import { getLastNPathParts, getUriPathBasename } from "core/util/uri";
+import { ApplyState } from "workbench/runtime/core/index.js";
+import { trimEmptyLines } from "workbench/runtime/core/edit/searchAndReplace/findAndReplaceUtils";
+import { executeFindAndReplace } from "workbench/runtime/core/edit/searchAndReplace/performReplace";
+import { EditOperation } from "workbench/runtime/core/tools/definitions/multiEdit";
+import { renderContextItems } from "workbench/runtime/core/util/messageContent";
+import { getLastNPathParts, getUriPathBasename } from "workbench/runtime/core/util/uri";
 import { diffLines } from "diff";
 import { useContext, useMemo, useState, type CSSProperties } from "react";
 import { ApplyActions } from "../../../components/StyledMarkdownPreview/StepContainerPreToolbar/ApplyActions";

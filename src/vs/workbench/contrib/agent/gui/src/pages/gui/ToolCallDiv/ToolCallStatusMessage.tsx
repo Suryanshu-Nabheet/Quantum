@@ -1,5 +1,5 @@
-import { Tool, ToolCallState } from "core";
-import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "core/tools/builtIn";
+import { Tool, ToolCallState } from "workbench/runtime/core/index.js";
+import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
 import Mustache from "mustache";
 import { ActivityLabel } from "../../../components/ui/ActivityLabel";
 import { isFileOrDirectoryTool } from "./utils";

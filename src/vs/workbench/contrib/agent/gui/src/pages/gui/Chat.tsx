@@ -3,8 +3,8 @@ import {
   ChatBubbleOvalLeftIcon,
 } from "@heroicons/react/24/outline";
 import { Editor, JSONContent } from "@tiptap/react";
-import { ChatHistoryItem, InputModifiers, TodoItem } from "core";
-import { renderChatMessage } from "core/util/messageContent";
+import { ChatHistoryItem, InputModifiers, TodoItem } from "workbench/runtime/core/index.js";
+import { renderChatMessage } from "workbench/runtime/core/util/messageContent";
 import {
   type CSSProperties,
   memo,

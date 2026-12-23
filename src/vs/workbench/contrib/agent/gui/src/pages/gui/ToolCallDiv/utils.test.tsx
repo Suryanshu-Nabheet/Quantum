@@ -3,7 +3,7 @@ import {
 	GlobeAltIcon,
 	ListBulletIcon,
 } from "@heroicons/react/24/outline";
-import { BuiltInToolNames } from "core/tools/builtIn";
+import { BuiltInToolNames } from "workbench/runtime/core/tools/builtIn";
 import { describe, expect, it } from "vitest";
 import { getToolCallIcon } from "./utils";
 

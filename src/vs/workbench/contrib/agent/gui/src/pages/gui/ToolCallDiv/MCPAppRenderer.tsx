@@ -8,8 +8,8 @@ import {
   AppBridge,
   buildAllowAttribute,
 } from "@modelcontextprotocol/ext-apps/app-bridge";
-import { ToolCallState } from "core";
-import { renderContextItems } from "core/util/messageContent";
+import { ToolCallState } from "workbench/runtime/core/index.js";
+import { renderContextItems } from "workbench/runtime/core/util/messageContent";
 import { useStore } from "react-redux";
 import {
   useCallback,
