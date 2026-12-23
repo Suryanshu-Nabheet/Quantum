@@ -4,7 +4,7 @@ import { ChatMessage, LLMOptions } from "..";
 import { allModelProviders } from "../../services/llm-info/index.js";
 import { BaseLLM } from ".";
 import { DEFAULT_CONTEXT_LENGTH } from "./constants";
-import { LLMClasses } from "./llms";
+import { LLMClasses } from "./llms/test/providerInventory";
 import { LLMLogger } from "./logger";
 
 type LlmInfo = (typeof allModelProviders)[number]["models"][number];

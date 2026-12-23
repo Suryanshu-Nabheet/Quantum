@@ -267,7 +267,7 @@ describe("llmsFromModelConfig requestOptions merging", () => {
   });
 
   it("does not invent model IDs when live discovery returns empty", async () => {
-    const { LLMClasses } = await import("../../llm/llms");
+    const { LLMClasses } = await import("../../llm/llms/test/providerInventory");
     const OpenAI = LLMClasses.find((c) => c.providerName === "openai")!;
     const original = OpenAI.prototype.listModels;
     OpenAI.prototype.listModels = async () => [];
