@@ -2,8 +2,8 @@ import {
   ContextProviderDescription,
   ContextProviderName,
   ContextSubmenuItemWithProvider,
-} from "workbench/runtime/core/index.js";
-import { deduplicateArray, splitCamelCaseAndNonAlphaNumeric } from "workbench/runtime/core/util";
+} from "agent/runtime/core/index.js";
+import { deduplicateArray, splitCamelCaseAndNonAlphaNumeric } from "agent/runtime/core/util";
 import MiniSearch, { SearchResult } from "minisearch";
 import {
   createContext,

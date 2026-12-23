@@ -1,17 +1,17 @@
-import { ChatMessage, IDE, PromptLog } from "workbench/runtime/core/index.js";
+import { ChatMessage, IDE, PromptLog } from "agent/runtime/core/index.js";
 
 import {
   FromWebviewProtocol,
   ToCoreProtocol,
   ToWebviewProtocol,
-} from "workbench/runtime/core/protocol";
-import { Message } from "workbench/runtime/core/protocol/messenger";
-import { MessageIde } from "workbench/runtime/core/protocol/messenger/messageIde";
+} from "agent/runtime/core/protocol";
+import { Message } from "agent/runtime/core/protocol/messenger";
+import { MessageIde } from "agent/runtime/core/protocol/messenger/messageIde";
 import {
   GeneratorReturnType,
   GeneratorYieldType,
   WebviewSingleProtocolMessage,
-} from "workbench/runtime/core/protocol/util";
+} from "agent/runtime/core/protocol/util";
 import { IHostBridge } from "./HostBridge";
 
 type MockResponses = Partial<{
