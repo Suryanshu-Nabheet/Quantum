@@ -1,5 +1,5 @@
 import { CheckIcon, PlayIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { ApplyState } from "workbench/runtime/core/index.js";
+import { ApplyState } from "agent/runtime/core/index.js";
 import { getMetaKeyLabel } from "../../../util";
 import Spinner from "../../gui/Spinner";
 import { ToolTip } from "../../gui/Tooltip";

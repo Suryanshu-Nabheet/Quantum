@@ -1,4 +1,4 @@
-import { SymbolWithRange } from "workbench/runtime/core/index.js";
+import { SymbolWithRange } from "agent/runtime/core/index.js";
 import { useContext, useMemo } from "react";
 import { HostBridgeContext } from "../../context/HostBridge";
 import { ToolTip } from "../gui/Tooltip";

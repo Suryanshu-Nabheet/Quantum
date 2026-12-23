@@ -1,4 +1,4 @@
-import { getLastNPathParts } from "workbench/runtime/core/util/uri";
+import { getLastNPathParts } from "agent/runtime/core/util/uri";
 import { MouseEventHandler } from "react";
 import { ToolTip } from "../../gui/Tooltip";
 

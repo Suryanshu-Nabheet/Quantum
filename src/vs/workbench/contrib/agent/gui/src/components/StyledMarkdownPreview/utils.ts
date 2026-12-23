@@ -1,4 +1,4 @@
-import { RangeInFileWithContents, SymbolWithRange } from "workbench/runtime/core/index.js";
+import { RangeInFileWithContents, SymbolWithRange } from "agent/runtime/core/index.js";
 
 const terminalLanguages = ["bash", "sh"];
 const commonTerminalCommands = [

@@ -1,5 +1,5 @@
-import { RangeInFile } from "workbench/runtime/core/index.js";
-import { findUriInDirs, getUriPathBasename } from "workbench/runtime/core/util/uri";
+import { RangeInFile } from "agent/runtime/core/index.js";
+import { findUriInDirs, getUriPathBasename } from "agent/runtime/core/util/uri";
 import { useContext } from "react";
 import { HostBridgeContext } from "../../context/HostBridge";
 import FileIcon from "../FileIcon";

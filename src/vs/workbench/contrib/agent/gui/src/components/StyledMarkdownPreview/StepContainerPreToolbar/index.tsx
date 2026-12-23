@@ -1,6 +1,6 @@
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { inferResolvedUriFromRelativePath } from "workbench/runtime/core/util/ideUtils";
-import { renderContextItems } from "workbench/runtime/core/util/messageContent";
+import { inferResolvedUriFromRelativePath } from "agent/runtime/core/util/ideUtils";
+import { renderContextItems } from "agent/runtime/core/util/messageContent";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { HostBridgeContext } from "../../../context/HostBridge";
 import { useHostBridgeRequest } from "../../../hooks/useHostBridgeRequest";
