@@ -1,14 +1,5 @@
-import Handlebars from "handlebars";
-import {
-  BaseCompletionOptions,
-  IdeSettings,
-  ILLM,
-  ILLMLogger,
-  JSONModelDescription,
-  LLMOptions,
-} from "../..";
-import { renderTemplatedString } from "../../util/handlebars/renderTemplatedString";
-import { BaseLLM } from "../index";
+import type { LLMOptions } from "../..";
+import type { BaseLLM } from "../index";
 
 type LLMClass = {
   providerName: string;
@@ -77,26 +68,28 @@ const providerLoaders: Record<string, ProviderLoader> = {
   zai: async () => (await import("./zAI")).default,
 };
 
-const loadedProviders = new Map<string, Promise<LLMClass | undefined>>();
+const loadedProviders = new Map<string, Promise<LLMClass>>();
 
 export async function getLLMClass(providerName: string): Promise<LLMClass | undefined> {
   const key = providerName.toLowerCase();
   let loader = loadedProviders.get(key);
   if (!loader) {
-    const load = providerLoaders[key];
-    loader = load
+    const load = Object.hasOwn(providerLoaders, key) ? providerLoaders[key] : undefined;
+    if (!load && !key.startsWith("custom-openai-")) {
+      return undefined;
+    }
+    loader = (load
       ? load()
-      : key.startsWith("custom-openai-")
-        ? import("./OpenAI").then(({ default: OpenAI }) => {
-            return class CustomOpenAI extends OpenAI {
-              static override providerName = key;
-            };
-          })
-        : Promise.resolve(undefined);
+      : import("./OpenAI").then(({ default: OpenAI }) => {
+          return class CustomOpenAI extends OpenAI {
+            static override providerName = key;
+          };
+        })
+    ).catch(error => {
+      loadedProviders.delete(key);
+      throw error;
+    });
     loadedProviders.set(key, loader);
   }
   return loader;
 }
-
-// Kept for consumers that explicitly need the complete provider inventory.
-export { LLMClasses } from "./all";
