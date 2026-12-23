@@ -1,4 +1,4 @@
-import { BaseSessionMetadata } from "workbench/runtime/core/index.js";
+import { BaseSessionMetadata } from "agent/runtime/core/index.js";
 
 import MiniSearch from "minisearch";
 import React, {

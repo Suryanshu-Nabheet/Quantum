@@ -3,9 +3,9 @@ import {
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
-import { BaseSessionMetadata } from "workbench/runtime/core/index.js";
+import { BaseSessionMetadata } from "agent/runtime/core/index.js";
 
-import { getUriPathBasename } from "workbench/runtime/core/util/uri";
+import { getUriPathBasename } from "agent/runtime/core/util/uri";
 import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "..";
