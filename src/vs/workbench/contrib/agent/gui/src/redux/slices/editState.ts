@@ -1,7 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { JSONContent } from "@tiptap/core";
-import { ApplyState, MessageModes, SetCodeToEditPayload } from "workbench/runtime/core/index.js";
-import { EDIT_MODE_STREAM_ID } from "workbench/runtime/core/edit/constants";
+import { ApplyState, MessageModes, SetCodeToEditPayload } from "agent/runtime/core/index.js";
+import { EDIT_MODE_STREAM_ID } from "agent/runtime/core/edit/constants";
 
 export interface EditState {
   // Array because of previous multi-file edit functionality

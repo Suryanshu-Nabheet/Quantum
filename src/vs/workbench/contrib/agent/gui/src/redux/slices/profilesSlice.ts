@@ -1,6 +1,6 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { SlashCommandDescWithSource } from "workbench/runtime/core/index.js";
-import { ProfileDescription } from "workbench/runtime/core/config/ProfileLifecycleManager";
+import { SlashCommandDescWithSource } from "agent/runtime/core/index.js";
+import { ProfileDescription } from "agent/runtime/core/config/ProfileLifecycleManager";
 
 const DEFAULT_SLASH_COMMANDS_BOOKMARKS_COUNT = 5;
 

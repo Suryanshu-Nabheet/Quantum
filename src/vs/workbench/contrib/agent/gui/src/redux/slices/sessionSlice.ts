@@ -28,20 +28,20 @@ import {
   TodoItem,
   ToolCallDelta,
   ToolCallState,
-} from "workbench/runtime/core/index.js";
+} from "agent/runtime/core/index.js";
 
-import { appendStreamedAssistantText } from "workbench/runtime/core/llm/streamContinuation";
-import { mergeReasoningDetails } from "workbench/runtime/core/llm/openaiTypeConverters";
-import { stripMarkdownJsonToolCallFromAssistantText } from "workbench/runtime/core/tools/markdownJsonToolCall";
-import { NEW_SESSION_TITLE } from "workbench/runtime/core/util/constants";
+import { appendStreamedAssistantText } from "agent/runtime/core/llm/streamContinuation";
+import { mergeReasoningDetails } from "agent/runtime/core/llm/openaiTypeConverters";
+import { stripMarkdownJsonToolCallFromAssistantText } from "agent/runtime/core/tools/markdownJsonToolCall";
+import { NEW_SESSION_TITLE } from "agent/runtime/core/util/constants";
 import {
   renderChatMessage,
   renderContextItems,
-} from "workbench/runtime/core/util/messageContent";
+} from "agent/runtime/core/util/messageContent";
 import { v4 as uuidv4 } from "uuid";
 import { QueuedMessage } from "../util/messageQueue";
 import { type InlineErrorMessageType } from "../../components/mainInput/InlineErrorMessage";
-import type { AgentChatHistoryItemWithMessageId } from "workbench/common/agentSessionStore";
+import type { AgentChatHistoryItemWithMessageId } from "agent/common/agentSessionStore";
 import { toolCallCtxItemToCtxItemWithId } from "../../pages/gui/ToolCallDiv/utils";
 import { addToolCallDeltaToState, isEditTool } from "../../util/toolCallState";
 import { RootState } from "../store";

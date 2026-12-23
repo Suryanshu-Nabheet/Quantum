@@ -1,6 +1,6 @@
-import { ConfigResult, ConfigValidationError } from "workbench/runtime/services/agent-config/index.js";
+import { ConfigResult, ConfigValidationError } from "agent/runtime/services/agent-config/index.js";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import type { BrowserSerializedAgentConfig, ModelDescription } from "workbench/runtime/core/index.js";
+import type { BrowserSerializedAgentConfig, ModelDescription } from "agent/runtime/core/index.js";
 export type ConfigState = {
   configError: ConfigValidationError[] | undefined;
   config: BrowserSerializedAgentConfig;

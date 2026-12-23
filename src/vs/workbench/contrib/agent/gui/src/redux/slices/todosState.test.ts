@@ -1,4 +1,4 @@
-import type { TodoItem } from "workbench/runtime/core/index.js";
+import type { TodoItem } from "agent/runtime/core/index.js";
 import { describe, expect, it } from "vitest";
 import sessionReducer, {
   INITIAL_SESSION_STATE,
