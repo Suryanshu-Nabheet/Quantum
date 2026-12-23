@@ -1,6 +1,6 @@
-import { ToolCallDelta } from "workbench/runtime/core/index.js";
-import { createRuleBlock } from "workbench/runtime/core/tools/definitions/createRuleBlock";
-import { CreateRuleBlockArgs } from "workbench/runtime/core/tools/implementations/createRuleBlock";
+import { ToolCallDelta } from "agent/runtime/core/index.js";
+import { createRuleBlock } from "agent/runtime/core/tools/definitions/createRuleBlock";
+import { CreateRuleBlockArgs } from "agent/runtime/core/tools/implementations/createRuleBlock";
 import { useCallback, useContext, useState } from "react";
 import { HostBridgeContext } from "../../context/HostBridge";
 import { useAppSelector } from "../../redux/hooks";
