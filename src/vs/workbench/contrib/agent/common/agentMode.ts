@@ -3,8 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { ViewContainer, ViewContainerLocation } from '../../../../common/views.js';
-import { AGENT_GUI_VIEW_ID, AGENT_VIEW_CONTAINER_ID } from '../../shared/ids.js';
+import { ViewContainer, ViewContainerLocation } from '../../../common/views.js';
+import { AGENT_GUI_VIEW_ID, AGENT_VIEW_CONTAINER_ID } from '../shared/ids.js';
 
 export { AGENT_GUI_VIEW_ID, AGENT_VIEW_CONTAINER_ID };
 
