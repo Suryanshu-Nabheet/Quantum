@@ -141,8 +141,10 @@
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	padding: 10px 10px 8px;
+	padding: 10px 10px 10px;
 	flex: 0 0 auto;
+	position: relative;
+	z-index: 3;
 	background-color: var(--vscode-sideBar-background);
 	border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
 }
@@ -153,10 +155,10 @@
 	justify-content: center;
 	gap: 6px;
 	width: 100%;
-	height: 32px;
-	border-radius: 7px;
-	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 15%, transparent);
-	background-color: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+	height: 30px;
+	border-radius: 6px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	background-color: color-mix(in srgb, var(--vscode-foreground) 3%, transparent);
 	color: var(--vscode-foreground);
 	font: inherit;
 	font-size: 12px;
@@ -167,8 +169,8 @@
 }
 
 .monaco-workbench .agent-manager-new-btn:hover {
-	background-color: color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
-	border-color: color-mix(in srgb, var(--vscode-foreground) 24%, transparent);
+	background-color: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+	border-color: color-mix(in srgb, var(--vscode-foreground) 20%, transparent);
 }
 
 .monaco-workbench .agent-manager-search {
@@ -178,23 +180,23 @@
 	width: 100%;
 	height: 26px;
 	border-radius: 6px;
-	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
-	background-color: color-mix(in srgb, var(--vscode-foreground) 3%, transparent);
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
+	background-color: transparent;
 	box-sizing: border-box;
 	transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .monaco-workbench .agent-manager-search:focus-within {
-	border-color: var(--vscode-focusBorder);
-	background-color: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+	border-color: color-mix(in srgb, var(--vscode-foreground) 26%, transparent);
+	background-color: color-mix(in srgb, var(--vscode-foreground) 3%, transparent);
 }
 
 .monaco-workbench .agent-manager-search-icon {
 	position: absolute;
-	left: 7px;
-	font-size: 12px;
+	left: 8px;
+	font-size: 11px;
 	color: var(--vscode-descriptionForeground);
-	opacity: 0.75;
+	opacity: 0.65;
 	pointer-events: none;
 }
 
@@ -213,13 +215,13 @@
 
 .monaco-workbench .agent-manager-search-input::placeholder {
 	color: var(--vscode-input-placeholderForeground, var(--vscode-descriptionForeground));
-	opacity: 0.75;
+	opacity: 0.65;
 }
 
 .monaco-workbench .agent-manager-search-clear {
 	position: absolute;
 	right: 5px;
-	font-size: 12px;
+	font-size: 11px;
 	width: 16px;
 	height: 16px;
 	display: inline-flex;
@@ -240,7 +242,8 @@
 	min-height: 0;
 	overflow-y: auto;
 	overflow-x: hidden;
-	padding: 2px 8px 12px;
+	overscroll-behavior: contain;
+	padding: 0 8px 16px;
 	scrollbar-width: thin;
 }
 
@@ -248,7 +251,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 1px;
-	margin-bottom: 6px;
+	margin-bottom: 8px;
 }
 
 .monaco-workbench .agent-manager-section-label {
@@ -258,7 +261,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 8px 8px 5px;
+	padding: 10px 8px 6px;
+	margin: 0;
 	font-size: 10px;
 	font-weight: 600;
 	letter-spacing: 0.05em;
@@ -270,20 +274,20 @@
 .monaco-workbench .agent-manager-section-count {
 	font-size: 10px;
 	font-weight: 500;
-	opacity: 0.6;
+	opacity: 0.55;
 }
 
 .monaco-workbench .agent-manager-row {
 	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 7px 8px;
+	gap: 9px;
+	padding: 6px 8px;
 	border-radius: 6px;
 	font-size: 12.5px;
-	line-height: 16px;
+	line-height: 17px;
 	color: var(--vscode-foreground);
-	opacity: 0.82;
+	opacity: 0.78;
 	cursor: pointer;
 	transition: background-color 100ms ease, opacity 100ms ease;
 }
@@ -295,41 +299,49 @@
 
 .monaco-workbench .agent-manager-row.is-active {
 	opacity: 1;
-	background-color: color-mix(in srgb, var(--vscode-foreground) 11%, transparent);
+	background-color: color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
 	font-weight: 500;
 }
 
-.monaco-workbench .agent-manager-row.is-active::before {
-	content: '';
-	position: absolute;
-	left: 2px;
-	top: 6px;
-	bottom: 6px;
-	width: 2.5px;
-	border-radius: 2px;
-	background-color: var(--vscode-textLink-foreground, var(--vscode-focusBorder));
-}
-
+/* Cursor-style quiet minimal status indicators */
 .monaco-workbench .agent-manager-row-status {
-	flex: 0 0 14px;
-	width: 14px;
-	font-size: 13px;
+	flex: 0 0 12px;
+	width: 12px;
+	height: 12px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 }
 
 .monaco-workbench .agent-manager-row-status.is-running {
-	color: var(--vscode-textLink-foreground, var(--vscode-progressBar-background));
+	font-size: 12px;
+	color: var(--vscode-textLink-foreground, var(--vscode-focusBorder));
 }
 
-.monaco-workbench .agent-manager-row-status.is-done {
-	color: var(--vscode-testing-iconPassed, var(--vscode-charts-green, #3fb950));
+.monaco-workbench .agent-manager-row-status.is-done::before {
+	content: '';
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background-color: color-mix(in srgb, var(--vscode-foreground) 42%, transparent);
+}
+
+.monaco-workbench .agent-manager-row-status.is-idle::before {
+	content: '';
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	border: 1.5px solid color-mix(in srgb, var(--vscode-foreground) 32%, transparent);
+	box-sizing: border-box;
+}
+
+.monaco-workbench .agent-manager-row.is-active .agent-manager-row-status.is-done::before {
+	background-color: var(--vscode-foreground);
 	opacity: 0.8;
 }
 
-.monaco-workbench .agent-manager-row-status.is-idle {
-	color: var(--vscode-descriptionForeground);
+.monaco-workbench .agent-manager-row.is-active .agent-manager-row-status.is-idle::before {
+	border-color: var(--vscode-foreground);
 	opacity: 0.7;
 }
 
@@ -353,8 +365,8 @@
 .monaco-workbench .agent-manager-row-age {
 	font-size: 11px;
 	color: var(--vscode-descriptionForeground);
-	opacity: 0.75;
-	transition: opacity 100ms ease;
+	opacity: 0.65;
+	transition: opacity 80ms ease;
 }
 
 .monaco-workbench .agent-manager-row:hover .agent-manager-row-age {
@@ -371,7 +383,7 @@
 	gap: 2px;
 	opacity: 0;
 	pointer-events: none;
-	transition: opacity 100ms ease;
+	transition: opacity 80ms ease;
 }
 
 .monaco-workbench .agent-manager-row:hover .agent-manager-row-actions {
@@ -386,15 +398,15 @@
 	align-items: center;
 	justify-content: center;
 	border-radius: 4px;
-	font-size: 12px;
-	opacity: 0.72;
+	font-size: 11px;
+	opacity: 0.68;
 	color: var(--vscode-foreground);
-	transition: opacity 100ms ease, background-color 100ms ease;
+	transition: opacity 80ms ease, background-color 80ms ease;
 }
 
 .monaco-workbench .agent-manager-row-action:hover {
 	opacity: 1;
-	background-color: color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+	background-color: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
 }
 
 .monaco-workbench .agent-manager-row-pin.is-pinned {
@@ -403,10 +415,10 @@
 }
 
 .monaco-workbench .agent-manager-empty {
-	padding: 16px 10px;
+	padding: 20px 10px;
 	font-size: 12px;
 	color: var(--vscode-descriptionForeground);
-	opacity: 0.72;
+	opacity: 0.68;
 	text-align: center;
 }
 

@@ -222,14 +222,45 @@ export class AgentManagerPart extends Part implements ISerializableView {
 			icon.className = 'agent-manager-row-status is-running codicon codicon-loading codicon-modifier-spin';
 			icon.title = 'Running';
 		} else if (status === 'done') {
-			icon.className = 'agent-manager-row-status is-done codicon codicon-pass';
+			icon.className = 'agent-manager-row-status is-done';
 			icon.title = 'Completed';
 		} else {
-			icon.className = 'agent-manager-row-status is-idle codicon codicon-sparkle';
+			icon.className = 'agent-manager-row-status is-idle';
 			icon.title = 'New agent';
 		}
 		return icon;
 	}
+
+	private applyRowState(
+		entry: { row: HTMLElement; statusEl: HTMLElement; titleEl: HTMLElement; ageEl: HTMLElement },
+		item: IAgentManagerSessionItem,
+		isPinnedGroup: boolean
+	): void {
+		const { row, statusEl, titleEl, ageEl } = entry;
+		row.classList.toggle('is-active', item.isActive);
+		row.classList.toggle('is-pinned', isPinnedGroup);
+		row.title = item.title;
+		if (item.status === 'running') {
+			statusEl.className = 'agent-manager-row-status is-running codicon codicon-loading codicon-modifier-spin';
+			statusEl.title = 'Running';
+		} else if (item.status === 'done') {
+			statusEl.className = 'agent-manager-row-status is-done';
+			statusEl.title = 'Completed';
+		} else {
+			statusEl.className = 'agent-manager-row-status is-idle';
+			statusEl.title = 'New agent';
+		}
+		if (titleEl.textContent !== item.title) {
+			titleEl.textContent = item.title;
+		}
+		const nextAge = this.formatRelativeAge(item.dateCreated);
+		if (ageEl.textContent !== nextAge) {
+			ageEl.textContent = nextAge;
+		}
+	}
+
+	private structureSignature = '';
+	private rowById = new Map<string, { row: HTMLElement; statusEl: HTMLElement; titleEl: HTMLElement; ageEl: HTMLElement }>();
 
 	private renderSessions(sessions: readonly IAgentManagerSessionItem[]): void {
 		const listEl = this.listElement;
@@ -243,11 +274,26 @@ export class AgentManagerPart extends Part implements ISerializableView {
 			return;
 		}
 		this.signature = signature;
-		this.clearRowListeners();
 
 		const filtered = query
 			? sessions.filter(s => s.title.toLowerCase().includes(query))
 			: sessions;
+
+		// Fast in-place update when order/grouping hasn't changed (no DOM churn, no scroll jitter)
+		const structureSig = `${query}|${pinnedKey}|${filtered.map(s => s.id).join(',')}`;
+		if (structureSig === this.structureSignature && this.rowById.size === filtered.length && filtered.length > 0 && listEl.isConnected) {
+			for (const item of filtered) {
+				const existingRow = this.rowById.get(item.id);
+				if (existingRow) {
+					this.applyRowState(existingRow, item, this.pinnedIds.has(item.id));
+				}
+			}
+			return;
+		}
+
+		this.structureSignature = structureSig;
+		this.rowById.clear();
+		this.clearRowListeners();
 
 		if (filtered.length === 0) {
 			const empty = document.createElement('div');
@@ -360,6 +406,7 @@ export class AgentManagerPart extends Part implements ISerializableView {
 					() => onPinClick.dispose(),
 					() => onDelClick.dispose(),
 				);
+				this.rowById.set(item.id, { row, statusEl: statusIcon, titleEl, ageEl });
 				section.append(row);
 			}
 
