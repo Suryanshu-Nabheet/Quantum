@@ -2185,6 +2185,18 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 					width: targetSideBarWidth,
 				});
 			}
+			// If an editor is open, also cap Agent so the editor isn't crushed by the newly opened Explorer.
+			if (this.mainPartEditorService.editors.length > 0 && this.isVisible(Parts.AUXILIARYBAR_PART)) {
+				const availableWidth = this.getAvailableWorkspaceWidthForAgent();
+				const maxSplitAuxWidth = Math.max(this.auxiliaryBarPartView.minimumWidth, Math.round(availableWidth * 0.48));
+				const currentAuxWidth = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).width;
+				if (currentAuxWidth > maxSplitAuxWidth) {
+					this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
+						height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
+						width: maxSplitAuxWidth,
+					});
+				}
+			}
 		}
 
 		if (this.isAgentModeFullSurfaceAllowed() && this.mainPartEditorService.editors.length === 0) {
