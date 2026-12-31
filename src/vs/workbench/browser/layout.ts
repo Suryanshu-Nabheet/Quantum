@@ -600,9 +600,11 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		// Menubar visibility
 		this.updateMenubarVisibility(!!skipLayout);
 
-		// Centered Layout
+		// Centered Layout & Agent/Editor mode initialization (runs after ALL parts finish restoring)
 		this.editorGroupService.whenRestored.then(() => {
 			this.centerMainEditorLayout(this.stateModel.getRuntimeValue(LayoutStateKeys.MAIN_EDITOR_CENTERED), skipLayout);
+		});
+		this.whenRestored.then(() => {
 			this.initAgentModeEditorAutoVisibility();
 		});
 	}
@@ -689,7 +691,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	private getModeLayoutStorageKey(mode: 'agent' | 'editor'): string {
-		return `quantum.layout.mode.v3.${mode}`;
+		return `quantum.layout.mode.v4.${mode}`;
 	}
 
 	private readModeLayoutSnapshot(mode: 'agent' | 'editor'): {
@@ -903,6 +905,39 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			resetLayout: Boolean(this.layoutOptions?.resetLayout)
 		});
 		this.lastAppliedSideBarPosition = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON);
+
+		// Pre-apply the active mode's visibility/size snapshot before createGridDescriptor()
+		// so the very first frame on launch/reload matches the active mode with zero flash.
+		const initialMode = this.lastAppliedSideBarPosition === Position.RIGHT ? 'agent' : 'editor';
+		const initialSnapshot = this.readModeLayoutSnapshot(initialMode);
+		if (initialMode === 'agent') {
+			this.stateModel.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_HIDDEN, false);
+			this.stateModel.setRuntimeValue(LayoutStateKeys.SIDEBAR_HIDDEN, initialSnapshot?.sideBarHidden ?? true);
+			this.stateModel.setRuntimeValue(LayoutStateKeys.ACTIVITYBAR_HIDDEN, initialSnapshot?.activityBarHidden ?? true);
+			if (initialSnapshot?.sideBarWidth) {
+				this.stateModel.setInitializationValue(LayoutStateKeys.SIDEBAR_SIZE, initialSnapshot.sideBarWidth);
+			}
+		} else {
+			this.stateModel.setRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN, false);
+			if (initialSnapshot?.sideBarHidden !== undefined) {
+				this.stateModel.setRuntimeValue(LayoutStateKeys.SIDEBAR_HIDDEN, initialSnapshot.sideBarHidden);
+			}
+			if (initialSnapshot?.activityBarHidden !== undefined) {
+				this.stateModel.setRuntimeValue(LayoutStateKeys.ACTIVITYBAR_HIDDEN, initialSnapshot.activityBarHidden);
+			}
+			if (initialSnapshot?.panelHidden !== undefined) {
+				this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_HIDDEN, initialSnapshot.panelHidden);
+			}
+			if (initialSnapshot?.auxiliaryBarHidden !== undefined) {
+				this.stateModel.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_HIDDEN, initialSnapshot.auxiliaryBarHidden);
+			}
+			if (initialSnapshot?.sideBarWidth) {
+				this.stateModel.setInitializationValue(LayoutStateKeys.SIDEBAR_SIZE, initialSnapshot.sideBarWidth);
+			}
+			if (initialSnapshot?.auxiliaryBarWidth) {
+				this.stateModel.setInitializationValue(LayoutStateKeys.AUXILIARYBAR_SIZE, initialSnapshot.auxiliaryBarWidth);
+			}
+		}
 
 		this._register(this.stateModel.onDidChangeState(change => {
 			if (change.key === LayoutStateKeys.ACTIVITYBAR_HIDDEN) {
@@ -2878,10 +2913,11 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		};
 
 		const isAgentMode = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) === Position.RIGHT;
+		const agentSnapshot = isAgentMode ? this.readModeLayoutSnapshot('agent') : undefined;
 		const agentManagerNode: ISerializedLeafNode = {
 			type: 'leaf',
 			data: { type: Parts.AGENT_MANAGER_PART },
-			size: AgentManagerPart.DEFAULT_WIDTH,
+			size: agentSnapshot?.agentManagerWidth ?? AgentManagerPart.DEFAULT_WIDTH,
 			visible: isAgentMode && this.isVisible(Parts.AUXILIARYBAR_PART)
 		};
 
