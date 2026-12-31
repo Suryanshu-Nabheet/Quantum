@@ -614,6 +614,11 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			&& this.isVisible(Parts.AUXILIARYBAR_PART);
 	}
 
+	private hasOpenMainEditors(): boolean {
+		return this.editorGroupService.mainPart.groups.some(group => group.count > 0)
+			|| this.mainPartEditorService.editors.length > 0;
+	}
+
 	private initAgentModeEditorAutoVisibility(): void {
 		if (this.agentModeAutoVisibilityInitialized) {
 			return;
@@ -621,7 +626,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.agentModeAutoVisibilityInitialized = true;
 		const sync = () => this.syncAgentModeEditorVisibility();
 		this._register(this.mainPartEditorService.onDidVisibleEditorsChange(sync));
-		this._register(this.mainPartEditorService.onDidCloseEditor(sync));
+		this._register(this.mainPartEditorService.onDidCloseEditor(() => {
+			sync();
+			queueMicrotask(sync);
+		}));
 		const initialMode = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) === Position.RIGHT ? 'agent' : 'editor';
 		this.restoreModeLayoutSnapshot(initialMode);
 	}
@@ -669,11 +677,12 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		if (this.inMaximizedAuxiliaryBarTransition || !this.isVisible(Parts.AUXILIARYBAR_PART)) {
 			return;
 		}
-		const hasEditors = this.mainPartEditorService.editors.length > 0;
+		const hasEditors = this.hasOpenMainEditors();
 		if (!hasEditors) {
-			this.setPanelHidden(true, true);
 			this.setEditorHidden(true);
-			this.expandAgentToFullWidth();
+			if (!this.isVisible(Parts.PANEL_PART)) {
+				this.expandAgentToFullWidth();
+			}
 		} else if (!this.isVisible(Parts.EDITOR_PART, mainWindow)) {
 			// Opening a file in Agent mode should show the editor cleanly without auto-popping Terminal.
 			this.setPanelHidden(true, true);
@@ -719,7 +728,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			return;
 		}
 		const existing = this.readModeLayoutSnapshot(mode);
-		const hasEditors = this.mainPartEditorService.editors.length > 0;
+		const hasEditors = this.hasOpenMainEditors();
 		const canSaveAuxWidth = (mode === 'editor' || hasEditors) && this.isVisible(Parts.AUXILIARYBAR_PART);
 		const snapshot = {
 			sideBarHidden: !this.isVisible(Parts.SIDEBAR_PART),
@@ -753,7 +762,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 					width: saved?.agentManagerWidth ?? AgentManagerPart.DEFAULT_WIDTH,
 				});
 			}
-			const hasEditors = this.mainPartEditorService.editors.length > 0;
+			const hasEditors = this.hasOpenMainEditors();
 			if (!hasEditors) {
 				this.setPanelHidden(true, true);
 				this.setEditorHidden(true);
@@ -2095,7 +2104,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	private setActivityBarHidden(hidden: boolean): void {
 		this.stateModel.setRuntimeValue(LayoutStateKeys.ACTIVITYBAR_HIDDEN, hidden);
 		this.workbenchGrid.setViewVisible(this.activityBarPartView, !hidden);
-		if (this.isAgentModeFullSurfaceAllowed() && this.mainPartEditorService.editors.length === 0) {
+		if (this.isAgentModeFullSurfaceAllowed() && !this.hasOpenMainEditors() && !this.isVisible(Parts.PANEL_PART)) {
 			this.expandAgentToFullWidth();
 		}
 	}
@@ -2186,7 +2195,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				});
 			}
 			// If an editor is open, also cap Agent so the editor isn't crushed by the newly opened Explorer.
-			if (this.mainPartEditorService.editors.length > 0 && this.isVisible(Parts.AUXILIARYBAR_PART)) {
+			if (this.hasOpenMainEditors() && this.isVisible(Parts.AUXILIARYBAR_PART)) {
 				const availableWidth = this.getAvailableWorkspaceWidthForAgent();
 				const maxSplitAuxWidth = Math.max(this.auxiliaryBarPartView.minimumWidth, Math.round(availableWidth * 0.48));
 				const currentAuxWidth = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).width;
@@ -2199,7 +2208,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			}
 		}
 
-		if (this.isAgentModeFullSurfaceAllowed() && this.mainPartEditorService.editors.length === 0) {
+		if (this.isAgentModeFullSurfaceAllowed() && !this.hasOpenMainEditors() && !this.isVisible(Parts.PANEL_PART)) {
 			this.expandAgentToFullWidth();
 		}
 	}
@@ -2339,6 +2348,29 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Propagate layout changes to grid
 		this.workbenchGrid.setViewVisible(this.panelPartView, !hidden);
+
+		// In Agent mode, keep empty editor area hidden when toggling Terminal so Terminal fills
+		// the full height instead of opening squashed beneath an empty watermark.
+		if (this.isAgentModeFullSurfaceAllowed()) {
+			const hasEditors = this.hasOpenMainEditors();
+			if (!hidden) {
+				if (!hasEditors) {
+					this.setEditorHidden(true);
+				} else if (isHorizontal(this.getPanelPosition())) {
+					const currentHeight = this.workbenchGrid.getViewSize(this.panelPartView).height;
+					const minComfortableHeight = Math.max(240, Math.round(this._mainContainerDimension.height * 0.34));
+					if (currentHeight < minComfortableHeight) {
+						this.workbenchGrid.resizeView(this.panelPartView, {
+							width: this.workbenchGrid.getViewSize(this.panelPartView).width,
+							height: minComfortableHeight,
+						});
+					}
+				}
+			} else if (!hasEditors) {
+				this.setEditorHidden(true);
+				this.expandAgentToFullWidth();
+			}
+		}
 
 		// If panel part becomes hidden, also hide the current active panel if any
 		let focusEditor = false;
