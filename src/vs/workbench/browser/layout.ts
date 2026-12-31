@@ -764,6 +764,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			}
 			const hasEditors = this.hasOpenMainEditors();
 			if (!hasEditors) {
+				this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, false);
 				this.setPanelHidden(true, true);
 				this.setEditorHidden(true);
 				this.expandAgentToFullWidth();
@@ -2499,6 +2500,9 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	isPanelMaximized(): boolean {
+		if (this.isAgentModeFullSurfaceAllowed() && !this.hasOpenMainEditors()) {
+			return false; // Editor is auto-hidden in editorless Agent mode, not because the panel is maximized.
+		}
 		return (
 			this.getPanelAlignment() === 'center' || 	// the workbench grid currently prevents us from supporting panel
 			!isHorizontal(this.getPanelPosition())		// maximization with non-center panel alignment
