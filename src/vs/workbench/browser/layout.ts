@@ -700,7 +700,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	private getModeLayoutStorageKey(mode: 'agent' | 'editor'): string {
-		return `quantum.layout.mode.v4.${mode}`;
+		return `quantum.layout.mode.v5.${mode}`;
 	}
 
 	private readModeLayoutSnapshot(mode: 'agent' | 'editor'): {
@@ -763,14 +763,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				});
 			}
 			const hasEditors = this.hasOpenMainEditors();
+			this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, false);
 			if (!hasEditors) {
-				this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, false);
 				this.setPanelHidden(true, true);
 				this.setEditorHidden(true);
 				this.expandAgentToFullWidth();
 			} else {
 				this.setEditorHidden(false);
-				this.setPanelHidden(saved?.panelHidden ?? true, true);
+				this.setPanelHidden(true, true);
 				if (this.isVisible(Parts.AUXILIARYBAR_PART)) {
 					const targetAuxWidth = saved?.auxiliaryBarWidth
 						?? Math.max(this.auxiliaryBarPartView.minimumWidth, Math.round(this._mainContainerDimension.width * 0.45));
@@ -2407,14 +2407,16 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			return;
 		}
 
-		// If in process of showing, toggle whether or not panel is maximized
+		// If in process of showing, toggle whether or not panel is maximized (Editor mode only)
 		if (!hidden) {
-			if (!skipLayout && isPanelMaximized !== panelOpensMaximized) {
+			if (!skipLayout && !this.isAgentModeFullSurfaceAllowed() && isPanelMaximized !== panelOpensMaximized) {
 				this.toggleMaximizedPanel();
 			}
 		} else {
-			// If in process of hiding, remember whether the panel is maximized or not
-			this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, isPanelMaximized);
+			// If in process of hiding, remember whether the panel is maximized or not (Editor mode only)
+			if (!this.isAgentModeFullSurfaceAllowed()) {
+				this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, isPanelMaximized);
+			}
 		}
 
 		if (focusEditor && this.isVisible(Parts.EDITOR_PART, mainWindow)) {
