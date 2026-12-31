@@ -647,6 +647,19 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		});
 	}
 
+	private getAvailableWorkspaceWidthForAgent(): number {
+		const managerWidth = this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART)
+			? this.workbenchGrid.getViewSize(this.agentManagerPartView).width
+			: 0;
+		const sideBarWidth = this.isVisible(Parts.SIDEBAR_PART)
+			? this.workbenchGrid.getViewSize(this.sideBarPartView).width
+			: 0;
+		const activityBarWidth = this.isVisible(Parts.ACTIVITYBAR_PART)
+			? this.workbenchGrid.getViewSize(this.activityBarPartView).width
+			: 0;
+		return Math.max(0, this._mainContainerDimension.width - managerWidth - sideBarWidth - activityBarWidth);
+	}
+
 	private syncAgentModeEditorVisibility(): void {
 		if (this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) !== Position.RIGHT) {
 			return;
@@ -660,10 +673,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.setEditorHidden(true);
 			this.expandAgentToFullWidth();
 		} else if (!this.isVisible(Parts.EDITOR_PART, mainWindow)) {
+			// Opening a file in Agent mode should show the editor cleanly without auto-popping Terminal.
+			this.setPanelHidden(true, true);
 			this.setEditorHidden(false);
 			const saved = this.readModeLayoutSnapshot('agent');
-			const targetAuxWidth = saved?.auxiliaryBarWidth
-				?? Math.max(this.auxiliaryBarPartView.minimumWidth, Math.round(this._mainContainerDimension.width * 0.45));
+			const availableWidth = this.getAvailableWorkspaceWidthForAgent();
+			const defaultSplitAuxWidth = Math.max(this.auxiliaryBarPartView.minimumWidth, Math.round(availableWidth * 0.44));
+			const maxSplitAuxWidth = Math.max(this.auxiliaryBarPartView.minimumWidth, Math.round(availableWidth * 0.52));
+			const targetAuxWidth = Math.min(saved?.auxiliaryBarWidth ?? defaultSplitAuxWidth, maxSplitAuxWidth);
 			this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
 				height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
 				width: targetAuxWidth,
@@ -2119,6 +2136,19 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			const viewletToOpen = this.paneCompositeService.getLastActivePaneCompositeId(ViewContainerLocation.Sidebar);
 			if (viewletToOpen) {
 				this.openViewContainer(ViewContainerLocation.Sidebar, viewletToOpen);
+			}
+		}
+
+		// When opening the Explorer in Agent mode, guarantee a comfortable width instead of squeezing it down.
+		if (!hidden && this.isAgentModeFullSurfaceAllowed()) {
+			const saved = this.readModeLayoutSnapshot('agent');
+			const currentWidth = this.workbenchGrid.getViewSize(this.sideBarPartView).width;
+			const targetSideBarWidth = Math.max(240, saved?.sideBarWidth ?? 250);
+			if (currentWidth < targetSideBarWidth) {
+				this.workbenchGrid.resizeView(this.sideBarPartView, {
+					height: this.workbenchGrid.getViewSize(this.sideBarPartView).height,
+					width: targetSideBarWidth,
+				});
 			}
 		}
 

@@ -141,7 +141,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	padding: 10px 10px 10px;
+	padding: 12px 12px 10px;
 	flex: 0 0 auto;
 	position: relative;
 	z-index: 3;
@@ -155,13 +155,13 @@
 	justify-content: center;
 	gap: 6px;
 	width: 100%;
-	height: 30px;
-	border-radius: 6px;
-	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
-	background-color: color-mix(in srgb, var(--vscode-foreground) 3%, transparent);
+	height: 32px;
+	border-radius: 7px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 13%, transparent);
+	background-color: color-mix(in srgb, var(--vscode-foreground) 3.5%, transparent);
 	color: var(--vscode-foreground);
 	font: inherit;
-	font-size: 12px;
+	font-size: 12.5px;
 	font-weight: 500;
 	cursor: pointer;
 	flex-shrink: 0;
@@ -169,8 +169,8 @@
 }
 
 .monaco-workbench .agent-manager-new-btn:hover {
-	background-color: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
-	border-color: color-mix(in srgb, var(--vscode-foreground) 20%, transparent);
+	background-color: color-mix(in srgb, var(--vscode-foreground) 8.5%, transparent);
+	border-color: color-mix(in srgb, var(--vscode-foreground) 22%, transparent);
 }
 
 .monaco-workbench .agent-manager-search {
@@ -178,7 +178,7 @@
 	display: flex;
 	align-items: center;
 	width: 100%;
-	height: 26px;
+	height: 28px;
 	border-radius: 6px;
 	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
 	background-color: transparent;
@@ -243,15 +243,25 @@
 	overflow-y: auto;
 	overflow-x: hidden;
 	overscroll-behavior: contain;
-	padding: 0 8px 16px;
+	padding: 0 10px 18px;
 	scrollbar-width: thin;
+	scrollbar-color: transparent transparent;
+}
+
+.monaco-workbench .agent-manager-list:hover {
+	scrollbar-color: color-mix(in srgb, var(--vscode-foreground) 18%, transparent) transparent;
 }
 
 .monaco-workbench .agent-manager-section {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
-	margin-bottom: 8px;
+	gap: 2px;
+	margin-bottom: 10px;
+}
+
+.monaco-workbench .agent-manager-section + .agent-manager-section {
+	border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+	padding-top: 4px;
 }
 
 .monaco-workbench .agent-manager-section-label {
@@ -265,7 +275,7 @@
 	margin: 0;
 	font-size: 10px;
 	font-weight: 600;
-	letter-spacing: 0.05em;
+	letter-spacing: 0.06em;
 	text-transform: uppercase;
 	color: var(--vscode-descriptionForeground);
 	background-color: var(--vscode-sideBar-background);
@@ -274,7 +284,7 @@
 .monaco-workbench .agent-manager-section-count {
 	font-size: 10px;
 	font-weight: 500;
-	opacity: 0.55;
+	opacity: 0.5;
 }
 
 .monaco-workbench .agent-manager-row {
@@ -282,12 +292,12 @@
 	display: flex;
 	align-items: center;
 	gap: 9px;
-	padding: 6px 8px;
-	border-radius: 6px;
+	padding: 7px 9px;
+	border-radius: 7px;
 	font-size: 12.5px;
-	line-height: 17px;
+	line-height: 18px;
 	color: var(--vscode-foreground);
-	opacity: 0.78;
+	opacity: 0.8;
 	cursor: pointer;
 	transition: background-color 100ms ease, opacity 100ms ease;
 }
@@ -299,7 +309,7 @@
 
 .monaco-workbench .agent-manager-row.is-active {
 	opacity: 1;
-	background-color: color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
+	background-color: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
 	font-weight: 500;
 }
 
