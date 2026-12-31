@@ -266,6 +266,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	private readonly parts = new Map<string, Part>();
 
 	private initialized = false;
+	private lastAppliedSideBarPosition: Position | undefined;
 	private workbenchGrid!: SerializableGrid<ISerializableView>;
 
 	private titleBarPartView!: ISerializableView;
@@ -784,8 +785,9 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	private setSideBarPosition(position: Position): void {
-		const previousPosition = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON);
-		if (previousPosition !== position) {
+		const previousPosition = this.lastAppliedSideBarPosition ?? this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON);
+		const modeChanged = previousPosition !== position;
+		if (modeChanged) {
 			this.saveModeLayoutSnapshot(previousPosition === Position.RIGHT ? 'agent' : 'editor');
 		}
 
@@ -798,6 +800,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		const panelPosition = this.getPanelPosition();
 
 		this.stateModel.setRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON, position);
+		this.lastAppliedSideBarPosition = position;
 
 		// Adjust CSS
 		const activityBarContainer = assertReturnsDefined(activityBar.getContainer());
@@ -820,7 +823,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		// Move activity bar and side bars
 		this.adjustPartPositions(position, panelAlignment, panelPosition);
 
-		if (previousPosition !== position) {
+		if (modeChanged) {
 			this.restoreModeLayoutSnapshot(position === Position.RIGHT ? 'agent' : 'editor');
 		}
 	}
@@ -878,6 +881,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			mainContainerDimension: this._mainContainerDimension,
 			resetLayout: Boolean(this.layoutOptions?.resetLayout)
 		});
+		this.lastAppliedSideBarPosition = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON);
 
 		this._register(this.stateModel.onDidChangeState(change => {
 			if (change.key === LayoutStateKeys.ACTIVITYBAR_HIDDEN) {
