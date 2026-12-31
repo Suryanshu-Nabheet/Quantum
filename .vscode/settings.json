@@ -75,6 +75,17 @@
 		// "src/vs/sessions/**": true
 	},
 	// --- Search ---
+	"files.watcherExclude": {
+		"**/.git/objects/**": true,
+		"**/.git/subtree-cache/**": true,
+		"**/node_modules/**": true,
+		"out/**": true,
+		"out-build/**": true,
+		"out-vscode/**": true,
+		"out-vscode-reh/**": true,
+		".build/**": true,
+		"cli/target/**": true
+	},
 	"search.exclude": {
 		"**/node_modules": true,
 		"cli/target/**": true,
