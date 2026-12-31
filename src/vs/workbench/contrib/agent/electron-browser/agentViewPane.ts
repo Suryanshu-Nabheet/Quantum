@@ -92,9 +92,9 @@ export class AgentViewPane extends ViewPane {
 		}));
 	}
 
-	private sendActiveThemeToGui(): void {
+	private getActiveColorThemePayload(): { rules: { token: string; foreground: string }[] } {
 		const colorTheme = this.workbenchThemeService.getColorTheme();
-		const rules: { token: string; foreground?: string }[] = [];
+		const rules: { token: string; foreground: string }[] = [];
 		for (const rule of colorTheme.tokenColors) {
 			const foreground = rule.settings?.foreground;
 			if (!foreground || !rule.scope) {
@@ -105,10 +105,16 @@ export class AgentViewPane extends ViewPane {
 				rules.push({ token: scope, foreground });
 			}
 		}
+		return { rules };
+	}
+
+	private sendActiveThemeToGui(): void {
+		const messageId = generateUuid();
+		this.trackMessageAck(this.pendingWorkbenchGuiAcks, messageId);
 		this.postOrQueueGuiMessage({
 			messageType: 'setTheme',
-			messageId: generateUuid(),
-			data: { theme: { rules } },
+			messageId,
+			data: { theme: this.getActiveColorThemePayload() },
 		});
 	}
 
@@ -175,6 +181,7 @@ export class AgentViewPane extends ViewPane {
 			title: 'Quantum Agent',
 			workspacePaths: this.workspaceContextService.getWorkspace().folders.map(folder => folder.uri.toString()),
 			page: 'sidebar',
+			fullColorTheme: this.getActiveColorThemePayload(),
 		}));
 		this.updateVisibility();
 	}

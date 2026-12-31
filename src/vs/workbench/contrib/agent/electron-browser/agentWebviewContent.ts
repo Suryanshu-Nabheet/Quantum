@@ -14,9 +14,10 @@ export interface IAgentWebviewContentOptions {
 	readonly page: 'sidebar' | 'settings' | 'diagram';
 	readonly initialRoute?: string;
 	readonly diagramSource?: string;
+	readonly fullColorTheme?: { readonly rules: readonly { readonly token: string; readonly foreground: string }[] };
 }
 
-function serializeScriptValue(value: string | readonly string[]): string {
+function serializeScriptValue(value: unknown): string {
 	return JSON.stringify(value)
 		.replace(/</g, '\\u003c')
 		.replace(/>/g, '\\u003e')
@@ -34,6 +35,9 @@ export function createAgentWebviewContent(options: IAgentWebviewContentOptions):
 		? `window.isFullScreen = true; window.initialRoute = ${serializeScriptValue(options.initialRoute ?? '/config')};`
 		: options.page === 'diagram' ? `window.agentDiagramSource = ${serializeScriptValue(options.diagramSource ?? '')};` : '';
 
+	const themeGlobal = options.fullColorTheme
+		? `window.fullColorTheme = ${serializeScriptValue(options.fullColorTheme)};`
+		: '';
 	return `<!doctype html>
 <html lang="en">
 <head>
@@ -50,6 +54,7 @@ export function createAgentWebviewContent(options: IAgentWebviewContentOptions):
 		window.vscMediaUrl = ${serializeScriptValue(mediaBaseUrl)};
 		window.workspacePaths = ${serializeScriptValue(options.workspacePaths)};
 		window.workbenchHoverDelay = 500;
+		${themeGlobal}
 		${pageGlobals}
 	</script>
 	<script type="module" nonce="${options.nonce}" src="${scriptUri}"></script>
