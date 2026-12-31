@@ -131,7 +131,8 @@ class AgentLayoutContribution extends Disposable implements IWorkbenchContributi
 	}
 
 	private applyAgentLayout(): void {
-		this.layoutService.setPartHidden(false, Parts.SIDEBAR_PART);
+		// Visibility of SIDEBAR_PART and AUXILIARYBAR_PART is owned per-mode by Layout
+		// (quantum.layout.mode.* snapshots). Do not force SIDEBAR_PART visible AfterRestored.
 		this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
 	}
 }
