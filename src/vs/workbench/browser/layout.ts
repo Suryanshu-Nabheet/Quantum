@@ -919,6 +919,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		const initialSnapshot = this.readModeLayoutSnapshot(initialMode);
 		if (initialMode === 'agent') {
 			this.stateModel.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_HIDDEN, false);
+			this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_HIDDEN, true);
+			this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, false);
 			this.stateModel.setRuntimeValue(LayoutStateKeys.SIDEBAR_HIDDEN, initialSnapshot?.sideBarHidden ?? true);
 			this.stateModel.setRuntimeValue(LayoutStateKeys.ACTIVITYBAR_HIDDEN, initialSnapshot?.activityBarHidden ?? true);
 			if (initialSnapshot?.sideBarWidth) {
