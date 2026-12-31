@@ -218,10 +218,13 @@
 		"quickInputList.focusForeground": "#2A2A2A",
 		"quickInputList.focusIconForeground": "#88C0D0",
 		"quickInputTitle.background": "#E0E0E0",
-		"scrollbar.shadow": "#000000",
+		"scrollbar.shadow": "#0000001a",
 		"scrollbarSlider.activeBackground": "#B0B0B0",
 		"scrollbarSlider.background": "#0000001c",
-		"scrollbarSlider.hoverBackground": "#0000001c",
+		"scrollbarSlider.hoverBackground": "#00000033",
+		"editorStickyScroll.background": "#FFFFFF",
+		"editorStickyScroll.border": "#E5E5E5",
+		"editorStickyScroll.shadow": "#00000014",
 		"selection.background": "#00000033",
 		"settings.dropdownBackground": "#FFFFFF",
 		"settings.dropdownBorder": "#D0D0D0",
@@ -358,7 +361,7 @@
 		"commandCenter.activeForeground": "#333333",
 		"commandCenter.inactiveForeground": "#6E6E6E",
 		"commandCenter.border": "#D4D4D4",
-		"commandCenter.activeBorder": "#00000000"
+		"commandCenter.activeBorder": "#B8B8B8"
 	},
 	"semanticTokenColors": {
 		"enumMember": {
