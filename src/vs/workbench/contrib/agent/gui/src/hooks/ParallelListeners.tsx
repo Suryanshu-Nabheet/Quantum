@@ -59,6 +59,7 @@ function ParallelListeners() {
   // Load symbols for chat on any session change
   const sessionId = useAppSelector((state) => state.session.id);
   const sessionTitle = useAppSelector((state) => state.session.title);
+  const isStreaming = useAppSelector((state) => state.session.isStreaming);
   const allSessionMetadata = useAppSelector(
     (state) => state.session.allSessionMetadata,
   );
@@ -324,8 +325,9 @@ function ParallelListeners() {
     if (openSessionIds.length === 0) {
       return;
     }
+    const safeMetadata = Array.isArray(allSessionMetadata) ? allSessionMetadata : [];
     const tabs = openSessionIds.map((id) => {
-      const meta = allSessionMetadata.find((m) => m.sessionId === id);
+      const meta = safeMetadata.find((m) => m.sessionId === id);
       const cached = sessionCacheRef.current.get(id);
       const rawTitle =
         id === sessionId
@@ -349,29 +351,44 @@ function ParallelListeners() {
 
   useEffect(() => {
     const seen = new Set<string>();
-    const sessions: { id: string; title: string; dateCreated?: string; isActive: boolean }[] = [];
+    const sessions: {
+      id: string;
+      title: string;
+      dateCreated?: string;
+      isActive: boolean;
+      status: "running" | "done" | "idle";
+    }[] = [];
+    const safeMetadata = Array.isArray(allSessionMetadata) ? allSessionMetadata : [];
     if (sessionId) {
-      const meta = allSessionMetadata.find((m) => m.sessionId === sessionId);
+      const meta = safeMetadata.find((m) => m.sessionId === sessionId);
       const rawTitle = sessionTitle || meta?.title;
+      const status: "running" | "done" | "idle" = isStreaming
+        ? "running"
+        : history.length > 0
+          ? "done"
+          : "idle";
       sessions.push({
         id: sessionId,
         title: !rawTitle || rawTitle === "New Session" ? "New Agent" : rawTitle,
         dateCreated: meta?.dateCreated,
         isActive: true,
+        status,
       });
       seen.add(sessionId);
     }
-    for (const meta of allSessionMetadata) {
+    for (const meta of safeMetadata) {
       if (seen.has(meta.sessionId)) {
         continue;
       }
       seen.add(meta.sessionId);
       const rawTitle = meta.title;
+      const hasHistory = Boolean(rawTitle && rawTitle !== "New Session");
       sessions.push({
         id: meta.sessionId,
         title: !rawTitle || rawTitle === "New Session" ? "New Agent" : rawTitle,
         dateCreated: meta.dateCreated,
         isActive: meta.sessionId === sessionId,
+        status: hasHistory ? "done" : "idle",
       });
     }
     const serialized = JSON.stringify(sessions);
@@ -380,7 +397,7 @@ function ParallelListeners() {
     }
     lastSyncedManagerRef.current = serialized;
     hostBridge.post("syncAgentManager" as any, { sessions } as any);
-  }, [sessionId, sessionTitle, allSessionMetadata, hostBridge]);
+  }, [sessionId, sessionTitle, isStreaming, history.length, allSessionMetadata, hostBridge]);
 
   const snapshotCurrentSession = useCallback(() => {
     const s = store.getState().session;

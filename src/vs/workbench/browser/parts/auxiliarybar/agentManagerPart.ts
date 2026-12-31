@@ -7,18 +7,23 @@ import { addDisposableListener, EventType, reset } from '../../../../base/browse
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { ISerializableView } from '../../../../base/browser/ui/grid/grid.js';
 import { LayoutPriority } from '../../../../base/browser/ui/splitview/splitview.js';
-import { IStorageService } from '../../../../platform/storage/common/storage.js';
+import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { SIDE_BAR_BACKGROUND, SIDE_BAR_BORDER } from '../../../common/theme.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
 import { Part } from '../../part.js';
+
+export type AgentManagerSessionStatus = 'running' | 'done' | 'idle';
 
 export interface IAgentManagerSessionItem {
 	readonly id: string;
 	readonly title: string;
 	readonly dateCreated?: string;
 	readonly isActive: boolean;
+	readonly status?: AgentManagerSessionStatus;
 }
+
+const PINNED_IDS_STORAGE_KEY = 'quantum.agentManager.pinnedIds';
 
 let activeAgentManagerPart: AgentManagerPart | undefined;
 
@@ -28,11 +33,11 @@ export function getAgentManagerPart(): AgentManagerPart | undefined {
 
 export class AgentManagerPart extends Part implements ISerializableView {
 
-	static readonly DEFAULT_WIDTH = 220;
+	static readonly DEFAULT_WIDTH = 272;
 
 	readonly priority: LayoutPriority = LayoutPriority.Low;
-	readonly minimumWidth: number = 180;
-	readonly maximumWidth: number = 360;
+	readonly minimumWidth: number = 220;
+	readonly maximumWidth: number = 420;
 	readonly minimumHeight: number = 0;
 	readonly maximumHeight: number = Number.POSITIVE_INFINITY;
 
@@ -46,17 +51,55 @@ export class AgentManagerPart extends Part implements ISerializableView {
 	readonly onDidDeleteSession: Event<string> = this._onDidDeleteSession.event;
 
 	private listElement: HTMLElement | undefined;
+	private searchQuery = '';
+	private pinnedIds = new Set<string>();
 	private signature = '';
 	private rowDisposables: (() => void)[] = [];
 	private pendingSessions: readonly IAgentManagerSessionItem[] = [];
 
 	constructor(
 		@IThemeService themeService: IThemeService,
-		@IStorageService storageService: IStorageService,
+		@IStorageService private readonly _storageService: IStorageService,
 		@IWorkbenchLayoutService layoutService: IWorkbenchLayoutService,
 	) {
-		super(Parts.AGENT_MANAGER_PART, { hasTitle: false }, themeService, storageService, layoutService);
+		super(Parts.AGENT_MANAGER_PART, { hasTitle: false }, themeService, _storageService, layoutService);
+		this.loadPinnedIds();
 		activeAgentManagerPart = this;
+	}
+
+	private loadPinnedIds(): void {
+		const raw = this._storageService.get(PINNED_IDS_STORAGE_KEY, StorageScope.PROFILE);
+		if (!raw) {
+			return;
+		}
+		try {
+			const parsed = JSON.parse(raw);
+			if (Array.isArray(parsed)) {
+				this.pinnedIds = new Set(parsed.filter((id): id is string => typeof id === 'string'));
+			}
+		} catch {
+			this.pinnedIds = new Set();
+		}
+	}
+
+	private savePinnedIds(): void {
+		this._storageService.store(
+			PINNED_IDS_STORAGE_KEY,
+			JSON.stringify(Array.from(this.pinnedIds)),
+			StorageScope.PROFILE,
+			StorageTarget.USER
+		);
+	}
+
+	private togglePin(sessionId: string): void {
+		if (this.pinnedIds.has(sessionId)) {
+			this.pinnedIds.delete(sessionId);
+		} else {
+			this.pinnedIds.add(sessionId);
+		}
+		this.savePinnedIds();
+		this.signature = '';
+		this.renderSessions(this.pendingSessions);
 	}
 
 	protected override createContentArea(parent: HTMLElement): HTMLElement {
@@ -64,6 +107,10 @@ export class AgentManagerPart extends Part implements ISerializableView {
 		parent.classList.add('agent-manager-sidebar');
 		parent.setAttribute('role', 'complementary');
 		parent.setAttribute('aria-label', 'Agent Manager');
+
+		// Fixed non-scrolling header
+		const header = document.createElement('div');
+		header.className = 'agent-manager-header';
 
 		const newBtn = document.createElement('button');
 		newBtn.type = 'button';
@@ -77,11 +124,45 @@ export class AgentManagerPart extends Part implements ISerializableView {
 			this._onDidRequestNewAgent.fire();
 		}));
 
+		const searchWrap = document.createElement('div');
+		searchWrap.className = 'agent-manager-search';
+		const searchIcon = document.createElement('span');
+		searchIcon.className = 'codicon codicon-search agent-manager-search-icon';
+		const searchInput = document.createElement('input');
+		searchInput.type = 'text';
+		searchInput.className = 'agent-manager-search-input';
+		searchInput.placeholder = 'Search agents...';
+		searchInput.setAttribute('aria-label', 'Search agents');
+		const clearBtn = document.createElement('span');
+		clearBtn.className = 'codicon codicon-close agent-manager-search-clear';
+		clearBtn.setAttribute('role', 'button');
+		clearBtn.setAttribute('aria-label', 'Clear search');
+		clearBtn.style.display = 'none';
+		searchWrap.append(searchIcon, searchInput, clearBtn);
+
+		this._register(addDisposableListener(searchInput, EventType.INPUT, () => {
+			this.searchQuery = searchInput.value;
+			clearBtn.style.display = this.searchQuery ? 'inline-flex' : 'none';
+			this.signature = '';
+			this.renderSessions(this.pendingSessions);
+		}));
+
+		this._register(addDisposableListener(clearBtn, EventType.CLICK, () => {
+			searchInput.value = '';
+			this.searchQuery = '';
+			clearBtn.style.display = 'none';
+			searchInput.focus();
+			this.signature = '';
+			this.renderSessions(this.pendingSessions);
+		}));
+
+		header.append(newBtn, searchWrap);
+
 		const listEl = document.createElement('div');
 		listEl.className = 'agent-manager-list';
 		this.listElement = listEl;
 
-		parent.append(newBtn, listEl);
+		parent.append(header, listEl);
 		this.updateStyles();
 
 		if (this.pendingSessions.length > 0) {
@@ -135,22 +216,43 @@ export class AgentManagerPart extends Part implements ISerializableView {
 		return `${diffDay}d`;
 	}
 
+	private createStatusIcon(status: AgentManagerSessionStatus | undefined): HTMLElement {
+		const icon = document.createElement('span');
+		if (status === 'running') {
+			icon.className = 'agent-manager-row-status is-running codicon codicon-loading codicon-modifier-spin';
+			icon.title = 'Running';
+		} else if (status === 'done') {
+			icon.className = 'agent-manager-row-status is-done codicon codicon-pass';
+			icon.title = 'Completed';
+		} else {
+			icon.className = 'agent-manager-row-status is-idle codicon codicon-sparkle';
+			icon.title = 'New agent';
+		}
+		return icon;
+	}
+
 	private renderSessions(sessions: readonly IAgentManagerSessionItem[]): void {
 		const listEl = this.listElement;
 		if (!listEl) {
 			return;
 		}
-		const signature = JSON.stringify(sessions);
+		const query = this.searchQuery.trim().toLowerCase();
+		const pinnedKey = Array.from(this.pinnedIds).sort().join(',');
+		const signature = `${query}|${pinnedKey}|${JSON.stringify(sessions)}`;
 		if (signature === this.signature && listEl.isConnected) {
 			return;
 		}
 		this.signature = signature;
 		this.clearRowListeners();
 
-		if (sessions.length === 0) {
+		const filtered = query
+			? sessions.filter(s => s.title.toLowerCase().includes(query))
+			: sessions;
+
+		if (filtered.length === 0) {
 			const empty = document.createElement('div');
 			empty.className = 'agent-manager-empty';
-			empty.textContent = 'No conversations yet';
+			empty.textContent = query ? 'No matching agents' : 'No conversations yet';
 			reset(listEl, empty);
 			return;
 		}
@@ -158,9 +260,14 @@ export class AgentManagerPart extends Part implements ISerializableView {
 		const startOfToday = new Date();
 		startOfToday.setHours(0, 0, 0, 0);
 		const todayMs = startOfToday.getTime();
+		const pinned: IAgentManagerSessionItem[] = [];
 		const today: IAgentManagerSessionItem[] = [];
 		const older: IAgentManagerSessionItem[] = [];
-		for (const s of sessions) {
+		for (const s of filtered) {
+			if (this.pinnedIds.has(s.id)) {
+				pinned.push(s);
+				continue;
+			}
 			const ts = s.dateCreated ? Date.parse(s.dateCreated) : NaN;
 			if (!Number.isFinite(ts) || ts >= todayMs) {
 				today.push(s);
@@ -169,52 +276,100 @@ export class AgentManagerPart extends Part implements ISerializableView {
 			}
 		}
 
-		const nodes: HTMLElement[] = [];
-		const appendGroup = (label: string, items: IAgentManagerSessionItem[]) => {
+		const sections: HTMLElement[] = [];
+		const appendGroup = (label: string, items: IAgentManagerSessionItem[], isPinnedGroup: boolean) => {
 			if (items.length === 0) {
 				return;
 			}
+			const section = document.createElement('div');
+			section.className = 'agent-manager-section';
+
 			const heading = document.createElement('div');
 			heading.className = 'agent-manager-section-label';
-			heading.textContent = label;
-			nodes.push(heading);
+			const headingText = document.createElement('span');
+			headingText.textContent = label;
+			const countEl = document.createElement('span');
+			countEl.className = 'agent-manager-section-count';
+			countEl.textContent = String(items.length);
+			heading.append(headingText, countEl);
+			section.append(heading);
 
 			for (const item of items) {
 				const row = document.createElement('div');
-				row.className = item.isActive ? 'agent-manager-row is-active' : 'agent-manager-row';
+				const classes = ['agent-manager-row'];
+				if (item.isActive) {
+					classes.push('is-active');
+				}
+				if (isPinnedGroup) {
+					classes.push('is-pinned');
+				}
+				row.className = classes.join(' ');
 				row.setAttribute('role', 'button');
 				row.title = item.title;
+
+				const statusIcon = this.createStatusIcon(item.status);
 
 				const titleEl = document.createElement('span');
 				titleEl.className = 'agent-manager-row-title';
 				titleEl.textContent = item.title;
 
+				const metaWrap = document.createElement('span');
+				metaWrap.className = 'agent-manager-row-meta';
+
 				const ageEl = document.createElement('span');
 				ageEl.className = 'agent-manager-row-age';
 				ageEl.textContent = this.formatRelativeAge(item.dateCreated);
 
+				const actionsWrap = document.createElement('span');
+				actionsWrap.className = 'agent-manager-row-actions';
+
+				const pinEl = document.createElement('span');
+				pinEl.className = isPinnedGroup
+					? 'agent-manager-row-action agent-manager-row-pin is-pinned codicon codicon-pinned'
+					: 'agent-manager-row-action agent-manager-row-pin codicon codicon-pin';
+				pinEl.setAttribute('role', 'button');
+				pinEl.setAttribute('aria-label', isPinnedGroup ? `Unpin ${item.title}` : `Pin ${item.title}`);
+				pinEl.title = isPinnedGroup ? 'Unpin' : 'Pin';
+
 				const delEl = document.createElement('span');
-				delEl.className = 'agent-manager-row-delete codicon codicon-close';
+				delEl.className = 'agent-manager-row-action agent-manager-row-delete codicon codicon-close';
 				delEl.setAttribute('role', 'button');
 				delEl.setAttribute('aria-label', `Delete ${item.title}`);
+				delEl.title = 'Delete';
 
-				row.append(titleEl, ageEl, delEl);
+				actionsWrap.append(pinEl, delEl);
+				metaWrap.append(ageEl, actionsWrap);
+				row.append(statusIcon, titleEl, metaWrap);
 
 				const onRowClick = addDisposableListener(row, EventType.CLICK, () => {
 					this._onDidSelectSession.fire(item.id);
 				});
+				const onPinClick = addDisposableListener(pinEl, EventType.CLICK, (e: MouseEvent) => {
+					e.stopPropagation();
+					this.togglePin(item.id);
+				});
 				const onDelClick = addDisposableListener(delEl, EventType.CLICK, (e: MouseEvent) => {
 					e.stopPropagation();
+					if (this.pinnedIds.delete(item.id)) {
+						this.savePinnedIds();
+					}
 					this._onDidDeleteSession.fire(item.id);
 				});
-				this.rowDisposables.push(() => onRowClick.dispose(), () => onDelClick.dispose());
-				nodes.push(row);
+				this.rowDisposables.push(
+					() => onRowClick.dispose(),
+					() => onPinClick.dispose(),
+					() => onDelClick.dispose(),
+				);
+				section.append(row);
 			}
+
+			sections.push(section);
 		};
 
-		appendGroup('Today', today);
-		appendGroup('Older', older);
-		reset(listEl, ...nodes);
+		appendGroup('Pinned', pinned, true);
+		appendGroup('Today', today, false);
+		appendGroup('Older', older, false);
+		reset(listEl, ...sections);
 	}
 
 	toJSON(): object {

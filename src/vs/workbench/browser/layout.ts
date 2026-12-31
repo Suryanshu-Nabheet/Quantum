@@ -727,7 +727,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			if (this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART)) {
 				this.workbenchGrid.resizeView(this.agentManagerPartView, {
 					height: this.workbenchGrid.getViewSize(this.agentManagerPartView).height,
-					width: saved?.agentManagerWidth ?? 220,
+					width: saved?.agentManagerWidth ?? AgentManagerPart.DEFAULT_WIDTH,
 				});
 			}
 			const hasEditors = this.mainPartEditorService.editors.length > 0;
