@@ -11,40 +11,12 @@ import { onUnexpectedError } from '../../../../base/common/errors.js';
 import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
-import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
-import { IViewsService } from '../../../services/views/common/viewsService.js';
-import { IWorkbenchLayoutService, Parts, Position, positionToString } from '../../../services/layout/browser/layoutService.js';
-import { AGENT_GUI_VIEW_ID } from '../../../contrib/agent/shared/ids.js';
-import { isWeb } from '../../../../base/common/platform.js';
-import { mainWindow } from '../../../../base/browser/window.js';
-
-const AGENT_OPEN_PANEL_COMMAND = 'agent.openPanel';
-const BROWSER_EDITOR_ID = 'workbench.editor.browser';
-const LAYOUT_MODE_CONTEXT_KEYS = new Set([
-	'inZenMode',
-	'activeEditor',
-]);
+import { Position, positionToString } from '../../../services/layout/browser/layoutService.js';
 
 export const enum LayoutQuickMenuMode {
 	Agent = 'agent',
 	Editor = 'editor',
-	Zen = 'zen',
-	Browser = 'browser',
-}
-
-interface IToggleItem {
-	readonly label: string;
-	readonly icon?: ThemeIcon;
-	readonly commandId: string;
-	readonly isOn: () => boolean;
-	readonly when?: () => boolean;
-}
-
-interface ISwitchBinding {
-	readonly switchEl: HTMLElement;
-	readonly label: string;
-	readonly isOn: () => boolean;
 }
 
 interface IModeOptionBinding {
@@ -55,22 +27,15 @@ interface IModeOptionBinding {
 export class LayoutQuickMenuWidget extends Disposable {
 
 	private readonly _disposables = this._register(new DisposableStore());
-	private readonly _switchBindings: ISwitchBinding[] = [];
-
-	private _secondarySideBarLeftSegment: HTMLButtonElement | undefined;
-	private _secondarySideBarRightSegment: HTMLButtonElement | undefined;
 	private readonly _modeOptions: IModeOptionBinding[] = [];
 	private _onRequestClose: (() => void) | undefined;
 	private _modeChangeHandler: ((mode: LayoutQuickMenuMode) => void) | undefined;
 	private _menuRoot: HTMLElement | undefined;
 
 	constructor(
-		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@ICommandService private readonly commandService: ICommandService,
-		@IContextKeyService private readonly contextKeyService: IContextKeyService,
 		@IKeybindingService private readonly keybindingService: IKeybindingService,
-		@IViewsService private readonly viewsService: IViewsService,
 	) {
 		super();
 	}
@@ -94,48 +59,23 @@ export class LayoutQuickMenuWidget extends Disposable {
 	render(parent: HTMLElement): void {
 		clearNode(parent);
 		this._disposables.clear();
-		this._switchBindings.length = 0;
 		this._modeOptions.length = 0;
-		this._secondarySideBarLeftSegment = undefined;
-		this._secondarySideBarRightSegment = undefined;
 		this._menuRoot = undefined;
 
 		const container = append(parent, $('.layout-quick-menu'));
 		this._menuRoot = container;
 		this._renderModeGrid(container);
 		append(container, $('.layout-quick-menu__divider'));
-		this._renderToggleSection(container);
-		append(container, $('.layout-quick-menu__divider'));
-		this._renderOptionsSection(container);
-		append(container, $('.layout-quick-menu__divider'));
 		this._renderFooter(container);
 		this._registerRefreshListeners();
 	}
 
 	private _registerRefreshListeners(): void {
-		this._disposables.add(this.layoutService.onDidChangePartVisibility(() => this._refreshAllSwitches()));
-		this._disposables.add(this.viewsService.onDidChangeViewVisibility(() => this._refreshAllSwitches()));
-		this._disposables.add(this.contextKeyService.onDidChangeContext(e => {
-			if (e.affectsSome(LAYOUT_MODE_CONTEXT_KEYS)) {
-				this._refreshModeSelection();
-			}
-		}));
-		this._disposables.add(this.layoutService.onDidChangePartVisibility(() => this._refreshModeSelection()));
-		this._disposables.add(this.viewsService.onDidChangeViewVisibility(() => this._refreshModeSelection()));
 		this._disposables.add(this.configurationService.onDidChangeConfiguration(e => {
-			if (e.affectsConfiguration('workbench.statusBar.visible') ||
-				e.affectsConfiguration('workbench.sideBar.location')) {
-				this._refreshAllSwitches();
-				this._refreshSecondarySideBarPosition();
-				this._refreshModeSelection();
+			if (e.affectsConfiguration('workbench.sideBar.location')) {
+				this.refreshModeSelection();
 			}
 		}));
-	}
-
-	private _refreshAllSwitches(): void {
-		for (const binding of this._switchBindings) {
-			this._setSwitchState(binding.switchEl, binding.isOn(), binding.label);
-		}
 	}
 
 	refreshModeSelection(): void {
@@ -149,50 +89,10 @@ export class LayoutQuickMenuWidget extends Disposable {
 		}
 	}
 
-	private _refreshModeSelection(): void {
-		this.refreshModeSelection();
-	}
-
-	private _refreshSecondarySideBarPosition(): void {
-		const sideBarLocation = this.configurationService.getValue<string>('workbench.sideBar.location') ?? 'left';
-		this._setSecondarySideBarSegmentState(sideBarLocation);
-	}
-
-	private _setSecondarySideBarSegmentState(sideBarLocation: string): void {
-		if (!this._secondarySideBarLeftSegment || !this._secondarySideBarRightSegment) {
-			return;
-		}
-
-		this._secondarySideBarLeftSegment.classList.toggle('is-selected', sideBarLocation === 'right');
-		this._secondarySideBarRightSegment.classList.toggle('is-selected', sideBarLocation === 'left');
-		this._secondarySideBarLeftSegment.setAttribute('aria-checked', String(sideBarLocation === 'right'));
-		this._secondarySideBarRightSegment.setAttribute('aria-checked', String(sideBarLocation === 'left'));
-	}
-
 	private _detectActiveMode(): LayoutQuickMenuMode {
-		const context = this.contextKeyService.getContext(null);
-		if (context.getValue<boolean>('inZenMode')) {
-			return LayoutQuickMenuMode.Zen;
-		}
-
-		const auxiliaryOnLeft = this._isAuxiliaryBarOnLeft();
-		const sidebarVisible = this.layoutService.isVisible(Parts.SIDEBAR_PART);
-		const auxiliaryVisible = this.layoutService.isVisible(Parts.AUXILIARYBAR_PART);
-
-		if (context.getValue<string>('activeEditor') === BROWSER_EDITOR_ID &&
-			auxiliaryOnLeft &&
-			!sidebarVisible &&
-			auxiliaryVisible) {
-			return LayoutQuickMenuMode.Browser;
-		}
-
-		if (auxiliaryOnLeft && auxiliaryVisible && sidebarVisible) {
-			if (this.viewsService.isViewVisible(AGENT_GUI_VIEW_ID)) {
-				return LayoutQuickMenuMode.Agent;
-			}
-		}
-
-		return LayoutQuickMenuMode.Editor;
+		return this._getSideBarLocation() === Position.RIGHT
+			? LayoutQuickMenuMode.Agent
+			: LayoutQuickMenuMode.Editor;
 	}
 
 	private _renderModeGrid(container: HTMLElement): void {
@@ -202,12 +102,7 @@ export class LayoutQuickMenuWidget extends Disposable {
 		const modes: { mode: LayoutQuickMenuMode; label: string; render: (parent: HTMLElement) => void }[] = [
 			{ mode: LayoutQuickMenuMode.Agent, label: localize('layoutQuickMenu.agent', "Agent"), render: p => this._renderAgentPreview(p) },
 			{ mode: LayoutQuickMenuMode.Editor, label: localize('layoutQuickMenu.editor', "Editor"), render: p => this._renderEditorPreview(p) },
-			{ mode: LayoutQuickMenuMode.Zen, label: localize('layoutQuickMenu.zen', "Zen"), render: p => this._renderZenPreview(p) },
 		];
-
-		if (!isWeb) {
-			modes.push({ mode: LayoutQuickMenuMode.Browser, label: localize('layoutQuickMenu.browser', "Browser"), render: p => this._renderBrowserPreview(p) });
-		}
 
 		grid.style.gridTemplateColumns = `repeat(${modes.length}, 1fr)`;
 
@@ -232,119 +127,6 @@ export class LayoutQuickMenuWidget extends Disposable {
 				this._modeChangeHandler?.(mode);
 			}));
 		}
-	}
-
-	private _renderToggleSection(container: HTMLElement): void {
-		const section = append(container, $('.layout-quick-menu__section'));
-		for (const item of this._getToggleItems()) {
-			if (item.when && !item.when()) {
-				continue;
-			}
-			this._renderToggleRow(section, item);
-		}
-	}
-
-	private _getToggleItems(): IToggleItem[] {
-		return [
-			{
-				label: localize('layoutQuickMenu.agentPanel', "Agent"),
-				icon: Codicon.commentDiscussion,
-				commandId: 'agent.togglePanel',
-				isOn: () => this.viewsService.isViewVisible(AGENT_GUI_VIEW_ID) && this.layoutService.isVisible(Parts.AUXILIARYBAR_PART),
-			},
-			{
-				label: localize('layoutQuickMenu.editors', "Editors"),
-				icon: Codicon.file,
-				commandId: 'workbench.action.toggleEditorVisibility',
-				isOn: () => this.layoutService.isVisible(Parts.EDITOR_PART, mainWindow),
-			},
-			{
-				label: localize('layoutQuickMenu.panel', "Panel"),
-				icon: Codicon.layoutPanel,
-				commandId: 'workbench.action.togglePanel',
-				isOn: () => this.layoutService.isVisible(Parts.PANEL_PART),
-			},
-			{
-				label: localize('layoutQuickMenu.sidebar', "Sidebar"),
-				icon: Codicon.layoutSidebarLeft,
-				commandId: 'workbench.action.toggleSidebarVisibility',
-				isOn: () => this.layoutService.isVisible(Parts.SIDEBAR_PART),
-			},
-		];
-	}
-
-	private _renderToggleRow(section: HTMLElement, item: IToggleItem): void {
-		const row = append(section, $('.layout-quick-menu__row.layout-quick-menu__row--toggle'));
-		const left = append(row, $('.layout-quick-menu__row-left'));
-		if (item.icon) {
-			const iconEl = append(left, $('span.layout-quick-menu__icon'));
-			iconEl.classList.add(...ThemeIcon.asClassNameArray(item.icon));
-		}
-		append(left, $('span.layout-quick-menu__label')).textContent = item.label;
-
-		const switchEl = this._createSwitch(append(row, $('.layout-quick-menu__row-right')), item.isOn(), item.label);
-		const keybinding = this.keybindingService.lookupKeybinding(item.commandId);
-		if (keybinding?.getLabel()) {
-			row.title = `${item.label} (${keybinding.getLabel()})`;
-		}
-		this._wireToggle(row, switchEl, item.label, item.isOn, () => this.commandService.executeCommand(item.commandId));
-	}
-
-	private _renderOptionsSection(container: HTMLElement): void {
-		const section = append(container, $('.layout-quick-menu__section'));
-		this._renderSecondarySideBarRow(section);
-	}
-
-	private _renderSecondarySideBarRow(section: HTMLElement): void {
-		const sideBarLocation = this.configurationService.getValue<string>('workbench.sideBar.location') ?? 'left';
-		const row = append(section, $('.layout-quick-menu__row.layout-quick-menu__row--position'));
-		append(row, $('span.layout-quick-menu__label')).textContent = localize('layoutQuickMenu.secondarySideBar', "Agent");
-
-		const segmented = append(row, $('.layout-quick-menu__segmented'));
-		segmented.setAttribute('role', 'radiogroup');
-		segmented.setAttribute('aria-label', localize('layoutQuickMenu.secondarySideBarPosition', "Agent Position"));
-
-		this._secondarySideBarLeftSegment = append(segmented, $('button.layout-quick-menu__segment')) as HTMLButtonElement;
-		this._secondarySideBarLeftSegment.type = 'button';
-		this._secondarySideBarLeftSegment.setAttribute('role', 'radio');
-		this._secondarySideBarLeftSegment.textContent = localize('layoutQuickMenu.left', "Left");
-
-		this._secondarySideBarRightSegment = append(segmented, $('button.layout-quick-menu__segment')) as HTMLButtonElement;
-		this._secondarySideBarRightSegment.type = 'button';
-		this._secondarySideBarRightSegment.setAttribute('role', 'radio');
-		this._secondarySideBarRightSegment.textContent = localize('layoutQuickMenu.right', "Right");
-
-		this._setSecondarySideBarSegmentState(sideBarLocation);
-
-		this._disposables.add(addDisposableListener(this._secondarySideBarLeftSegment, EventType.CLICK, e => {
-			e.stopPropagation();
-			const currentLocation = this.configurationService.getValue<string>('workbench.sideBar.location') ?? 'left';
-			if (currentLocation === 'right') {
-				return;
-			}
-			this._setSecondarySideBarSegmentState('right');
-			void this.configurationService.updateValue('workbench.sideBar.location', positionToString(Position.RIGHT))
-				.finally(() => this._refreshSecondarySideBarPosition());
-		}));
-		this._disposables.add(addDisposableListener(this._secondarySideBarRightSegment, EventType.CLICK, e => {
-			e.stopPropagation();
-			const currentLocation = this.configurationService.getValue<string>('workbench.sideBar.location') ?? 'left';
-			if (currentLocation === 'left') {
-				return;
-			}
-			this._setSecondarySideBarSegmentState('left');
-			void this.configurationService.updateValue('workbench.sideBar.location', positionToString(Position.LEFT))
-				.finally(() => this._refreshSecondarySideBarPosition());
-		}));
-	}
-
-	private _wireToggle(row: HTMLElement, switchEl: HTMLElement, label: string, isOn: () => boolean, run: () => Promise<void> | void): void {
-		this._switchBindings.push({ switchEl, label, isOn });
-		this._disposables.add(addDisposableListener(row, EventType.CLICK, e => {
-			e.stopPropagation();
-			this._setSwitchState(switchEl, !isOn(), label);
-			void Promise.resolve(run()).finally(() => this._setSwitchState(switchEl, isOn(), label));
-		}));
 	}
 
 	private _renderFooter(container: HTMLElement): void {
@@ -383,28 +165,6 @@ export class LayoutQuickMenuWidget extends Disposable {
 		}));
 	}
 
-	private _createSwitch(parent: HTMLElement, on: boolean, label: string): HTMLElement {
-		const switchEl = append(parent, $('.layout-quick-menu-switch'));
-		switchEl.setAttribute('role', 'switch');
-		append(switchEl, $('.layout-quick-menu-switch-thumb'));
-		this._setSwitchState(switchEl, on, label);
-		return switchEl;
-	}
-
-	private _setSwitchState(switchEl: HTMLElement, on: boolean, label?: string): void {
-		switchEl.classList.toggle('on', on);
-		switchEl.setAttribute('aria-checked', String(on));
-		if (label) {
-			switchEl.title = on
-				? localize('layoutQuickMenu.switchOn', "{0} is on", label)
-				: localize('layoutQuickMenu.switchOff', "{0} is off", label);
-		}
-	}
-
-	private _isAuxiliaryBarOnLeft(): boolean {
-		return this._getSideBarLocation() === Position.RIGHT;
-	}
-
 	private _getSideBarLocation(): Position {
 		const location = this.configurationService.getValue<string>('workbench.sideBar.location') ?? 'left';
 		return location === 'right' ? Position.RIGHT : Position.LEFT;
@@ -417,54 +177,19 @@ export class LayoutQuickMenuWidget extends Disposable {
 		}
 	}
 
-	private async _exitZenMode(): Promise<void> {
-		if (this.contextKeyService.getContext(null).getValue<boolean>('inZenMode')) {
-			await this.commandService.executeCommand('workbench.action.toggleZenMode');
-		}
-	}
-
 	async applyLayoutMode(mode: LayoutQuickMenuMode): Promise<void> {
 		if (this._store.isDisposed) {
 			return;
 		}
 
-		const inZen = this.contextKeyService.getContext(null).getValue<boolean>('inZenMode') === true;
-
 		try {
 			switch (mode) {
-				case LayoutQuickMenuMode.Zen:
-					if (!inZen) {
-						await this.commandService.executeCommand('workbench.action.toggleZenMode');
-					}
-					break;
-				case LayoutQuickMenuMode.Browser:
-					await this._exitZenMode();
+				case LayoutQuickMenuMode.Agent:
 					await this._setSideBarLocation(Position.RIGHT);
-					this.layoutService.setPartHidden(true, Parts.SIDEBAR_PART);
-					this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
-					this.layoutService.setPartHidden(false, Parts.EDITOR_PART);
-					await this.commandService.executeCommand(AGENT_OPEN_PANEL_COMMAND);
-					await this.commandService.executeCommand('workbench.action.browser.open');
 					break;
-				case LayoutQuickMenuMode.Agent: {
-					await this._exitZenMode();
-					await this._setSideBarLocation(Position.RIGHT);
-					this.layoutService.setPartHidden(false, Parts.SIDEBAR_PART);
-					this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
-					this.layoutService.setPartHidden(false, Parts.EDITOR_PART);
-					await this.commandService.executeCommand(AGENT_OPEN_PANEL_COMMAND);
-					break;
-				}
 				case LayoutQuickMenuMode.Editor:
 				default:
-					await this._exitZenMode();
 					await this._setSideBarLocation(Position.LEFT);
-					this.layoutService.setPartHidden(false, Parts.SIDEBAR_PART);
-					this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
-					this.layoutService.setPartHidden(false, Parts.EDITOR_PART);
-					if (!this.layoutService.isVisible(Parts.EDITOR_PART, mainWindow)) {
-						this.layoutService.toggleMaximizedPanel();
-					}
 					break;
 			}
 		} catch (error) {
@@ -487,19 +212,6 @@ export class LayoutQuickMenuWidget extends Disposable {
 		const content = append(inner, $('.layout-preview-icon__editor-content'));
 		this._renderCodeRows(append(content, $('.layout-preview-icon__editor-panel')), 2);
 		append(append(append(content, $('.layout-preview-icon__editor-chat')), $('.layout-preview-icon__editor-chat-line')), $('.layout-preview-icon__editor-chat-token.layout-preview-icon__editor-chat-token--wide'));
-	}
-
-	private _renderZenPreview(parent: HTMLElement): void {
-		const inner = append(append(append(parent, $('.layout-preview-icon__container')), $('.layout-preview-icon__wrapper')), $('.layout-preview-icon__inner.layout-preview-icon__inner--zen'));
-		this._renderCodeRows(append(inner, $('.layout-preview-icon__zen-panel')), 2);
-	}
-
-	private _renderBrowserPreview(parent: HTMLElement): void {
-		const inner = append(append(append(parent, $('.layout-preview-icon__container')), $('.layout-preview-icon__wrapper')), $('.layout-preview-icon__inner.layout-preview-icon__inner--browser'));
-		append(inner, $('.layout-preview-icon__browser-toolbar'));
-		const content = append(inner, $('.layout-preview-icon__browser-content'));
-		append(content, $('.layout-preview-icon__browser-content-line'));
-		append(content, $('.layout-preview-icon__browser-content-line.layout-preview-icon__browser-content-line--short'));
 	}
 
 	private _renderCodeRows(parent: HTMLElement, count = 2): void {

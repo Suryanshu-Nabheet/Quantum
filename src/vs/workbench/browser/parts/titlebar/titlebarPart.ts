@@ -276,8 +276,6 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 	private actionToolBarElement!: HTMLElement;
 	private centerAdjacentToolBarElement: HTMLElement | undefined;
 	private readonly centerAdjacentToolBarDisposable = this._register(new DisposableStore());
-	private leftNavigationToolBarElement: HTMLElement | undefined;
-	private readonly leftNavigationToolBarDisposable = this._register(new DisposableStore());
 
 	private globalToolbarMenu: IMenu | undefined;
 	private layoutToolbarMenu: IMenu | undefined;
@@ -479,20 +477,6 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 
 		// Draggable region that we can manipulate for #52522
 		this.dragRegion = prepend(this.rootContainer, $('div.titlebar-drag-region'));
-
-		// Left Navigation Toolbar (Go Back / Go Forward)
-		if (hasCustomTitlebar(this.configurationService, this.titleBarStyle)) {
-			this.leftNavigationToolBarElement = append(this.leftContent, $('div.left-navigation-toolbar-container'));
-			this.leftNavigationToolBarDisposable.add(this.instantiationService.createInstance(MenuWorkbenchToolBar, this.leftNavigationToolBarElement, MenuId.TitleBarNavigation, {
-				contextMenu: MenuId.TitleBarContext,
-				hiddenItemStrategy: HiddenItemStrategy.NoHide,
-				toolbarOptions: {
-					primaryGroup: () => true,
-				},
-				actionViewItemProvider: (action, options) => createActionViewItem(this.instantiationService, action, options),
-				hoverDelegate: this.hoverDelegate
-			}));
-		}
 
 		// Menubar: install a custom menu bar depending on configuration
 		if (

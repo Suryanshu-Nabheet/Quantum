@@ -253,8 +253,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		const isCommandCenterVisible = titlebarVisible && this.configurationService.getValue<boolean>(LayoutSettings.COMMAND_CENTER) !== false;
 		if (isCommandCenterVisible) {
-			// Quantum: Do not overlap the titlebar. Drop it below like standard.
-			// quickPickTop = 6;
+			// Ensure quick pick overlays the command center search bar like VS Code
+			quickPickTop = 6;
 		}
 
 		return { top, quickPickTop };

@@ -378,28 +378,6 @@
 	color: white;
 }
 
-/* Left Navigation Toolbar */
-.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .left-navigation-toolbar-container {
-	z-index: 2500;
-	-webkit-app-region: no-drag;
-	margin-left: 8px;
-	margin-right: 8px;
-	min-width: 0;
-	overflow: hidden;
-}
-
-.monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container > .titlebar-left > .left-navigation-toolbar-container {
-	margin-left: 80px;
-}
-
-.monaco-workbench.mac:not(.web).fullscreen .part.titlebar > .titlebar-container > .titlebar-left > .left-navigation-toolbar-container {
-	margin-left: 8px;
-}
-
-.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .left-navigation-toolbar-container.has-no-actions {
-	display: none;
-}
-
 /* Center-Adjacent Toolbar (e.g., update indicator) */
 .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right > .center-adjacent-toolbar-container {
 	z-index: 2500;
@@ -517,7 +495,7 @@
 
 .layout-quick-menu {
 	box-sizing: border-box;
-	width: 216px;
+	width: 192px;
 	padding: 4px;
 	overflow: hidden;
 	color: var(--vscode-menu-foreground);
@@ -531,7 +509,7 @@
 
 .layout-quick-menu__mode-grid {
 	display: grid;
-	gap: 2px;
+	gap: 4px;
 	margin-bottom: 3px;
 	min-width: 0;
 }

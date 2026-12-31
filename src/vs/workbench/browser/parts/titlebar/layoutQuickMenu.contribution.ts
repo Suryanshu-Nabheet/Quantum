@@ -207,11 +207,6 @@ class LayoutQuickMenuController extends Disposable {
 
 			await widget.applyLayoutMode(mode);
 
-			if (mode === LayoutQuickMenuMode.Zen) {
-				this.hide();
-				return;
-			}
-
 			if (this._widget && !this._widget.isDisposed) {
 				this._widget.refreshModeSelection();
 			}
