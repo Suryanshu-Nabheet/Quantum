@@ -267,6 +267,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private initialized = false;
 	private agentModeAutoVisibilityInitialized = false;
+	private inEditorVisibilityTransition = false;
+	private inPanelVisibilityTransition = false;
 	private lastAppliedSideBarPosition: Position | undefined;
 	private workbenchGrid!: SerializableGrid<ISerializableView>;
 
@@ -1918,11 +1920,19 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 					if (part === sideBar) {
 						this.setSideBarHidden(!visible);
 					} else if (part === panelPart && this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_HIDDEN) === visible) {
-						this.setPanelHidden(!visible, true);
+						// Ignore spurious panel visibility events fired by GridView BranchNode.setVisible(true)
+						// when revealing EDITOR_PART in the same vertical branch as a hidden PANEL_PART.
+						if (!this.inEditorVisibilityTransition) {
+							this.setPanelHidden(!visible, true);
+						}
 					} else if (part === auxiliaryBarPart) {
 						this.setAuxiliaryBarHidden(!visible, true);
 					} else if (part === editorPart) {
-						this.setEditorHidden(!visible);
+						// Ignore spurious editor visibility events fired by GridView BranchNode.setVisible(true)
+						// when revealing PANEL_PART in the same vertical branch as a hidden EDITOR_PART.
+						if (!this.inPanelVisibilityTransition) {
+							this.setEditorHidden(!visible);
+						}
 					}
 				}
 
@@ -2130,8 +2140,16 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.mainContainer.classList.remove(LayoutClasses.MAIN_EDITOR_AREA_HIDDEN);
 		}
 
-		// Propagate to grid
-		this.workbenchGrid.setViewVisible(this.editorPartView, !hidden);
+		// Propagate to grid (guard against GridView BranchNode.setVisible(true) waking a hidden PANEL_PART)
+		this.inEditorVisibilityTransition = true;
+		try {
+			this.workbenchGrid.setViewVisible(this.editorPartView, !hidden);
+			if (!hidden && this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_HIDDEN)) {
+				this.workbenchGrid.setViewVisible(this.panelPartView, false);
+			}
+		} finally {
+			this.inEditorVisibilityTransition = false;
+		}
 
 		// The editor and panel cannot be hidden at the same time
 		// unless we have a maximized auxiliary bar or are in Agent mode with the Agent surface visible
@@ -2349,8 +2367,16 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.toggleMaximizedPanel();
 		}
 
-		// Propagate layout changes to grid
-		this.workbenchGrid.setViewVisible(this.panelPartView, !hidden);
+		// Propagate layout changes to grid (guard against GridView BranchNode.setVisible(true) waking a hidden EDITOR_PART)
+		this.inPanelVisibilityTransition = true;
+		try {
+			this.workbenchGrid.setViewVisible(this.panelPartView, !hidden);
+			if (!hidden && this.stateModel.getRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN)) {
+				this.workbenchGrid.setViewVisible(this.editorPartView, false);
+			}
+		} finally {
+			this.inPanelVisibilityTransition = false;
+		}
 
 		// In Agent mode, keep empty editor area hidden when toggling Terminal so Terminal fills
 		// the full height instead of opening squashed beneath an empty watermark.
