@@ -504,8 +504,11 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 	}
 
 	setVisible(visible: boolean): void {
-		for (const child of this.children) {
-			child.setVisible(visible);
+		for (let i = 0; i < this.children.length; i++) {
+			if (visible && !this.splitview.isViewVisible(i)) {
+				continue;
+			}
+			this.children[i].setVisible(visible);
 		}
 	}
 
