@@ -284,11 +284,6 @@ class ToggleMaximizedAuxiliaryBar extends Action2 {
 				condition: AuxiliaryBarMaximizedContext,
 				tooltip: localize('restoreAuxiliaryBar', 'Restore Agent'),
 			},
-			menu: {
-				id: MenuId.AuxiliaryBarTitle,
-				group: 'navigation',
-				order: 1,
-			}
 		});
 	}
 

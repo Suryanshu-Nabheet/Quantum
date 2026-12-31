@@ -88,6 +88,7 @@ export type ToWebviewFromIdeProtocol = ToWebviewFromIdeOrCoreProtocol & {
   focusAgentSessionId: [{ sessionId: string | undefined }, void];
   selectAgentTab: [{ sessionId: string }, void];
   closeAgentTab: [{ sessionId: string }, void];
+  deleteAgentSession: [{ sessionId: string }, void];
   newSession: [undefined, void];
   loadAgentSession: [{ session: any }, void];
   setTheme: [{ theme: any }, void];

@@ -34,7 +34,7 @@ import { setTTSActive } from "../redux/slices/uiSlice";
 import { modelSupportsReasoning } from "agent/runtime/core/llm/autodetect";
 import { cancelStream } from "../redux/thunks/cancelStream";
 import { handleApplyStateUpdate } from "../redux/thunks/handleApplyStateUpdate";
-import { loadSession, refreshSessionMetadata } from "../redux/thunks/session";
+import { deleteSession, loadSession, refreshSessionMetadata } from "../redux/thunks/session";
 import {
   setDocumentStylesFromTheme,
 } from "../styles/theme";
@@ -67,6 +67,7 @@ function ParallelListeners() {
   const initialSessionId = useRef(sessionId);
   const sessionCacheRef = useRef<Map<string, any>>(new Map());
   const lastSyncedTabsRef = useRef<string>("");
+  const lastSyncedManagerRef = useRef<string>("");
 
   const handleConfigUpdate = useCallback(
     async (isInitial: boolean, result: FromCoreProtocol["configUpdate"][0]) => {
@@ -346,6 +347,41 @@ function ParallelListeners() {
     hostBridge.post("syncAgentTabs" as any, { tabs } as any);
   }, [openSessionIds, activeSessionId, sessionId, sessionTitle, allSessionMetadata, hostBridge]);
 
+  useEffect(() => {
+    const seen = new Set<string>();
+    const sessions: { id: string; title: string; dateCreated?: string; isActive: boolean }[] = [];
+    if (sessionId) {
+      const meta = allSessionMetadata.find((m) => m.sessionId === sessionId);
+      const rawTitle = sessionTitle || meta?.title;
+      sessions.push({
+        id: sessionId,
+        title: !rawTitle || rawTitle === "New Session" ? "New Agent" : rawTitle,
+        dateCreated: meta?.dateCreated,
+        isActive: true,
+      });
+      seen.add(sessionId);
+    }
+    for (const meta of allSessionMetadata) {
+      if (seen.has(meta.sessionId)) {
+        continue;
+      }
+      seen.add(meta.sessionId);
+      const rawTitle = meta.title;
+      sessions.push({
+        id: meta.sessionId,
+        title: !rawTitle || rawTitle === "New Session" ? "New Agent" : rawTitle,
+        dateCreated: meta.dateCreated,
+        isActive: meta.sessionId === sessionId,
+      });
+    }
+    const serialized = JSON.stringify(sessions);
+    if (serialized === lastSyncedManagerRef.current) {
+      return;
+    }
+    lastSyncedManagerRef.current = serialized;
+    hostBridge.post("syncAgentManager" as any, { sessions } as any);
+  }, [sessionId, sessionTitle, allSessionMetadata, hostBridge]);
+
   const snapshotCurrentSession = useCallback(() => {
     const s = store.getState().session;
     if (!s.id) {
@@ -419,6 +455,20 @@ function ParallelListeners() {
       await switchToTab(neighbour);
     },
     [dispatch, activeSessionId, openSessionIds, switchToTab],
+  );
+
+  useWebviewListener(
+    "deleteAgentSession",
+    async (data) => {
+      const targetId = data?.sessionId;
+      if (!targetId) {
+        return;
+      }
+      sessionCacheRef.current.delete(targetId);
+      dispatch(closeSession(targetId));
+      await dispatch(deleteSession(targetId));
+    },
+    [dispatch],
   );
 
   useEffect(() => {

@@ -18,6 +18,7 @@ import { IWorkbenchThemeService } from '../../../services/themes/common/workbenc
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
+import { getAgentManagerPart, IAgentManagerSessionItem } from '../../../browser/parts/auxiliarybar/agentManagerPart.js';
 import { ViewPane } from '../../../browser/parts/views/viewPane.js';
 import { IViewletViewOptions } from '../../../browser/parts/views/viewsViewlet.js';
 import { IViewDescriptorService } from '../../../common/views.js';
@@ -90,6 +91,22 @@ export class AgentViewPane extends ViewPane {
 				this.sendActiveThemeToGui();
 			}
 		}));
+		const agentManager = getAgentManagerPart();
+		if (agentManager) {
+			this._register(agentManager.onDidRequestNewAgent(() => {
+				this.agentService.sendGuiMessage('newSession', undefined);
+			}));
+			this._register(agentManager.onDidSelectSession(sessionId => {
+				const messageId = generateUuid();
+				this.trackMessageAck(this.pendingWorkbenchGuiAcks, messageId);
+				this.postOrQueueGuiMessage({ messageType: 'selectAgentTab', messageId, data: { sessionId } });
+			}));
+			this._register(agentManager.onDidDeleteSession(sessionId => {
+				const messageId = generateUuid();
+				this.trackMessageAck(this.pendingWorkbenchGuiAcks, messageId);
+				this.postOrQueueGuiMessage({ messageType: 'deleteAgentSession', messageId, data: { sessionId } });
+			}));
+		}
 	}
 
 	private getActiveColorThemePayload(): { rules: { token: string; foreground: string }[] } {
@@ -290,6 +307,13 @@ export class AgentViewPane extends ViewPane {
 			const payload = request.data as { tabs?: { id: string; title: string; isActive: boolean }[] } | undefined;
 			if (Array.isArray(payload?.tabs)) {
 				this.renderHeaderTabs(payload.tabs);
+			}
+			return;
+		}
+		if (request.messageType === 'syncAgentManager') {
+			const payload = request.data as { sessions?: IAgentManagerSessionItem[] } | undefined;
+			if (Array.isArray(payload?.sessions)) {
+				getAgentManagerPart()?.setSessions(payload.sessions);
 			}
 			return;
 		}

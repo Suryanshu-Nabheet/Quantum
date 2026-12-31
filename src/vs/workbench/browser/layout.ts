@@ -25,6 +25,7 @@ import { IEditorService } from '../services/editor/common/editorService.js';
 import { EditorGroupLayout, GroupActivationReason, GroupOrientation, GroupsOrder, IEditorGroupsService } from '../services/editor/common/editorGroupsService.js';
 import { SerializableGrid, ISerializableView, ISerializedGrid, Orientation, ISerializedNode, ISerializedLeafNode, Direction, IViewSize, Sizing } from '../../base/browser/ui/grid/grid.js';
 import { Part } from './part.js';
+import { AgentManagerPart } from './parts/auxiliarybar/agentManagerPart.js';
 import { IStatusbarService } from '../services/statusbar/browser/statusbar.js';
 import { IFileService } from '../../platform/files/common/files.js';
 import { isCodeEditor } from '../../editor/browser/editorBrowser.js';
@@ -273,6 +274,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	private sideBarPartView!: ISerializableView;
 	private panelPartView!: ISerializableView;
 	private auxiliaryBarPartView!: ISerializableView;
+	private agentManagerPartView!: ISerializableView;
 	private editorPartView!: ISerializableView;
 	private statusBarPartView!: ISerializableView;
 
@@ -597,7 +599,142 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.updateMenubarVisibility(!!skipLayout);
 
 		// Centered Layout
-		this.editorGroupService.whenRestored.then(() => this.centerMainEditorLayout(this.stateModel.getRuntimeValue(LayoutStateKeys.MAIN_EDITOR_CENTERED), skipLayout));
+		this.editorGroupService.whenRestored.then(() => {
+			this.centerMainEditorLayout(this.stateModel.getRuntimeValue(LayoutStateKeys.MAIN_EDITOR_CENTERED), skipLayout);
+			this.initAgentModeEditorAutoVisibility();
+		});
+	}
+
+	private initAgentModeEditorAutoVisibility(): void {
+		const sync = () => this.syncAgentModeEditorVisibility();
+		this._register(this.mainPartEditorService.onDidVisibleEditorsChange(sync));
+		this._register(this.mainPartEditorService.onDidCloseEditor(sync));
+		if (this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) === Position.RIGHT) {
+			this.syncAgentModeEditorVisibility();
+		}
+	}
+
+	private expandAgentToFullWidth(): void {
+		if (!this.workbenchGrid || !this.isVisible(Parts.AUXILIARYBAR_PART)) {
+			return;
+		}
+		const managerWidth = this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART)
+			? this.workbenchGrid.getViewSize(this.agentManagerPartView).width
+			: 0;
+		const sideBarWidth = this.isVisible(Parts.SIDEBAR_PART)
+			? this.workbenchGrid.getViewSize(this.sideBarPartView).width
+			: 0;
+		const activityBarWidth = this.isVisible(Parts.ACTIVITYBAR_PART)
+			? this.workbenchGrid.getViewSize(this.activityBarPartView).width
+			: 0;
+		const remainingWidth = Math.max(
+			this.auxiliaryBarPartView.minimumWidth,
+			this._mainContainerDimension.width - managerWidth - sideBarWidth - activityBarWidth
+		);
+		this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
+			height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
+			width: remainingWidth,
+		});
+	}
+
+	private syncAgentModeEditorVisibility(): void {
+		if (this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) !== Position.RIGHT) {
+			return;
+		}
+		if (this.inMaximizedAuxiliaryBarTransition) {
+			return;
+		}
+		const hasEditors = this.mainPartEditorService.editors.length > 0;
+		if (!hasEditors) {
+			this.setEditorHidden(true);
+			this.setPanelHidden(true);
+			this.expandAgentToFullWidth();
+		} else if (!this.isVisible(Parts.EDITOR_PART, mainWindow)) {
+			this.setEditorHidden(false);
+		}
+	}
+
+	private getModeLayoutStorageKey(mode: 'agent' | 'editor'): string {
+		return `quantum.layout.mode.v2.${mode}`;
+	}
+
+	private saveModeLayoutSnapshot(mode: 'agent' | 'editor'): void {
+		if (!this.workbenchGrid) {
+			return;
+		}
+		const hasEditors = this.mainPartEditorService.editors.length > 0;
+		const snapshot = {
+			sideBarHidden: !this.isVisible(Parts.SIDEBAR_PART),
+			activityBarHidden: !this.isVisible(Parts.ACTIVITYBAR_PART),
+			sideBarWidth: this.isVisible(Parts.SIDEBAR_PART) ? this.workbenchGrid.getViewSize(this.sideBarPartView).width : undefined,
+			// Only persist auxiliaryBarWidth when not expanded full-width in editorless Agent mode.
+			auxiliaryBarWidth: (mode === 'editor' || hasEditors) && this.isVisible(Parts.AUXILIARYBAR_PART)
+				? this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).width
+				: undefined,
+			agentManagerWidth: this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART)
+				? this.workbenchGrid.getViewSize(this.agentManagerPartView).width
+				: undefined,
+		};
+		this.storageService.store(this.getModeLayoutStorageKey(mode), JSON.stringify(snapshot), StorageScope.PROFILE, StorageTarget.USER);
+	}
+
+	private restoreModeLayoutSnapshot(mode: 'agent' | 'editor'): void {
+		const raw = this.storageService.get(this.getModeLayoutStorageKey(mode), StorageScope.PROFILE);
+		let saved: {
+			sideBarHidden?: boolean;
+			activityBarHidden?: boolean;
+			sideBarWidth?: number;
+			auxiliaryBarWidth?: number;
+			agentManagerWidth?: number;
+		} | undefined;
+		if (raw) {
+			try {
+				saved = JSON.parse(raw);
+			} catch {
+				saved = undefined;
+			}
+		}
+
+		if (mode === 'agent') {
+			this.setSideBarHidden(saved?.sideBarHidden ?? true);
+			this.setActivityBarHidden(saved?.activityBarHidden ?? true);
+			if (saved?.agentManagerWidth && this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART)) {
+				this.workbenchGrid.resizeView(this.agentManagerPartView, {
+					height: this.workbenchGrid.getViewSize(this.agentManagerPartView).height,
+					width: saved.agentManagerWidth,
+				});
+			}
+			const hasEditors = this.mainPartEditorService.editors.length > 0;
+			if (!hasEditors) {
+				this.setEditorHidden(true);
+				this.setPanelHidden(true);
+				this.expandAgentToFullWidth();
+			} else {
+				this.setEditorHidden(false);
+				if (saved?.auxiliaryBarWidth && this.isVisible(Parts.AUXILIARYBAR_PART)) {
+					this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
+						height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
+						width: saved.auxiliaryBarWidth,
+					});
+				}
+			}
+		} else {
+			this.setEditorHidden(false);
+			this.setSideBarHidden(saved?.sideBarHidden ?? false);
+			this.setActivityBarHidden(saved?.activityBarHidden ?? shouldHideVerticalActivityBar(this.configurationService));
+			if (saved?.sideBarWidth && this.isVisible(Parts.SIDEBAR_PART)) {
+				this.workbenchGrid.resizeView(this.sideBarPartView, {
+					height: this.workbenchGrid.getViewSize(this.sideBarPartView).height,
+					width: saved.sideBarWidth,
+				});
+			}
+			if (saved?.auxiliaryBarWidth && this.isVisible(Parts.AUXILIARYBAR_PART)) {
+				this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
+					height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
+					width: saved.auxiliaryBarWidth,
+				});
+			}
+		}
 	}
 
 	private isShadowsDisabled(): boolean {
@@ -613,6 +750,11 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	private setSideBarPosition(position: Position): void {
+		const previousPosition = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON);
+		if (previousPosition !== position) {
+			this.saveModeLayoutSnapshot(previousPosition === Position.RIGHT ? 'agent' : 'editor');
+		}
+
 		const activityBar = this.getPart(Parts.ACTIVITYBAR_PART);
 		const sideBar = this.getPart(Parts.SIDEBAR_PART);
 		const auxiliaryBar = this.getPart(Parts.AUXILIARYBAR_PART);
@@ -643,6 +785,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Move activity bar and side bars
 		this.adjustPartPositions(position, panelAlignment, panelPosition);
+
+		if (previousPosition !== position) {
+			this.restoreModeLayoutSnapshot(position === Position.RIGHT ? 'agent' : 'editor');
+		}
 	}
 
 	private updateWindowBorder(skipLayout = false) {
@@ -1611,6 +1757,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		const activityBar = this.getPart(Parts.ACTIVITYBAR_PART);
 		const panelPart = this.getPart(Parts.PANEL_PART);
 		const auxiliaryBarPart = this.getPart(Parts.AUXILIARYBAR_PART);
+		const agentManagerPart = this._register(new AgentManagerPart(this.themeService, this.storageService, this as unknown as IWorkbenchLayoutService));
+		const agentManagerContainer = document.createElement('div');
+		agentManagerContainer.classList.add('part', 'agentmanager');
+		agentManagerPart.create(agentManagerContainer);
 		const sideBar = this.getPart(Parts.SIDEBAR_PART);
 		const statusBar = this.getPart(Parts.STATUSBAR_PART);
 
@@ -1622,6 +1772,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.editorPartView = editorPart;
 		this.panelPartView = panelPart;
 		this.auxiliaryBarPartView = auxiliaryBarPart;
+		this.agentManagerPartView = agentManagerPart;
 		this.statusBarPartView = statusBar;
 
 		const viewMap: Record<string, ISerializableView> = {
@@ -1632,7 +1783,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			[Parts.PANEL_PART]: this.panelPartView,
 			[Parts.SIDEBAR_PART]: this.sideBarPartView,
 			[Parts.STATUSBAR_PART]: this.statusBarPartView,
-			[Parts.AUXILIARYBAR_PART]: this.auxiliaryBarPartView
+			[Parts.AUXILIARYBAR_PART]: this.auxiliaryBarPartView,
+			[Parts.AGENT_MANAGER_PART]: this.agentManagerPartView
 		};
 
 		const fromJSON = ({ type }: { type: Parts }) => viewMap[type];
@@ -1952,6 +2104,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		const focusedPart = [Parts.PANEL_PART, Parts.SIDEBAR_PART, Parts.AUXILIARYBAR_PART].find(part => this.hasFocus(part)) as SINGLE_WINDOW_PARTS | undefined;
 
 		if (sideBarPosition === Position.LEFT) {
+			this.workbenchGrid.setViewVisible(this.agentManagerPartView, false);
 			this.workbenchGrid.moveViewTo(this.activityBarPartView, [2, 0]);
 			this.workbenchGrid.moveView(this.sideBarPartView, preMoveSideBarSize, sideBarSiblingToEditor ? this.editorPartView : this.activityBarPartView, sideBarSiblingToEditor ? Direction.Left : Direction.Right);
 			if (auxiliaryBarSiblingToEditor) {
@@ -1967,6 +2120,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			} else {
 				this.workbenchGrid.moveViewTo(this.auxiliaryBarPartView, [2, 0]);
 			}
+			this.workbenchGrid.moveViewTo(this.agentManagerPartView, [2, 0]);
+			this.workbenchGrid.setViewVisible(this.agentManagerPartView, this.isVisible(Parts.AUXILIARYBAR_PART));
 		}
 
 		// Maintain focus after moving parts
@@ -2243,6 +2398,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Propagate to grid
 		this.workbenchGrid.setViewVisible(this.auxiliaryBarPartView, !hidden);
+		if (this.agentManagerPartView) {
+			const isAgentMode = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) === Position.RIGHT;
+			this.workbenchGrid.setViewVisible(this.agentManagerPartView, !hidden && isAgentMode);
+		}
 
 		// If auxiliary bar becomes hidden, also hide the current active pane composite if any
 		if (hidden && this.paneCompositeService.getActivePaneComposite(ViewContainerLocation.AuxiliaryBar)) {
@@ -2637,6 +2796,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			visible: this.isVisible(Parts.AUXILIARYBAR_PART)
 		};
 
+		const isAgentMode = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) === Position.RIGHT;
+		const agentManagerNode: ISerializedLeafNode = {
+			type: 'leaf',
+			data: { type: Parts.AGENT_MANAGER_PART },
+			size: AgentManagerPart.DEFAULT_WIDTH,
+			visible: isAgentMode && this.isVisible(Parts.AUXILIARYBAR_PART)
+		};
+
 		const editorNode: ISerializedLeafNode = {
 			type: 'leaf',
 			data: { type: Parts.EDITOR_PART },
@@ -2657,7 +2824,12 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			editor: editorNode,
 			panel: panelNode,
 			sideBar: sideBarNode
-		}, width, middleSectionHeight);
+		}, width - (agentManagerNode.visible ? agentManagerNode.size : 0), middleSectionHeight);
+		if (agentManagerNode.visible) {
+			middleSection.splice(0, 0, agentManagerNode);
+		} else {
+			middleSection.push(agentManagerNode);
+		}
 
 		const result: ISerializedGrid = {
 			root: {
