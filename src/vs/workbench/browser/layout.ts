@@ -266,6 +266,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	private readonly parts = new Map<string, Part>();
 
 	private initialized = false;
+	private agentModeAutoVisibilityInitialized = false;
 	private lastAppliedSideBarPosition: Position | undefined;
 	private workbenchGrid!: SerializableGrid<ISerializableView>;
 
@@ -612,12 +613,15 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	private initAgentModeEditorAutoVisibility(): void {
+		if (this.agentModeAutoVisibilityInitialized) {
+			return;
+		}
+		this.agentModeAutoVisibilityInitialized = true;
 		const sync = () => this.syncAgentModeEditorVisibility();
 		this._register(this.mainPartEditorService.onDidVisibleEditorsChange(sync));
 		this._register(this.mainPartEditorService.onDidCloseEditor(sync));
-		if (this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) === Position.RIGHT) {
-			this.syncAgentModeEditorVisibility();
-		}
+		const initialMode = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) === Position.RIGHT ? 'agent' : 'editor';
+		this.restoreModeLayoutSnapshot(initialMode);
 	}
 
 	private expandAgentToFullWidth(): void {
@@ -1885,6 +1889,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).width;
 			this.stateModel.setInitializationValue(LayoutStateKeys.AUXILIARYBAR_SIZE, auxiliaryBarSize as number);
 
+			const currentMode = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) === Position.RIGHT ? 'agent' : 'editor';
+			this.saveModeLayoutSnapshot(currentMode);
 			this.stateModel.save(true, true);
 		}));
 
