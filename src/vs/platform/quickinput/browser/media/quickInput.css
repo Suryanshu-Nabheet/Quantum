@@ -5,12 +5,12 @@
 
 .quick-input-widget {
 	position: absolute;
-	width: 600px;
+	width: 800px;
 	z-index: 2550;
 	left: 50%;
 	-webkit-app-region: no-drag;
-	border-radius: var(--vscode-cornerRadius-xLarge);
-	box-shadow: var(--vscode-shadow-xl);
+	border-radius: 8px;
+	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.36);
 }
 
 .quick-input-titlebar {
@@ -218,7 +218,7 @@
 }
 
 .quick-input-list .monaco-list-row {
-	border-radius: 3px;
+	border-radius: 4px;
 }
 
 .quick-input-list .monaco-list-row[data-index="0"] .quick-input-list-entry.quick-input-list-separator-border {
