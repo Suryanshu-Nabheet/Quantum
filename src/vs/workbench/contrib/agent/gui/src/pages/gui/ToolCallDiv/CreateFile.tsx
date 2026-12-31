@@ -8,18 +8,19 @@ interface CreateFileToolCallProps {
 }
 
 export function CreateFile(props: CreateFileToolCallProps) {
-  if (!props.fileContents) {
+  if (!props.relativeFilepath) {
     return null;
   }
 
-  const src = `\`\`\`${getMarkdownLanguageTagForFile(props.relativeFilepath ?? "output.txt")} ${props.relativeFilepath}\n${props.fileContents ?? ""}\n\`\`\``;
+  const lang = getMarkdownLanguageTagForFile(props.relativeFilepath);
+  const src = `\`\`\`${lang} ${props.relativeFilepath}\n${props.fileContents ?? ""}\n\`\`\``;
 
-  return props.relativeFilepath ? (
+  return (
     <StyledMarkdownPreview
       isRenderingInStepContainer
       disableManualApply
       source={src}
       itemIndex={props.historyIndex}
     />
-  ) : null;
+  );
 }

@@ -14,6 +14,7 @@ import { IConfigurationService } from '../../../../platform/configuration/common
 import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
+import { IWorkbenchThemeService } from '../../../services/themes/common/workbenchThemeService.js';
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
@@ -50,6 +51,7 @@ export class AgentViewPane extends ViewPane {
 		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService,
 		@IEditorService private readonly editorService: IEditorService,
 		@IAgentWorkbenchHost private readonly agentWorkbenchHost: IAgentWorkbenchHost,
+		@IWorkbenchThemeService private readonly workbenchThemeService: IWorkbenchThemeService,
 	) {
 		super(options, keybindingService, contextMenuService, agentConfigurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
 		this._register(agentService.registerGuiRequestHandler((messageType, data) => this.requestGui(messageType, data)));
@@ -83,6 +85,31 @@ export class AgentViewPane extends ViewPane {
 			}
 		}));
 		this._register(this.onDidChangeBodyVisibility(() => this.updateVisibility()));
+		this._register(this.workbenchThemeService.onDidColorThemeChange(() => {
+			if (this.guiReady) {
+				this.sendActiveThemeToGui();
+			}
+		}));
+	}
+
+	private sendActiveThemeToGui(): void {
+		const colorTheme = this.workbenchThemeService.getColorTheme();
+		const rules: { token: string; foreground?: string }[] = [];
+		for (const rule of colorTheme.tokenColors) {
+			const foreground = rule.settings?.foreground;
+			if (!foreground || !rule.scope) {
+				continue;
+			}
+			const scopes = Array.isArray(rule.scope) ? rule.scope : [rule.scope];
+			for (const scope of scopes) {
+				rules.push({ token: scope, foreground });
+			}
+		}
+		this.postOrQueueGuiMessage({
+			messageType: 'setTheme',
+			messageId: generateUuid(),
+			data: { theme: { rules } },
+		});
 	}
 
 	private readonly invocationTypes = new Map<string, string>();
@@ -162,6 +189,7 @@ export class AgentViewPane extends ViewPane {
 		}
 		if (request.messageType === 'agentGuiReady') {
 			this.guiReady = true;
+			this.sendActiveThemeToGui();
 			for (const queued of this.queuedGuiMessages.splice(0)) {
 				void this.webview?.postMessage(queued);
 			}

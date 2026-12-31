@@ -1,6 +1,5 @@
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { inferResolvedUriFromRelativePath } from "agent/runtime/core/util/ideUtils";
-import { renderContextItems } from "agent/runtime/core/util/messageContent";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { HostBridgeContext } from "../../../context/HostBridge";
 import { useHostBridgeRequest } from "../../../hooks/useHostBridgeRequest";
@@ -102,17 +101,7 @@ export function StepContainerPreToolbar({
     (toolCallState?.status === "canceled" ||
       toolCallState?.status === "errored" ||
       toolCallState?.status === "done") ? (
-      <div
-        className={`mr-1 h-4 w-4 flex-shrink-0 ${toolCallState.output ? "cursor-pointer" : ""}`}
-        onClick={() => {
-          if (toolCallState.output) {
-            hostBridge.post("showVirtualFile", {
-              name: "Edit output",
-              content: renderContextItems(toolCallState.output),
-            });
-          }
-        }}
-      >
+      <div className="h-4 w-4 flex-shrink-0">
         {ToolActionIcon && (
           <ToolActionIcon
             aria-hidden="true"
@@ -311,15 +300,15 @@ export function StepContainerPreToolbar({
   return (
     <div className="outline-command-border -outline-offset-0.5 rounded-default bg-editor !my-2 flex min-w-0 flex-col outline outline-1">
       <div
-        className={`find-widget-skip bg-editor sticky -top-2 z-10 m-0 flex items-center justify-between gap-3 px-1.5 py-1 ${isExpanded ? "rounded-t-default border-command-border border-b" : "rounded-default"}`}
+        className={`find-widget-skip bg-editor sticky -top-2 z-10 m-0 flex items-center justify-between gap-3 px-2.5 py-1.5 ${isExpanded ? "rounded-t-default border-command-border border-b" : "rounded-default"}`}
         style={{ fontSize: `${getFontSize() - 2}px` }}
       >
-        <div className="flex max-w-[50%] flex-row items-center">
+        <div className="flex min-w-0 max-w-[65%] flex-row items-center gap-2">
           {toolCallStatusIcon}
           <ChevronDownIcon
             data-testid="toggle-codeblock"
             onClick={() => setIsExpanded(!isExpanded)}
-            className={`text-lightgray h-3.5 w-3.5 flex-shrink-0 cursor-pointer hover:brightness-125 ${
+            className={`text-lightgray h-3.5 w-3.5 flex-shrink-0 cursor-pointer transition-transform duration-150 hover:brightness-125 ${
               isExpanded ? "rotate-0" : "-rotate-90"
             }`}
           />
@@ -330,7 +319,7 @@ export function StepContainerPreToolbar({
               onClick={fileExists ? onClickFilename : undefined}
             />
           ) : (
-            <span className="text-lightgray ml-2 select-none capitalize">
+            <span className="text-lightgray select-none capitalize">
               {language}
             </span>
           )}

@@ -69,10 +69,17 @@ export function SimpleToolCallUI({
     [toolCallState],
   );
 
-  const isToggleable = shownContextItems.length > 1 && target?.kind !== "file";
-  const isSingleItem = shownContextItems.length === 1;
+  const isSingleFileItem =
+    shownContextItems.length === 1 && shownContextItems[0].uri?.type === "file";
+  const isInlineOutput =
+    shownContextItems.length === 1 &&
+    shownContextItems[0].uri?.type !== "file" &&
+    target?.kind !== "file";
+  const isToggleable =
+    (shownContextItems.length > 1 && target?.kind !== "file") || isInlineOutput;
   const shouldShowContent = isToggleable ? open : false;
-  const isClickable = isToggleable || isSingleItem || target?.kind === "file";
+  const isClickable =
+    isToggleable || isSingleFileItem || target?.kind === "file";
 
   function handleClick() {
     if (target?.kind === "file" && target.path) {
@@ -81,7 +88,7 @@ export function SimpleToolCallUI({
     }
     if (isToggleable) {
       setOpen((prev) => !prev);
-    } else if (isSingleItem) {
+    } else if (isSingleFileItem) {
       openContextItem(shownContextItems[0], hostBridge);
     }
   }
@@ -121,7 +128,11 @@ export function SimpleToolCallUI({
         >
           <div className="agent-activity-disclosure-inner">
             <div className="mt-2 min-w-0">
-              {shownContextItems.length > 0 ? (
+              {isInlineOutput ? (
+                <pre className="border-command-border bg-editor text-description max-h-48 overflow-auto whitespace-pre-wrap break-words rounded border px-2.5 py-2 font-mono text-[11px] leading-relaxed">
+                  {shownContextItems[0].content.trim()}
+                </pre>
+              ) : shownContextItems.length > 0 ? (
                 shownContextItems.map((contextItem, idx) => (
                   <ContextItemsPeekItem key={idx} contextItem={contextItem} />
                 ))

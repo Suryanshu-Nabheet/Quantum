@@ -27,11 +27,14 @@ export function ToolCallDisplay({
     return contextItems.filter((item) => !item.hidden);
   }, [toolCallState]);
 
-  const isClickable = shownContextItems.length > 0;
+  const firstFileItem = shownContextItems.find(
+    (item) => item.uri?.type === "file",
+  );
+  const isClickable = !!firstFileItem;
 
   function handleClick() {
-    if (shownContextItems.length > 0) {
-      openContextItem(shownContextItems[0], hostBridge);
+    if (firstFileItem) {
+      openContextItem(firstFileItem, hostBridge);
     }
   }
   return (
