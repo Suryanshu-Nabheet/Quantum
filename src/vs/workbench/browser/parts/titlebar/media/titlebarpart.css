@@ -378,6 +378,67 @@
 	color: white;
 }
 
+/* Titlebar Agent / Editor Mode Toggle */
+.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .titlebar-mode-toggle {
+	display: inline-flex;
+	align-items: center;
+	z-index: 2500;
+	-webkit-app-region: no-drag;
+	flex-shrink: 0;
+	margin-left: 10px;
+	margin-right: 10px;
+	padding: 0;
+	gap: 2px;
+	height: 24px;
+	box-sizing: border-box;
+	border: none;
+	background: transparent;
+	order: 1;
+}
+
+.monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container > .titlebar-left > .titlebar-mode-toggle {
+	margin-left: 84px;
+}
+
+.monaco-workbench.mac:not(.web).fullscreen .part.titlebar > .titlebar-container > .titlebar-left > .titlebar-mode-toggle {
+	margin-left: 10px;
+}
+
+.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .titlebar-mode-toggle > .titlebar-mode-toggle__option {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 22px;
+	padding: 0 10px;
+	border: none;
+	border-radius: 5px;
+	background: transparent;
+	color: var(--vscode-foreground);
+	font: inherit;
+	font-size: 12px;
+	line-height: 1;
+	font-weight: 500;
+	opacity: 0.65;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: background-color 120ms ease, opacity 120ms ease;
+}
+
+.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .titlebar-mode-toggle > .titlebar-mode-toggle__option:hover:not(.is-active) {
+	opacity: 0.9;
+	background-color: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+}
+
+.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .titlebar-mode-toggle > .titlebar-mode-toggle__option.is-active {
+	opacity: 1;
+	background-color: color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+}
+
+.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .titlebar-mode-toggle > .titlebar-mode-toggle__option:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
 /* Center-Adjacent Toolbar (e.g., update indicator) */
 .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right > .center-adjacent-toolbar-container {
 	z-index: 2500;

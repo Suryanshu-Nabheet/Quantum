@@ -478,6 +478,11 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 		// Draggable region that we can manipulate for #52522
 		this.dragRegion = prepend(this.rootContainer, $('div.titlebar-drag-region'));
 
+		// Agent / Editor Mode Toggle (left side of title bar, matching Cursor 2.0)
+		if (hasCustomTitlebar(this.configurationService, this.titleBarStyle)) {
+			this.createLayoutModeToggle();
+		}
+
 		// Menubar: install a custom menu bar depending on configuration
 		if (
 			!this.isAuxiliary &&
@@ -582,6 +587,54 @@ export class BrowserTitlebarPart extends Part implements ITitlebarPart {
 		this.updateStyles();
 
 		return this.element;
+	}
+
+	private createLayoutModeToggle(): void {
+		const container = append(this.leftContent, $('div.titlebar-mode-toggle'));
+		container.setAttribute('role', 'radiogroup');
+		container.setAttribute('aria-label', localize('titlebar.layoutModeToggle', "Layout Mode"));
+
+		const agentButton = append(container, $('button.titlebar-mode-toggle__option')) as HTMLButtonElement;
+		agentButton.type = 'button';
+		agentButton.setAttribute('role', 'radio');
+		agentButton.textContent = localize('titlebar.layoutMode.agent', "Agent");
+		agentButton.title = localize('titlebar.layoutMode.agentTooltip', "Switch to Agent layout");
+
+		const editorButton = append(container, $('button.titlebar-mode-toggle__option')) as HTMLButtonElement;
+		editorButton.type = 'button';
+		editorButton.setAttribute('role', 'radio');
+		editorButton.textContent = localize('titlebar.layoutMode.editor', "Editor");
+		editorButton.title = localize('titlebar.layoutMode.editorTooltip', "Switch to Editor layout");
+
+		const syncState = () => {
+			const isAgent = (this.configurationService.getValue<string>('workbench.sideBar.location') ?? 'left') === 'right';
+			agentButton.classList.toggle('is-active', isAgent);
+			agentButton.setAttribute('aria-checked', String(isAgent));
+			editorButton.classList.toggle('is-active', !isAgent);
+			editorButton.setAttribute('aria-checked', String(!isAgent));
+		};
+
+		syncState();
+
+		this._register(addDisposableListener(agentButton, EventType.CLICK, e => {
+			e.stopPropagation();
+			if ((this.configurationService.getValue<string>('workbench.sideBar.location') ?? 'left') !== 'right') {
+				void this.configurationService.updateValue('workbench.sideBar.location', 'right');
+			}
+		}));
+
+		this._register(addDisposableListener(editorButton, EventType.CLICK, e => {
+			e.stopPropagation();
+			if ((this.configurationService.getValue<string>('workbench.sideBar.location') ?? 'left') !== 'left') {
+				void this.configurationService.updateValue('workbench.sideBar.location', 'left');
+			}
+		}));
+
+		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			if (e.affectsConfiguration('workbench.sideBar.location')) {
+				syncState();
+			}
+		}));
 	}
 
 	private createTitle(): void {
