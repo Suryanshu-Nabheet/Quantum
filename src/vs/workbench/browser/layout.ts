@@ -1343,7 +1343,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				}
 
 				// If we opened a view in the panel, stop any restore there
-				if (locationsRestored[ViewContainerLocation.Panel]) {
+				if (locationsRestored[ViewContainerLocation.Panel] && !this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_HIDDEN)) {
 					this.state.initialization.views.containerToRestore.panel = locationsRestored[ViewContainerLocation.Panel].id;
 				}
 
@@ -1380,7 +1380,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			// Restoring views could mean that panel already
 			// restored, as such we need to test again
 			await restoreDefaultViewsPromise;
-			if (!this.state.initialization.views.containerToRestore.panel) {
+			if (!this.state.initialization.views.containerToRestore.panel || this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_HIDDEN)) {
 				return;
 			}
 
