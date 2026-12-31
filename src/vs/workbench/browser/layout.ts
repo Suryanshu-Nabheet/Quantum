@@ -600,12 +600,9 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		// Menubar visibility
 		this.updateMenubarVisibility(!!skipLayout);
 
-		// Centered Layout & Agent/Editor mode initialization (runs after ALL parts finish restoring)
+		// Centered Layout
 		this.editorGroupService.whenRestored.then(() => {
 			this.centerMainEditorLayout(this.stateModel.getRuntimeValue(LayoutStateKeys.MAIN_EDITOR_CENTERED), skipLayout);
-		});
-		this.whenRestored.then(() => {
-			this.initAgentModeEditorAutoVisibility();
 		});
 	}
 
@@ -1448,6 +1445,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 				this.restored = true;
 				this.whenRestoredPromise.complete();
+				this.initAgentModeEditorAutoVisibility();
 			});
 		});
 	}
