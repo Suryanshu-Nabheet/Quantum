@@ -24,12 +24,17 @@ import {
   setHasReasoningEnabled,
   setIsSessionMetadataLoading,
 } from "../redux/slices/sessionSlice";
+import {
+  closeSession,
+  openSession,
+  setActiveSession,
+} from "../redux/slices/tabsSlice";
 import { setTTSActive } from "../redux/slices/uiSlice";
 
 import { modelSupportsReasoning } from "agent/runtime/core/llm/autodetect";
 import { cancelStream } from "../redux/thunks/cancelStream";
 import { handleApplyStateUpdate } from "../redux/thunks/handleApplyStateUpdate";
-import { refreshSessionMetadata } from "../redux/thunks/session";
+import { loadSession, refreshSessionMetadata } from "../redux/thunks/session";
 import {
   setDocumentStylesFromTheme,
 } from "../styles/theme";
@@ -53,7 +58,15 @@ function ParallelListeners() {
 
   // Load symbols for chat on any session change
   const sessionId = useAppSelector((state) => state.session.id);
+  const sessionTitle = useAppSelector((state) => state.session.title);
+  const allSessionMetadata = useAppSelector(
+    (state) => state.session.allSessionMetadata,
+  );
+  const openSessionIds = useAppSelector((state) => state.tabs.openSessionIds);
+  const activeSessionId = useAppSelector((state) => state.tabs.activeSessionId);
   const initialSessionId = useRef(sessionId);
+  const sessionCacheRef = useRef<Map<string, any>>(new Map());
+  const lastSyncedTabsRef = useRef<string>("");
 
   const handleConfigUpdate = useCallback(
     async (isInitial: boolean, result: FromCoreProtocol["configUpdate"][0]) => {
@@ -286,6 +299,127 @@ function ParallelListeners() {
       dispatch(setLastNonEditSessionEmpty(history.length === 0));
     }
   }, [isInEdit, history]);
+
+  useEffect(() => {
+    if (!sessionId) {
+      return;
+    }
+    sessionCacheRef.current.set(sessionId, {
+      sessionId,
+      title: sessionTitle,
+      workspaceDirectory: "",
+      history,
+    });
+  }, [sessionId, sessionTitle, history]);
+
+  useEffect(() => {
+    if (!sessionId) {
+      return;
+    }
+    dispatch(openSession(sessionId));
+  }, [dispatch, sessionId]);
+
+  useEffect(() => {
+    if (openSessionIds.length === 0) {
+      return;
+    }
+    const tabs = openSessionIds.map((id) => {
+      const meta = allSessionMetadata.find((m) => m.sessionId === id);
+      const cached = sessionCacheRef.current.get(id);
+      const rawTitle =
+        id === sessionId
+          ? sessionTitle || meta?.title || cached?.title
+          : cached?.title || meta?.title;
+      const title =
+        !rawTitle || rawTitle === "New Session" ? "New Agent" : rawTitle;
+      return {
+        id,
+        title,
+        isActive: id === activeSessionId,
+      };
+    });
+    const serialized = JSON.stringify(tabs);
+    if (serialized === lastSyncedTabsRef.current) {
+      return;
+    }
+    lastSyncedTabsRef.current = serialized;
+    hostBridge.post("syncAgentTabs" as any, { tabs } as any);
+  }, [openSessionIds, activeSessionId, sessionId, sessionTitle, allSessionMetadata, hostBridge]);
+
+  const snapshotCurrentSession = useCallback(() => {
+    const s = store.getState().session;
+    if (!s.id) {
+      return;
+    }
+    sessionCacheRef.current.set(s.id, {
+      sessionId: s.id,
+      title: s.title,
+      workspaceDirectory: "",
+      history: s.history,
+    });
+  }, [store]);
+
+  const switchToTab = useCallback(
+    async (targetId: string) => {
+      if (targetId === store.getState().session.id) {
+        dispatch(setActiveSession(targetId));
+        return;
+      }
+      snapshotCurrentSession();
+      dispatch(setActiveSession(targetId));
+
+      const cached = sessionCacheRef.current.get(targetId);
+      if (cached) {
+        // Instant 0ms switch from in-memory snapshot.
+        dispatch(newSession(cached));
+        return;
+      }
+      await dispatch(
+        loadSession({
+          sessionId: targetId,
+          saveCurrentSession: store.getState().session.history.length > 0,
+        }),
+      );
+    },
+    [dispatch, snapshotCurrentSession, store],
+  );
+
+  useWebviewListener(
+    "selectAgentTab",
+    async (data) => {
+      const targetId = data?.sessionId;
+      if (!targetId || targetId === activeSessionId) {
+        return;
+      }
+      await switchToTab(targetId);
+    },
+    [activeSessionId, switchToTab],
+  );
+
+  useWebviewListener(
+    "closeAgentTab",
+    async (data) => {
+      const targetId = data?.sessionId;
+      if (!targetId) {
+        return;
+      }
+      const wasActive = targetId === activeSessionId;
+      const next = openSessionIds.filter((s) => s !== targetId);
+      sessionCacheRef.current.delete(targetId);
+      dispatch(closeSession(targetId));
+      if (!wasActive) {
+        return;
+      }
+      if (!next.length) {
+        dispatch(newSession());
+        return;
+      }
+      const neighbour =
+        next[Math.min(openSessionIds.indexOf(targetId), next.length - 1)];
+      await switchToTab(neighbour);
+    },
+    [dispatch, activeSessionId, openSessionIds, switchToTab],
+  );
 
   useEffect(() => {
     migrateLocalStorage(dispatch);

@@ -29,7 +29,7 @@
 .monaco-workbench .part.auxiliarybar > .content {
 	font-size: var(--vscode-workbench-sidebar-font-size, 13px);
 	font-family: var(--vscode-workbench-sidebar-font-family, inherit);
- 	line-height: 1.4em;
+	line-height: 1.4em;
 }
 
 .monaco-workbench .part.auxiliarybar > .title > .title-label {
@@ -38,6 +38,88 @@
 
 .monaco-workbench .part.auxiliarybar > .title > .title-label h2 {
 	text-transform: uppercase;
+}
+
+/* Native horizontal Agent session tabs (Cursor-style) */
+.monaco-workbench .part.auxiliarybar > .title > .title-label > .agent-header-tabs {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+	height: 100%;
+	padding-right: 4px;
+}
+
+.monaco-workbench .part.auxiliarybar > .title > .title-label > .agent-header-tabs::-webkit-scrollbar {
+	display: none;
+}
+
+.monaco-workbench .part.auxiliarybar > .title > .title-label .agent-header-tab {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	flex: 0 0 auto;
+	max-width: 150px;
+	height: 22px;
+	padding: 0 9px;
+	border-radius: 5px;
+	font-size: 12px;
+	line-height: 18px;
+	font-weight: 500;
+	color: var(--vscode-foreground);
+	opacity: 0.62;
+	cursor: pointer;
+	user-select: none;
+	transition: background-color 120ms ease, opacity 120ms ease;
+}
+
+.monaco-workbench .part.auxiliarybar > .title > .title-label .agent-header-tab:hover {
+	opacity: 0.92;
+	background-color: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+	padding-right: 22px;
+}
+
+.monaco-workbench .part.auxiliarybar > .title > .title-label .agent-header-tab.is-active {
+	opacity: 1;
+	background-color: color-mix(in srgb, var(--vscode-foreground) 11%, transparent);
+}
+
+.monaco-workbench .part.auxiliarybar > .title > .title-label .agent-header-tab-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	line-height: 18px;
+	padding: 1px 0;
+}
+
+.monaco-workbench .part.auxiliarybar > .title > .title-label .agent-header-tab-close {
+	position: absolute;
+	right: 4px;
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: 12px;
+	width: 14px;
+	height: 14px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 3px;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 100ms ease, background-color 100ms ease;
+}
+
+.monaco-workbench .part.auxiliarybar > .title > .title-label .agent-header-tab:hover .agent-header-tab-close {
+	opacity: 0.7;
+	pointer-events: auto;
+}
+
+.monaco-workbench .part.auxiliarybar > .title > .title-label .agent-header-tab-close:hover {
+	opacity: 1 !important;
+	background-color: color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
 }
 
 .monaco-workbench .part.auxiliarybar > .title > .composite-bar-container {

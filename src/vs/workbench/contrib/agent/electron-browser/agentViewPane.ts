@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { getWindow } from '../../../../base/browser/dom.js';
+import { addDisposableListener, EventType, getWindow, reset } from '../../../../base/browser/dom.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { URI } from '../../../../base/common/uri.js';
 import { INativeEnvironmentService } from '../../../../platform/environment/common/environment.js';
@@ -122,6 +122,9 @@ export class AgentViewPane extends ViewPane {
 	private readonly pendingCoreMessageAcks = new Set<string>();
 	private readonly pendingWorkbenchGuiAcks = new Set<string>();
 	private readonly queuedGuiMessages: unknown[] = [];
+	private headerTabsElement: HTMLElement | undefined;
+	private headerTabsSignature = '';
+	private headerTabsDisposables: (() => void)[] = [];
 	private runtimeStarted = false;
 	private readonly pendingGuiRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void; timeout: ReturnType<typeof setTimeout> }>();
 
@@ -142,7 +145,84 @@ export class AgentViewPane extends ViewPane {
 		this.webview?.focus();
 	}
 
+	private clearHeaderTabsListeners(): void {
+		for (const dispose of this.headerTabsDisposables) {
+			dispose();
+		}
+		this.headerTabsDisposables = [];
+	}
+
+	private renderHeaderTabs(tabs: readonly { id: string; title: string; isActive: boolean }[]): void {
+		const signature = JSON.stringify(tabs);
+		if (signature === this.headerTabsSignature && this.headerTabsElement?.isConnected) {
+			return;
+		}
+		this.headerTabsSignature = signature;
+		const titleLabel = this.element.closest('.part.auxiliarybar')?.querySelector(':scope > .title > .title-label') as HTMLElement | null;
+		if (!titleLabel) {
+			return;
+		}
+		this.clearHeaderTabsListeners();
+		if (!this.headerTabsElement) {
+			this.headerTabsElement = document.createElement('div');
+			this.headerTabsElement.className = 'agent-header-tabs';
+			this.headerTabsElement.setAttribute('role', 'tablist');
+			this.headerTabsElement.setAttribute('aria-label', 'Agent Sessions');
+			reset(titleLabel, this.headerTabsElement);
+		}
+		const container = this.headerTabsElement;
+		const items: HTMLElement[] = [];
+		for (const tab of tabs) {
+			const tabEl = document.createElement('div');
+			tabEl.className = tab.isActive ? 'agent-header-tab is-active' : 'agent-header-tab';
+			tabEl.setAttribute('role', 'tab');
+			tabEl.setAttribute('aria-selected', String(tab.isActive));
+			tabEl.setAttribute('tabindex', tab.isActive ? '0' : '-1');
+			tabEl.title = tab.title;
+
+			const labelEl = document.createElement('span');
+			labelEl.className = 'agent-header-tab-label';
+			labelEl.textContent = tab.title;
+			tabEl.appendChild(labelEl);
+
+			const closeEl = document.createElement('span');
+			closeEl.className = 'agent-header-tab-close codicon codicon-close';
+			closeEl.setAttribute('role', 'button');
+			closeEl.setAttribute('aria-label', `Close ${tab.title}`);
+			tabEl.appendChild(closeEl);
+
+			const onTabClick = addDisposableListener(tabEl, EventType.CLICK, () => {
+				if (!tab.isActive) {
+					const messageId = generateUuid();
+					this.trackMessageAck(this.pendingWorkbenchGuiAcks, messageId);
+					this.postOrQueueGuiMessage({ messageType: 'selectAgentTab', messageId, data: { sessionId: tab.id } });
+				}
+			});
+			const onAuxClick = addDisposableListener(tabEl, EventType.AUXCLICK, (e: MouseEvent) => {
+				if (e.button === 1) {
+					e.preventDefault();
+					e.stopPropagation();
+					const messageId = generateUuid();
+					this.trackMessageAck(this.pendingWorkbenchGuiAcks, messageId);
+					this.postOrQueueGuiMessage({ messageType: 'closeAgentTab', messageId, data: { sessionId: tab.id } });
+				}
+			});
+			const onCloseClick = addDisposableListener(closeEl, EventType.CLICK, (e: MouseEvent) => {
+				e.stopPropagation();
+				const messageId = generateUuid();
+				this.trackMessageAck(this.pendingWorkbenchGuiAcks, messageId);
+				this.postOrQueueGuiMessage({ messageType: 'closeAgentTab', messageId, data: { sessionId: tab.id } });
+			});
+			this.headerTabsDisposables.push(() => onTabClick.dispose(), () => onAuxClick.dispose(), () => onCloseClick.dispose());
+			items.push(tabEl);
+		}
+		reset(container, ...items);
+	}
+
 	override dispose(): void {
+		this.clearHeaderTabsListeners();
+		this.headerTabsElement = undefined;
+		this.headerTabsSignature = '';
 		for (const request of this.pendingGuiRequests.values()) {
 			clearTimeout(request.timeout);
 			request.reject(new Error('Agent view closed before the request completed.'));
@@ -203,6 +283,13 @@ export class AgentViewPane extends ViewPane {
 			if (!this.activeSessionRestoreStarted) {
 				this.activeSessionRestoreStarted = true;
 				void this.restoreActiveSession();
+			}
+			return;
+		}
+		if (request.messageType === 'syncAgentTabs') {
+			const payload = request.data as { tabs?: { id: string; title: string; isActive: boolean }[] } | undefined;
+			if (Array.isArray(payload?.tabs)) {
+				this.renderHeaderTabs(payload.tabs);
 			}
 			return;
 		}

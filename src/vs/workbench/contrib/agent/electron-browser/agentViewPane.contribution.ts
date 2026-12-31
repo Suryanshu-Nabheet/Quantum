@@ -18,6 +18,6 @@ Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([{
 	containerTitle: agentViewContainer.title.value,
 	singleViewPaneContainerTitle: agentViewContainer.title.value,
 	canToggleVisibility: true,
-	canMoveView: true,
+	canMoveView: false,
 	ctorDescriptor: new SyncDescriptor(AgentViewPane),
 }], agentViewContainer);
