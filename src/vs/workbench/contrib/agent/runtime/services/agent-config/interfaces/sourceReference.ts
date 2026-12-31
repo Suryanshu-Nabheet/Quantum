@@ -3,14 +3,6 @@ type ProcessWithEnv = {
 };
 
 function getProcessEnv(): Record<string, string | undefined> | undefined {
-  if (
-    typeof process !== "undefined" &&
-    process &&
-    typeof process === "object"
-  ) {
-    return (process as ProcessWithEnv).env;
-  }
-
   if (typeof globalThis !== "undefined") {
     const maybeProcess = (globalThis as { process?: ProcessWithEnv }).process;
     return maybeProcess?.env;
