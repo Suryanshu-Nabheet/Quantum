@@ -3,55 +3,65 @@ import { useWebviewListener } from "../hooks/useWebviewListener";
 import { parseHexColor } from "../styles/utils";
 
 const hljsToTextMate: Record<string, string[]> = {
-  ".hljs-comment": ["comment"],
-  ".hljs-tag": ["tag"],
+  ".hljs-comment": ["comment", "comment.line", "comment.block"],
+  ".hljs-quote": ["comment"],
+  ".hljs-tag": ["punctuation.definition.tag", "entity.name.tag", "tag"],
+  ".hljs-name": ["entity.name.tag", "tag", "constant"],
 
-  ".hljs-doctag": ["keyword"],
-  ".hljs-keyword": ["keyword"],
-  ".hljs-meta .hljs-keyword": ["keyword"],
-  ".hljs-template-tag": ["keyword"],
-  ".hljs-template-variable": ["keyword"],
-  ".hljs-type": ["keyword"],
-  ".hljs-variable.language_": ["keyword"],
+  ".hljs-doctag": ["keyword", "keyword.control", "storage.type"],
+  ".hljs-keyword": ["keyword", "keyword.control", "storage.type", "storage"],
+  ".hljs-meta .hljs-keyword": ["keyword", "storage.type", "meta.tag"],
+  ".hljs-template-tag": ["keyword", "storage.type"],
+  ".hljs-template-variable": ["variable", "keyword"],
+  ".hljs-type": ["entity.name.type", "support.type", "storage.type", "keyword"],
+  ".hljs-variable.language_": ["variable.language", "keyword"],
 
-  ".hljs-title": ["title", "function", "class"],
-  ".hljs-title.class_": ["title", "function", "class", "variable"],
-  ".hljs-title.class_.inherited__": ["title", "function", "class", "variable"],
-  ".hljs-title.function_": [
-    "support.function",
-    "entity.name.function",
-    "title",
-    "function",
-    "class",
-  ],
+  ".hljs-title": ["entity.name.function", "entity.name.class", "title", "function", "class"],
+  ".hljs-title.class_": ["entity.name.type", "entity.name.class", "support.class", "class"],
+  ".hljs-title.class_.inherited__": ["entity.name.type", "entity.name.class", "support.class"],
+  ".hljs-title.function_": ["entity.name.function", "support.function", "function"],
+  ".hljs-section": ["entity.name.tag", "entity.name.function", "keyword"],
 
-  ".hljs-built_in": [
-    "support.function",
-    "entity.name.function",
-    "title",
-    "function",
-    "class",
-  ],
+  ".hljs-built_in": ["support.function", "entity.name.function", "support.type"],
 
-  ".hljs-name": ["constant"],
+  ".hljs-attr": ["entity.other.attribute-name", "attribute", "support.type.property-name", "variable.other.property"],
+  ".hljs-attribute": ["support.type.property-name", "variable.other.property", "entity.other.attribute-name", "attribute"],
+  ".hljs-property": ["variable.other.property", "support.type.property-name", "meta.object-literal.key"],
+  ".hljs-literal": ["constant.language.boolean", "constant.language", "constant"],
+  ".hljs-meta": ["meta.tag", "entity.name.tag", "variable", "operator"],
+  ".hljs-number": ["constant.numeric", "number", "constant"],
+  ".hljs-operator": ["keyword.operator", "operator", "punctuation"],
+  ".hljs-variable": ["variable.other", "variable", "support.variable"],
+  ".hljs-selector-tag": ["entity.name.tag", "entity.name.tag.css", "keyword"],
+  ".hljs-selector-attr": ["entity.other.attribute-name", "attribute"],
+  ".hljs-selector-class": ["entity.other.attribute-name.class", "entity.other.attribute-name", "entity.name.type"],
+  ".hljs-selector-id": ["entity.other.attribute-name.id", "entity.other.attribute-name", "entity.name.function"],
+  ".hljs-selector-pseudo": ["entity.other.attribute-name.pseudo-class", "entity.other.attribute-name"],
 
-  ".hljs-attr": ["variable", "operator", "number"],
-  ".hljs-attribute": ["attribute", "variable", "operator", "number"],
-  ".hljs-literal": ["variable", "operator", "number"],
-  ".hljs-meta": ["variable", "operator", "number"],
-  ".hljs-number": ["constant.numeric", "number", "variable", "operator"],
-  ".hljs-operator": ["variable", "operator", "number"],
-  ".hljs-variable": ["variable", "operator", "number"],
-  ".hljs-selector-attr": ["variable", "operator", "number"],
-  ".hljs-selector-class": ["variable", "operator", "number"],
-  ".hljs-selector-id": ["variable", "operator", "number"],
+  ".hljs-regexp": ["string.regexp", "string.regex", "string"],
+  ".hljs-string": ["string", "string.quoted", "string.quoted.double", "string.quoted.single"],
+  ".hljs-meta .hljs-string": ["string", "string.quoted", "string.quoted.double"],
+  ".hljs-symbol": ["constant.other", "constant"],
 
-  ".hljs-regexp": ["string"],
-  ".hljs-string": ["string"],
-  ".hljs-meta .hljs-string": ["string"],
-
-  ".hljs-params": ["variable", "operator", "number"],
+  ".hljs-params": ["variable.parameter", "variable", "support.variable"],
 };
+
+function resolveScopeColor(
+  scope: string,
+  tokenToForeground: Record<string, string>,
+  entries: [string, string][],
+): string | undefined {
+  if (tokenToForeground[scope]) {
+    return tokenToForeground[scope];
+  }
+  const prefix = `${scope}.`;
+  for (const [token, fg] of entries) {
+    if (token.startsWith(prefix)) {
+      return fg;
+    }
+  }
+  return undefined;
+}
 
 function constructTheme(
   tmTheme: typeof window.fullColorTheme,
@@ -63,15 +73,17 @@ function constructTheme(
     if (!foreground || !token) {
       return;
     }
-    tokenToForeground[token] = foreground;
+    tokenToForeground[token] = foreground.startsWith("#") ? foreground : `#${foreground}`;
   });
 
+  const entries = Object.entries(tokenToForeground);
   const theme: Record<string, string> = {};
   Object.keys(hljsToTextMate).forEach((className) => {
     const tokens = hljsToTextMate[className];
     for (const scope of tokens) {
-      if (tokenToForeground[scope]) {
-        theme[className] = tokenToForeground[scope];
+      const color = resolveScopeColor(scope, tokenToForeground, entries);
+      if (color) {
+        theme[className] = color;
         break;
       }
     }
