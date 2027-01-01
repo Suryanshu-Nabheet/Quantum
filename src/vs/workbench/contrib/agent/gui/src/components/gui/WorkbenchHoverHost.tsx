@@ -9,6 +9,9 @@ type HoverState = {
   content: ReactNode;
   anchor: DOMRect;
   placement: WorkbenchHoverPlacement;
+  interactive?: boolean;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 } | null;
 
 type Listener = (state: HoverState) => void;
@@ -32,8 +35,21 @@ class WorkbenchHoverManager {
     content: ReactNode,
     anchor: DOMRect,
     placement: WorkbenchHoverPlacement,
+    options?: {
+      interactive?: boolean;
+      onMouseEnter?: () => void;
+      onMouseLeave?: () => void;
+    },
   ) {
-    this.state = { id, content, anchor, placement };
+    this.state = {
+      id,
+      content,
+      anchor,
+      placement,
+      interactive: options?.interactive,
+      onMouseEnter: options?.onMouseEnter,
+      onMouseLeave: options?.onMouseLeave,
+    };
     this.emit();
   }
 
@@ -139,6 +155,9 @@ function MeasuredHover({
   content,
   anchor,
   placement,
+  interactive,
+  onMouseEnter,
+  onMouseLeave,
 }: NonNullable<HoverState>) {
   const hoverRef = useRef<HTMLDivElement>(null);
   // Start off-screen so shrink-to-fit is not constrained by a corner anchor.
@@ -177,12 +196,16 @@ function MeasuredHover({
 
   return (
     <div
-      className="agent-workbench-hover-anchor"
+      className={`agent-workbench-hover-anchor${interactive ? " interactive" : ""}`}
       style={{
         left: position.left,
         top: position.top,
+        padding: interactive ? POINTER_GAP : 0,
+        margin: interactive ? -POINTER_GAP : 0,
         visibility: ready ? "visible" : "hidden",
       }}
+      onMouseEnter={interactive ? onMouseEnter : undefined}
+      onMouseLeave={interactive ? onMouseLeave : undefined}
     >
       <div
         ref={hoverRef}

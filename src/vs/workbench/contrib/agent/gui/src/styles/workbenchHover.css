@@ -86,6 +86,10 @@
 	pointer-events: none;
 }
 
+.agent-workbench-hover-anchor.interactive {
+	pointer-events: auto;
+}
+
 .monaco-hover.fade-in {
 	animation: agent-hover-fadein 100ms linear;
 }

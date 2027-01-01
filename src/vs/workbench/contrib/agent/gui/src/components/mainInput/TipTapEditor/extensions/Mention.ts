@@ -1,6 +1,8 @@
 import { mergeAttributes, Node } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
+import { ReactNodeViewRenderer } from "@tiptap/react";
 import Suggestion from "@tiptap/suggestion";
+import { MentionNodeView } from "./MentionNodeView";
 import { MentionOptions } from "./types";
 
 export const Mention = Node.create<MentionOptions>({
@@ -145,7 +147,28 @@ export const Mention = Node.create<MentionOptions>({
           };
         },
       },
+
+      content: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-content"),
+        renderHTML: (attributes) => {
+          if (!attributes.content) {
+            return {};
+          }
+
+          return {
+            "data-content": attributes.content,
+          };
+        },
+      },
     };
+  },
+
+  addNodeView() {
+    return ReactNodeViewRenderer(MentionNodeView, {
+      as: "span",
+      className: "mention-node-view",
+    });
   },
 
   parseHTML() {
@@ -191,11 +214,15 @@ export const Mention = Node.create<MentionOptions>({
           state.doc.nodesBetween(anchor - 1, anchor, (node, pos) => {
             if (node.type.name === this.name) {
               isMention = true;
-              tr.insertText(
-                this.options.suggestion.char || "",
-                pos,
-                pos + node.nodeSize,
-              );
+              if (node.attrs.itemType === "browserConsoleLogs") {
+                tr.delete(pos, pos + node.nodeSize);
+              } else {
+                tr.insertText(
+                  this.options.suggestion.char || "",
+                  pos,
+                  pos + node.nodeSize,
+                );
+              }
 
               return false;
             }

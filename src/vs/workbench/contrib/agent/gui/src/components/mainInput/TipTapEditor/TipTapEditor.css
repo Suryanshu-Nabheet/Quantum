@@ -1,3 +1,7 @@
+.mention-node-view {
+  display: inline;
+}
+
 .mention {
   background-color: var(--vscode-badge-background, #bfe2b6);
   color: var(--vscode-badge-foreground, --vscode-foreground, #000);
@@ -5,6 +9,10 @@
   font-size: inherit;
   padding: 0.05em 0.15em;
   transition: background-color 0.2s ease-in-out;
+}
+
+.mention-interactive {
+  cursor: pointer;
 }
 
 .command-suggestion {

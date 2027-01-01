@@ -533,4 +533,38 @@ describe("processEditorContent", () => {
 
     warnSpy.mockRestore();
   });
+
+  it("inlines browserConsoleLogs mention content without adding a contextRequest", () => {
+    const editorState: JSONContent = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Fix " },
+            {
+              type: "mention",
+              attrs: {
+                id: "vscode-browser://1",
+                label: "Console Logs",
+                itemType: "browserConsoleLogs",
+                content: "[error] Uncaught Error: Hydration mismatch",
+              },
+            },
+            { type: "text", text: " please" },
+          ],
+        },
+      ],
+    };
+
+    const result = processEditorContent(editorState);
+
+    expect(result.contextRequests).toEqual([]);
+    expect(result.parts).toEqual([
+      {
+        type: "text",
+        text: "Fix \n```text Console Logs\n[error] Uncaught Error: Hydration mismatch\n```\n please",
+      },
+    ]);
+  });
 });

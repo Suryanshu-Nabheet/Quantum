@@ -18,6 +18,7 @@ interface MentionAttrs {
   id: string;
   itemType?: string;
   query?: string;
+  content?: string;
 }
 
 function resolvePromptBlock(p: JSONContent): string | undefined {
@@ -32,14 +33,19 @@ function resolveParagraph(p: JSONContent): [string, GetContextRequest[]] {
       switch (child.type) {
         case Text.name:
           return child.text;
-        case Mention.name:
+        case Mention.name: {
           const attrs = child.attrs as MentionAttrs;
+          if (attrs.itemType === "browserConsoleLogs" && attrs.content) {
+            const title = attrs.label || "Console Logs";
+            return `\n\`\`\`text ${title}\n${attrs.content}\n\`\`\`\n`;
+          }
           contextRequests.push({
             provider:
               attrs.itemType === "contextProvider" ? attrs.id : attrs.itemType!,
             query: attrs.query,
           });
           return child.attrs?.renderInlineAs ?? child.attrs?.label;
+        }
 
         default:
           console.warn("Unexpected child type", child.type);

@@ -211,6 +211,59 @@ export function useMainEditorWebviewListeners({
         return { attached: false };
       }
 
+      const isConsoleLogs =
+        (data.providerTitle ?? "browser") === "browser" &&
+        (data.name === "Console Logs" || data.description === "Console Logs");
+
+      if (isConsoleLogs) {
+        const docContent = editor.getJSON()?.content ?? [];
+        const hasExactMention = docContent.some((node) =>
+          (node.content ?? []).some(
+            (child) =>
+              child.type === "mention" &&
+              child.attrs?.itemType === "browserConsoleLogs" &&
+              child.attrs?.id === (data.uri ?? "browser-console-logs") &&
+              child.attrs?.content === data.content,
+          ),
+        );
+
+        if (hasExactMention) {
+          return { attached: true };
+        }
+
+        const attached = editor
+          .chain()
+          .focus("end")
+          .insertContent([
+            {
+              type: "mention",
+              attrs: {
+                id: data.uri ?? "browser-console-logs",
+                label: data.name || "Console Logs",
+                itemType: "browserConsoleLogs",
+                content: data.content,
+              },
+            },
+            {
+              type: "text",
+              text: " ",
+            },
+          ])
+          .run();
+
+        if (!attached) {
+          return { attached: false };
+        }
+
+        setTimeout(() => {
+          if (!editor.isDestroyed) {
+            editor.commands.focus("end");
+          }
+        }, 50);
+
+        return { attached: true };
+      }
+
       const contextItem: ContextItemWithId = {
         name: data.name,
         description: data.description,

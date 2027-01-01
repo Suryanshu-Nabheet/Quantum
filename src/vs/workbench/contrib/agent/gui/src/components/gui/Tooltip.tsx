@@ -63,11 +63,11 @@ export function ToolTip({
   children,
   place = "top",
   delayShow,
+  clickable = false,
   // Legacy react-tooltip props — ignored.
   id: _id,
   style: _style,
   className: _className,
-  clickable: _clickable,
   closeEvents: _closeEvents,
   ..._rest
 }: {
@@ -82,7 +82,9 @@ export function ToolTip({
   closeEvents?: Record<string, boolean>;
 }) {
   const showTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>();
+  const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>();
   const isHoveringRef = useRef(false);
+  const isHoveringPopoverRef = useRef(false);
   const hoverIdRef = useRef(0);
   if (hoverIdRef.current === 0) {
     hoverIdRef.current = nextHoverId++;
@@ -93,6 +95,9 @@ export function ToolTip({
     return () => {
       if (showTimeoutRef.current !== undefined) {
         clearTimeout(showTimeoutRef.current);
+      }
+      if (hideTimeoutRef.current !== undefined) {
+        clearTimeout(hideTimeoutRef.current);
       }
       workbenchHoverManager.hide(hoverId);
     };
@@ -114,8 +119,27 @@ export function ToolTip({
     }
   };
 
+  const clearHideTimeout = () => {
+    if (hideTimeoutRef.current !== undefined) {
+      clearTimeout(hideTimeoutRef.current);
+      hideTimeoutRef.current = undefined;
+    }
+  };
+
+  const scheduleHide = () => {
+    clearHideTimeout();
+    const hoverId = hoverIdRef.current;
+    hideTimeoutRef.current = setTimeout(() => {
+      if (isHoveringRef.current || isHoveringPopoverRef.current) {
+        return;
+      }
+      workbenchHoverManager.hide(hoverId);
+    }, 140);
+  };
+
   const scheduleShow = (target: HTMLElement) => {
     clearShowTimeout();
+    clearHideTimeout();
     const hoverId = hoverIdRef.current;
     showTimeoutRef.current = setTimeout(() => {
       // A portaled menu is not a DOM child, so a parent tip can outlive the
@@ -128,6 +152,19 @@ export function ToolTip({
         content,
         target.getBoundingClientRect(),
         normalizePlacement(place),
+        clickable
+          ? {
+              interactive: true,
+              onMouseEnter: () => {
+                clearHideTimeout();
+                isHoveringPopoverRef.current = true;
+              },
+              onMouseLeave: () => {
+                isHoveringPopoverRef.current = false;
+                scheduleHide();
+              },
+            }
+          : undefined,
       );
     }, delay);
   };
@@ -135,6 +172,7 @@ export function ToolTip({
   const handleMouseEnter = (event: React.MouseEvent<HTMLElement>) => {
     // A nested tip (warning icon inside a labeled control) owns this hover.
     event.stopPropagation();
+    clearHideTimeout();
     if (isHoveringRef.current) {
       return;
     }
@@ -149,7 +187,11 @@ export function ToolTip({
     }
     isHoveringRef.current = false;
     clearShowTimeout();
-    workbenchHoverManager.hide(hoverIdRef.current);
+    if (clickable) {
+      scheduleHide();
+    } else {
+      workbenchHoverManager.hide(hoverIdRef.current);
+    }
   };
 
   if (!isValidElement(children)) {
