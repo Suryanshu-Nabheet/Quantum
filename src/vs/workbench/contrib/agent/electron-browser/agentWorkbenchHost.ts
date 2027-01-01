@@ -97,6 +97,8 @@ const AUTO_ALLOWED_AGENT_TOOLS = new Set([
 	'single_find_and_replace',
 	'multi_edit',
 	'create_new_file',
+	// Terminal commands (gated by core evaluateTerminalCommandSecurity allowlist)
+	'run_terminal_command',
 ]);
 
 const PRIVILEGED_GUI_OPERATIONS = new Set([
@@ -513,11 +515,9 @@ export class AgentWorkbenchHost extends Disposable {
 			}
 			const decision = await this.invokeCoreRequest('tools/evaluatePolicy', {
 				toolName: call.name,
-				basePolicy: 'allowedWithoutPermission',
+				basePolicy: call.name === 'run_terminal_command' ? 'allowedWithPermission' : 'allowedWithoutPermission',
 				parsedArgs: args,
 				processedArgs: prepared.preprocessedArgs,
-				agentAccessMode: 'sandboxed',
-				terminalAutoExecution: 'ask',
 			}) as { policy?: string };
 			return decision.policy === 'allowedWithoutPermission';
 		} catch {
@@ -531,7 +531,17 @@ export class AgentWorkbenchHost extends Disposable {
 		}
 		const data = payload as { toolCall?: { function?: { name?: string; arguments?: string } } } | undefined;
 		const tool = messageType === 'tools/call' ? data?.toolCall?.function : undefined;
-		const rawDetail = tool ? String(tool.arguments ?? '') : JSON.stringify(payload, null, 2);
+		let rawDetail = tool ? String(tool.arguments ?? '') : JSON.stringify(payload, null, 2);
+		if (tool?.name === 'run_terminal_command') {
+			try {
+				const parsed = JSON.parse(rawDetail) as { command?: unknown };
+				if (typeof parsed.command === 'string' && parsed.command.trim()) {
+					rawDetail = parsed.command;
+				}
+			} catch {
+				// Fall back to raw arguments string
+			}
+		}
 		const detail = formatConfirmationDetail(rawDetail);
 		const result = await this.dialogService.confirm({
 			message: localize('agent.confirmOperation', "Allow Agent to run {0}?", tool?.name ?? messageType),
