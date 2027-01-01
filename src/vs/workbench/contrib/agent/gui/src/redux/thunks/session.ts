@@ -211,6 +211,9 @@ export const saveCurrentSession = createAsyncThunk<
   ) => {
     const session = getState().session; // assign to a variable so that even when current session changes, we have the reference to the old session
     if (session.history.length === 0) {
+      if (openNewSession) {
+        dispatch(newSession());
+      }
       return;
     }
 
