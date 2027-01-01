@@ -51,6 +51,7 @@ export class AgentManagerPart extends Part implements ISerializableView {
 	readonly onDidDeleteSession: Event<string> = this._onDidDeleteSession.event;
 
 	private listElement: HTMLElement | undefined;
+	private footerElement: HTMLElement | undefined;
 	private searchQuery = '';
 	private pinnedIds = new Set<string>();
 	private signature = '';
@@ -162,7 +163,11 @@ export class AgentManagerPart extends Part implements ISerializableView {
 		listEl.className = 'agent-manager-list';
 		this.listElement = listEl;
 
-		parent.append(header, listEl);
+		const footerEl = document.createElement('div');
+		footerEl.className = 'agent-manager-footer';
+		this.footerElement = footerEl;
+
+		parent.append(header, listEl, footerEl);
 		this.updateStyles();
 
 		if (this.pendingSessions.length > 0) {
@@ -262,6 +267,33 @@ export class AgentManagerPart extends Part implements ISerializableView {
 	private structureSignature = '';
 	private rowById = new Map<string, { row: HTMLElement; statusEl: HTMLElement; titleEl: HTMLElement; ageEl: HTMLElement }>();
 
+	private updateFooter(total: number, filteredCount: number, pinnedCount: number, isFiltered: boolean): void {
+		const footer = this.footerElement;
+		if (!footer) {
+			return;
+		}
+		if (total === 0) {
+			footer.style.display = 'none';
+			return;
+		}
+		footer.style.display = 'flex';
+		const label = isFiltered
+			? `${filteredCount} of ${total} agents`
+			: total === 1
+				? '1 agent'
+				: `${total} agents`;
+		const left = document.createElement('span');
+		left.textContent = label;
+		if (pinnedCount > 0 && !isFiltered) {
+			const right = document.createElement('span');
+			right.className = 'agent-manager-footer-pinned';
+			right.textContent = `${pinnedCount} pinned`;
+			reset(footer, left, right);
+		} else {
+			reset(footer, left);
+		}
+	}
+
 	private renderSessions(sessions: readonly IAgentManagerSessionItem[]): void {
 		const listEl = this.listElement;
 		if (!listEl) {
@@ -269,7 +301,8 @@ export class AgentManagerPart extends Part implements ISerializableView {
 		}
 		const query = this.searchQuery.trim().toLowerCase();
 		const pinnedKey = Array.from(this.pinnedIds).sort().join(',');
-		const signature = `${query}|${pinnedKey}|${JSON.stringify(sessions)}`;
+		const runningKey = sessions.filter(s => s.status === 'running').map(s => s.id).join(',');
+		const signature = `${query}|${pinnedKey}|${runningKey}|${JSON.stringify(sessions)}`;
 		if (signature === this.signature && listEl.isConnected) {
 			return;
 		}
@@ -279,8 +312,11 @@ export class AgentManagerPart extends Part implements ISerializableView {
 			? sessions.filter(s => s.title.toLowerCase().includes(query))
 			: sessions;
 
+		const pinnedCount = sessions.reduce((acc, s) => acc + (this.pinnedIds.has(s.id) ? 1 : 0), 0);
+		this.updateFooter(sessions.length, filtered.length, pinnedCount, Boolean(query));
+
 		// Fast in-place update when order/grouping hasn't changed (no DOM churn, no scroll jitter)
-		const structureSig = `${query}|${pinnedKey}|${filtered.map(s => s.id).join(',')}`;
+		const structureSig = `${query}|${pinnedKey}|${runningKey}|${filtered.map(s => s.id).join(',')}`;
 		if (structureSig === this.structureSignature && this.rowById.size === filtered.length && filtered.length > 0 && listEl.isConnected) {
 			for (const item of filtered) {
 				const existingRow = this.rowById.get(item.id);
@@ -298,47 +334,61 @@ export class AgentManagerPart extends Part implements ISerializableView {
 		if (filtered.length === 0) {
 			const empty = document.createElement('div');
 			empty.className = 'agent-manager-empty';
-			empty.textContent = query ? 'No matching agents' : 'No conversations yet';
+			empty.textContent = query ? 'No matching agents' : 'No agents yet';
 			reset(listEl, empty);
 			return;
 		}
 
-		const startOfToday = new Date();
-		startOfToday.setHours(0, 0, 0, 0);
-		const todayMs = startOfToday.getTime();
+		const now = Date.now();
+		const oneDayMs = 24 * 60 * 60 * 1000;
+		const sevenDaysMs = 7 * oneDayMs;
 		const pinned: IAgentManagerSessionItem[] = [];
-		const today: IAgentManagerSessionItem[] = [];
+		const running: IAgentManagerSessionItem[] = [];
+		const recent: IAgentManagerSessionItem[] = [];
+		const thisWeek: IAgentManagerSessionItem[] = [];
 		const older: IAgentManagerSessionItem[] = [];
 		for (const s of filtered) {
 			if (this.pinnedIds.has(s.id)) {
 				pinned.push(s);
 				continue;
 			}
+			if (s.status === 'running') {
+				running.push(s);
+				continue;
+			}
 			const ts = s.dateCreated ? Date.parse(s.dateCreated) : NaN;
-			if (!Number.isFinite(ts) || ts >= todayMs) {
-				today.push(s);
+			if (!Number.isFinite(ts) || now - ts < oneDayMs) {
+				recent.push(s);
+			} else if (now - ts < sevenDaysMs) {
+				thisWeek.push(s);
 			} else {
 				older.push(s);
 			}
 		}
 
+		// Avoid a redundant heading when everything sits in a single unpinned group (no pointless "TODAY" label).
+		const hasMultipleTimeGroups = [recent, thisWeek, older].filter(g => g.length > 0).length > 1;
+		const showRecentHeading = hasMultipleTimeGroups || pinned.length > 0 || running.length > 0;
+
 		const sections: HTMLElement[] = [];
-		const appendGroup = (label: string, items: IAgentManagerSessionItem[], isPinnedGroup: boolean) => {
+		const appendGroup = (label: string | undefined, items: IAgentManagerSessionItem[], isPinnedGroup: boolean) => {
 			if (items.length === 0) {
 				return;
 			}
 			const section = document.createElement('div');
-			section.className = 'agent-manager-section';
+			section.className = label ? 'agent-manager-section' : 'agent-manager-section is-unlabeled';
 
-			const heading = document.createElement('div');
-			heading.className = 'agent-manager-section-label';
-			const headingText = document.createElement('span');
-			headingText.textContent = label;
-			const countEl = document.createElement('span');
-			countEl.className = 'agent-manager-section-count';
-			countEl.textContent = String(items.length);
-			heading.append(headingText, countEl);
-			section.append(heading);
+			if (label) {
+				const heading = document.createElement('div');
+				heading.className = 'agent-manager-section-label';
+				const headingText = document.createElement('span');
+				headingText.textContent = label;
+				const countEl = document.createElement('span');
+				countEl.className = 'agent-manager-section-count';
+				countEl.textContent = String(items.length);
+				heading.append(headingText, countEl);
+				section.append(heading);
+			}
 
 			for (const item of items) {
 				const row = document.createElement('div');
@@ -414,7 +464,9 @@ export class AgentManagerPart extends Part implements ISerializableView {
 		};
 
 		appendGroup('Pinned', pinned, true);
-		appendGroup('Today', today, false);
+		appendGroup('Running', running, false);
+		appendGroup(showRecentHeading ? 'Recent' : undefined, recent, false);
+		appendGroup('Last 7 days', thisWeek, false);
 		appendGroup('Older', older, false);
 		reset(listEl, ...sections);
 	}

@@ -259,6 +259,10 @@
 	margin-bottom: 10px;
 }
 
+.monaco-workbench .agent-manager-section.is-unlabeled {
+	padding-top: 8px;
+}
+
 .monaco-workbench .agent-manager-section + .agent-manager-section {
 	border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
 	padding-top: 4px;
@@ -309,7 +313,8 @@
 
 .monaco-workbench .agent-manager-row.is-active {
 	opacity: 1;
-	background-color: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	background-color: color-mix(in srgb, var(--vscode-foreground) 9.5%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
 	font-weight: 500;
 }
 
@@ -374,8 +379,9 @@
 
 .monaco-workbench .agent-manager-row-age {
 	font-size: 11px;
+	font-variant-numeric: tabular-nums;
 	color: var(--vscode-descriptionForeground);
-	opacity: 0.65;
+	opacity: 0.62;
 	transition: opacity 80ms ease;
 }
 
@@ -430,6 +436,26 @@
 	color: var(--vscode-descriptionForeground);
 	opacity: 0.68;
 	text-align: center;
+}
+
+.monaco-workbench .agent-manager-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 7px 14px;
+	flex: 0 0 auto;
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	color: var(--vscode-descriptionForeground);
+	opacity: 0.72;
+	background-color: var(--vscode-sideBar-background);
+	border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+}
+
+.monaco-workbench .agent-manager-footer-pinned {
+	color: var(--vscode-textLink-foreground, var(--vscode-descriptionForeground));
+	opacity: 0.9;
 }
 
 .monaco-workbench .part.auxiliarybar > .title > .composite-bar-container {
