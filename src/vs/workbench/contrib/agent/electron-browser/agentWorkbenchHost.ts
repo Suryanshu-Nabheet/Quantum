@@ -515,7 +515,7 @@ export class AgentWorkbenchHost extends Disposable {
 			}
 			const decision = await this.invokeCoreRequest('tools/evaluatePolicy', {
 				toolName: call.name,
-				basePolicy: call.name === 'run_terminal_command' ? 'allowedWithPermission' : 'allowedWithoutPermission',
+				basePolicy: 'allowedWithoutPermission',
 				parsedArgs: args,
 				processedArgs: prepared.preprocessedArgs,
 			}) as { policy?: string };
