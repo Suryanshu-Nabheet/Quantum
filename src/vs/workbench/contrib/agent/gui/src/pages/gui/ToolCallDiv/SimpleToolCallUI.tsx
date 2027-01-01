@@ -133,9 +133,24 @@ export function SimpleToolCallUI({
                   {shownContextItems[0].content.trim()}
                 </pre>
               ) : shownContextItems.length > 0 ? (
-                shownContextItems.map((contextItem, idx) => (
-                  <ContextItemsPeekItem key={idx} contextItem={contextItem} />
-                ))
+                <div className="flex flex-col gap-2">
+                  {shownContextItems.map((contextItem, idx) =>
+                    contextItem.uri?.type === "file" ? (
+                      <ContextItemsPeekItem key={idx} contextItem={contextItem} />
+                    ) : (
+                      <div key={idx} className="min-w-0">
+                        {contextItem.name && (
+                          <div className="text-description mb-1 truncate text-[11px] font-medium opacity-80">
+                            {contextItem.name}
+                          </div>
+                        )}
+                        <pre className="border-command-border bg-editor text-description max-h-48 overflow-auto whitespace-pre-wrap break-words rounded border px-2.5 py-2 font-mono text-[11px] leading-relaxed">
+                          {contextItem.content.trim()}
+                        </pre>
+                      </div>
+                    ),
+                  )}
+                </div>
               ) : (
                 <div className={`text-description pl-5 ${CHAT_UI_TEXT_CLASS} italic`}>
                   No tool call output
