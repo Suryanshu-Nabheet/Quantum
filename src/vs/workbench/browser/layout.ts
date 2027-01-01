@@ -685,8 +685,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		if (sideBarVisible) {
 			const saved = this.readModeLayoutSnapshot('agent');
 			const currentSideBarWidth = this.workbenchGrid.getViewSize(this.sideBarPartView).width;
-			reservedSideBarWidth = Math.max(AgentManagerPart.DEFAULT_WIDTH, Math.min(380, saved?.sideBarWidth ?? AgentManagerPart.DEFAULT_WIDTH));
-			if (forceRebalance || currentSideBarWidth < AgentManagerPart.DEFAULT_WIDTH - 16) {
+			// Keep Explorer comfortable without starving Agent/Editor when all 4 columns are open.
+			const preferredSideBarWidth = editorVisible ? 260 : AgentManagerPart.DEFAULT_WIDTH;
+			reservedSideBarWidth = Math.max(240, Math.min(320, saved?.sideBarWidth ?? preferredSideBarWidth));
+			if (forceRebalance || currentSideBarWidth < 230 || (editorVisible && currentSideBarWidth > 320)) {
 				this.workbenchGrid.resizeView(this.sideBarPartView, {
 					height: this.workbenchGrid.getViewSize(this.sideBarPartView).height,
 					width: reservedSideBarWidth,
@@ -708,18 +710,21 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		const currentEditorWidth = editorVisible
 			? this.workbenchGrid.getViewSize(this.editorPartView).width
 			: 0;
+		// Balance middle area cleanly: 45% Agent / 55% Editor (or 58% Terminal when no editor is visible).
 		const minRightPaneWidth = !editorVisible && panelVisible
-			? Math.min(availableWidth - this.auxiliaryBarPartView.minimumWidth, Math.max(680, Math.round(availableWidth * 0.58)))
-			: Math.min(availableWidth - this.auxiliaryBarPartView.minimumWidth, Math.max(480, Math.round(availableWidth * 0.52)));
-		const editorIsSqueezed = editorVisible && currentEditorWidth > 0 && currentEditorWidth < minRightPaneWidth - 20;
-		const panelIsSqueezed = !editorVisible && panelVisible && (availableWidth - currentAuxWidth) < minRightPaneWidth - 20;
+			? Math.min(availableWidth - 360, Math.max(640, Math.round(availableWidth * 0.58)))
+			: Math.min(availableWidth - 360, Math.round(availableWidth * 0.55));
+		const minAuxWidth = Math.max(this.auxiliaryBarPartView.minimumWidth, Math.min(380, Math.round(availableWidth * 0.42)));
+		const editorIsSqueezed = editorVisible && currentEditorWidth > 0 && currentEditorWidth < minRightPaneWidth - 30;
+		const auxIsSqueezed = currentAuxWidth < minAuxWidth - 20;
+		const panelIsSqueezed = !editorVisible && panelVisible && (availableWidth - currentAuxWidth) < minRightPaneWidth - 30;
 
-		if (!forceRebalance && !editorIsSqueezed && !panelIsSqueezed) {
+		if (!forceRebalance && !editorIsSqueezed && !auxIsSqueezed && !panelIsSqueezed) {
 			return;
 		}
 
 		const targetAuxWidth = Math.max(
-			this.auxiliaryBarPartView.minimumWidth,
+			minAuxWidth,
 			availableWidth - minRightPaneWidth
 		);
 		const auxSize = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView);
