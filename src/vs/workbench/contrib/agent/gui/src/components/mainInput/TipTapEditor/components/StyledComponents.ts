@@ -11,19 +11,19 @@ import {
 import { getFontSize } from "../../../../util";
 
 export const InputBoxDiv = styled.div<{ bigger?: boolean }>`
-  min-height: ${(props) => (props.bigger ? "140px" : "auto")};
-  transition: min-height 0.2s ease-in-out;
+  min-height: ${(props) => (props.bigger ? "156px" : "auto")};
   resize: none;
   font-family: inherit;
-  border-radius: 0.5rem;
+  border-radius: 10px;
   padding-bottom: 1px;
   margin: 0;
   height: auto;
   background-color: ${vscInputBackground};
   color: ${vscForeground};
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
 
   border: 1px solid ${vscCommandCenterInactiveBorder};
-  transition: border-color 0.15s ease-in-out;
+  transition: min-height 0.2s ease-in-out, border-color 0.15s ease-in-out;
   &:focus-within {
     border: 1px solid ${vscCommandCenterActiveBorder};
   }
