@@ -1,8 +1,15 @@
+import {
+  CommandLineIcon,
+  FolderIcon,
+  GlobeAltIcon,
+} from "@heroicons/react/24/outline";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { useContext, useMemo } from "react";
 import styled from "styled-components";
 import { HostBridgeContext } from "../../../../context/HostBridge";
+import FileIcon from "../../../FileIcon";
 import { ToolTip } from "../../../gui/Tooltip";
+import { NAMED_ICONS } from "../../icons";
 
 const HoverBody = styled.div`
   display: flex;
@@ -38,13 +45,54 @@ const HoverPre = styled.pre`
   color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground));
 `;
 
+const FILE_EXT_RE = /\.[a-z0-9]{1,8}$/i;
+
+function renderMentionIcon(
+  label: string,
+  itemType: string | null,
+  id: string | null,
+): React.ReactNode {
+  if (itemType === "browserConsoleLogs") {
+    return <CommandLineIcon className="h-[13px] w-[13px]" />;
+  }
+  if (itemType === "folder") {
+    return <FolderIcon className="h-[13px] w-[13px]" />;
+  }
+  if (itemType === "file" || FILE_EXT_RE.test(label)) {
+    return <FileIcon height="13px" width="13px" filename={label} />;
+  }
+
+  const key =
+    itemType === "contextProvider"
+      ? (id ?? label).toLowerCase()
+      : (itemType ?? id ?? label).toLowerCase();
+
+  if (key === "browser" || label.toLowerCase() === "browser") {
+    return <GlobeAltIcon className="h-[13px] w-[13px]" />;
+  }
+
+  const Icon = NAMED_ICONS[key] ?? (id ? NAMED_ICONS[id.toLowerCase()] : undefined);
+  if (Icon) {
+    return <Icon className="h-[13px] w-[13px]" />;
+  }
+
+  return null;
+}
+
 export function MentionNodeView({ node }: NodeViewProps) {
   const hostBridge = useContext(HostBridgeContext);
-  const label: string = node.attrs.label ?? node.attrs.id ?? "";
+  const rawLabel: string = node.attrs.label ?? node.attrs.id ?? "";
+  const label = rawLabel.startsWith("@") ? rawLabel.slice(1) : rawLabel;
+  const id: string | null = node.attrs.id ?? null;
   const itemType: string | null = node.attrs.itemType ?? null;
   const content: string | null = node.attrs.content ?? null;
 
   const isConsoleLogs = itemType === "browserConsoleLogs" && !!content;
+
+  const icon = useMemo(
+    () => renderMentionIcon(label, itemType, id),
+    [label, itemType, id],
+  );
 
   const lineCount = useMemo(() => {
     if (!isConsoleLogs || !content) {
@@ -58,14 +106,14 @@ export function MentionNodeView({ node }: NodeViewProps) {
     return (
       <NodeViewWrapper as="span" className="mention-node-view">
         <span className="mention" data-type="mention">
-          @{label}
+          {icon && <span className="mention-icon">{icon}</span>}
+          <span>{label}</span>
         </span>
       </NodeViewWrapper>
     );
   }
 
-  const displayLabel =
-    lineCount > 1 ? `@${label} (${lineCount})` : `@${label}`;
+  const displayLabel = lineCount > 1 ? `${label} (${lineCount})` : label;
 
   const hoverContent = (
     <HoverBody>
@@ -92,7 +140,8 @@ export function MentionNodeView({ node }: NodeViewProps) {
             });
           }}
         >
-          {displayLabel}
+          {icon && <span className="mention-icon">{icon}</span>}
+          <span>{displayLabel}</span>
         </span>
       </ToolTip>
     </NodeViewWrapper>
