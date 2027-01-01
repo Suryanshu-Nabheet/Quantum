@@ -637,7 +637,11 @@ export function Chat() {
           )}
         </div>
       </StepsDiv>
-      <div className="relative min-w-0 max-w-full shrink-0">
+      <div
+        className={`relative min-w-0 max-w-full shrink-0 ${
+          history.length === 0 ? "my-auto w-full max-w-3xl self-center px-2" : ""
+        }`}
+      >
         {showScrollToBottom && (
           <button
             type="button"
