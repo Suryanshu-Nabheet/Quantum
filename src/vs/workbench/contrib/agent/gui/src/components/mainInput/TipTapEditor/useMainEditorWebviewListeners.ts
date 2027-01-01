@@ -211,18 +211,29 @@ export function useMainEditorWebviewListeners({
         return { attached: false };
       }
 
+      const isBrowserProvider = (data.providerTitle ?? "browser") === "browser";
       const isConsoleLogs =
-        (data.providerTitle ?? "browser") === "browser" &&
+        isBrowserProvider &&
         (data.name === "Console Logs" || data.description === "Console Logs");
+      const isBrowserElement =
+        isBrowserProvider &&
+        !isConsoleLogs &&
+        data.content.startsWith("Attached Element Context from Integrated Browser");
 
-      if (isConsoleLogs) {
+      if (isConsoleLogs || isBrowserElement) {
+        const itemType = isConsoleLogs ? "browserConsoleLogs" : "browserElement";
+        const mentionId = data.uri ?? (isConsoleLogs ? "browser-console-logs" : "browser-element");
+        const mentionLabel = isConsoleLogs
+          ? data.name || "Console Logs"
+          : data.name || "element";
+
         const docContent = editor.getJSON()?.content ?? [];
         const hasExactMention = docContent.some((node) =>
           (node.content ?? []).some(
             (child) =>
               child.type === "mention" &&
-              child.attrs?.itemType === "browserConsoleLogs" &&
-              child.attrs?.id === (data.uri ?? "browser-console-logs") &&
+              child.attrs?.itemType === itemType &&
+              child.attrs?.id === mentionId &&
               child.attrs?.content === data.content,
           ),
         );
@@ -238,9 +249,9 @@ export function useMainEditorWebviewListeners({
             {
               type: "mention",
               attrs: {
-                id: data.uri ?? "browser-console-logs",
-                label: data.name || "Console Logs",
-                itemType: "browserConsoleLogs",
+                id: mentionId,
+                label: mentionLabel,
+                itemType,
                 content: data.content,
               },
             },

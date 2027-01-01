@@ -17,7 +17,7 @@ type HoverState = {
 type Listener = (state: HoverState) => void;
 
 const POINTER_GAP = 6;
-const VIEWPORT_PAD = 8;
+const VIEWPORT_PAD = 12;
 
 class WorkbenchHoverManager {
   private state: HoverState = null;
@@ -78,7 +78,7 @@ function getHoverPosition(
   placement: WorkbenchHoverPlacement,
   viewportWidth: number,
   viewportHeight: number,
-): { left: number; top: number; pointerClass: string } {
+): { left: number; top: number; pointerClass: string; pointerOffset?: number } {
   const centerX = anchor.left + anchor.width / 2;
   const centerY = anchor.top + anchor.height / 2;
 
@@ -148,7 +148,12 @@ function getHoverPosition(
     Math.min(top, viewportHeight - hoverHeight - VIEWPORT_PAD),
   );
 
-  return { left, top, pointerClass };
+  const isVertical = effectivePlacement === "top" || effectivePlacement === "bottom";
+  const pointerOffset = isVertical
+    ? Math.max(12, Math.min(Math.round(centerX - left) - 3, hoverWidth - 18))
+    : Math.max(12, Math.min(Math.round(centerY - top) - 3, hoverHeight - 18));
+
+  return { left, top, pointerClass, pointerOffset };
 }
 
 function MeasuredHover({
@@ -167,6 +172,9 @@ function MeasuredHover({
   });
   const [pointerClass, setPointerClass] = useState(
     "workbench-hover-pointer bottom",
+  );
+  const [pointerOffset, setPointerOffset] = useState<number | undefined>(
+    undefined,
   );
   const [ready, setReady] = useState(false);
 
@@ -191,8 +199,16 @@ function MeasuredHover({
     );
     setPosition({ left: next.left, top: next.top });
     setPointerClass(next.pointerClass);
+    setPointerOffset(next.pointerOffset);
     setReady(true);
   }, [anchor, content, placement]);
+
+  const pointerStyle: React.CSSProperties | undefined =
+    pointerOffset !== undefined
+      ? pointerClass.includes("left") || pointerClass.includes("right")
+        ? { top: pointerOffset }
+        : { left: pointerOffset }
+      : undefined;
 
   return (
     <div
@@ -216,7 +232,7 @@ function MeasuredHover({
         <div className="hover-row markdown-hover">
           <div className="hover-contents">{content}</div>
         </div>
-        <div className={pointerClass} />
+        <div className={pointerClass} style={pointerStyle} />
       </div>
     </div>
   );

@@ -39,6 +39,9 @@ function resolveParagraph(p: JSONContent): [string, GetContextRequest[]] {
             const title = attrs.label || "Console Logs";
             return `\n\`\`\`text ${title}\n${attrs.content}\n\`\`\`\n`;
           }
+          if (attrs.itemType === "browserElement" && attrs.content) {
+            return `\n${attrs.content}\n`;
+          }
           contextRequests.push({
             provider:
               attrs.itemType === "contextProvider" ? attrs.id : attrs.itemType!,

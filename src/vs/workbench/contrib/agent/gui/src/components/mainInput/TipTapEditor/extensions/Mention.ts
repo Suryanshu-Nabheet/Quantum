@@ -214,7 +214,10 @@ export const Mention = Node.create<MentionOptions>({
           state.doc.nodesBetween(anchor - 1, anchor, (node, pos) => {
             if (node.type.name === this.name) {
               isMention = true;
-              if (node.attrs.itemType === "browserConsoleLogs") {
+              if (
+                node.attrs.itemType === "browserConsoleLogs" ||
+                node.attrs.itemType === "browserElement"
+              ) {
                 tr.delete(pos, pos + node.nodeSize);
               } else {
                 tr.insertText(

@@ -567,4 +567,39 @@ describe("processEditorContent", () => {
       },
     ]);
   });
+
+  it("inlines browserElement mention content without adding a contextRequest", () => {
+    const elementContent =
+      "Attached Element Context from Integrated Browser\n\nElement: div.card\n\nHTML Path: body > div.card";
+    const editorState: JSONContent = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Center " },
+            {
+              type: "mention",
+              attrs: {
+                id: "vscode-browser://1",
+                label: "div",
+                itemType: "browserElement",
+                content: elementContent,
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = processEditorContent(editorState);
+
+    expect(result.contextRequests).toEqual([]);
+    expect(result.parts).toEqual([
+      {
+        type: "text",
+        text: `Center \n${elementContent}\n`,
+      },
+    ]);
+  });
 });
