@@ -639,7 +639,9 @@ export function Chat() {
       </StepsDiv>
       <div
         className={`relative min-w-0 max-w-full shrink-0 ${
-          history.length === 0 ? "mb-auto mt-[18vh] w-full max-w-[880px] self-center px-6" : ""
+          history.length === 0
+            ? "min-[560px]:mb-auto min-[560px]:mt-[18vh] min-[560px]:w-full min-[560px]:max-w-[720px] min-[560px]:self-center min-[560px]:px-4"
+            : ""
         }`}
       >
         {showScrollToBottom && (
