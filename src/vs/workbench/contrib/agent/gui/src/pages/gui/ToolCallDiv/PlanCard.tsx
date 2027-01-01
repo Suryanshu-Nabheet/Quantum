@@ -184,10 +184,7 @@ function PlanTask({
         ? "tdl-active"
         : "";
   return (
-    <li
-      className={`tdl-item ${statusClass}`}
-      style={{ color: "var(--vscode-foreground, #e6e6e6)" }}
-    >
+    <li className={`tdl-item ${statusClass}`}>
       <TodoStatusIcon status={status} />
       <div className="tdl-label min-w-0 flex-1">
         <PlanMarkdown source={text} compact />
@@ -212,7 +209,7 @@ export function PlanTodoList({
 
   return (
     <div
-      className="mt-1 min-w-0 rounded-md border border-solid px-2 py-2"
+      className="mt-1 min-w-0 rounded-md border border-solid px-3 py-2.5"
       style={{
         backgroundColor: "var(--vscode-editor-background)",
         borderColor:
@@ -221,7 +218,12 @@ export function PlanTodoList({
     >
       <button
         type="button"
-        className={`m-0 flex w-full items-center justify-between gap-3 border-0 bg-transparent p-0 text-left ${CHAT_UI_TEXT_CLASS} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus`}
+        className={`m-0 flex w-full items-center justify-between gap-3 border-0 bg-transparent p-0 text-left ${CHAT_UI_TEXT_CLASS} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus ${!collapsed ? "border-b border-solid pb-2" : ""}`}
+        style={{
+          borderColor: !collapsed
+            ? "color-mix(in srgb, var(--vscode-widget-border, rgba(128, 128, 128, 0.24)) 55%, transparent)"
+            : undefined,
+        }}
         aria-expanded={!collapsed}
         aria-label={`${collapsed ? "Expand" : "Collapse"} plan to-dos (${doneCount} of ${total} complete)`}
         onClick={() => setCollapsed((value) => !value)}
@@ -229,7 +231,7 @@ export function PlanTodoList({
         <span className="text-foreground font-medium">
           {total} {total === 1 ? "To-do" : "To-dos"}
         </span>
-        <span className="text-description inline-flex items-center gap-1.5">
+        <span className="text-description inline-flex items-center gap-1.5 tabular-nums">
           {doneCount}/{total}
           <ChevronDownIcon
             aria-hidden="true"
@@ -238,7 +240,7 @@ export function PlanTodoList({
         </span>
       </button>
       {!collapsed && (
-        <ul className="m-0 mt-1 list-none p-0">
+        <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
           {todos.map((todo) => (
             <PlanTask key={todo.id} text={todo.text} status={todo.status} />
           ))}
@@ -441,7 +443,7 @@ export function PlanCard({
       }}
     >
       <div className="flex min-w-0 items-start justify-between gap-2">
-        <div className={`text-foreground min-w-0 break-words ${CHAT_UI_TEXT_CLASS} font-semibold leading-6`}>
+        <div className={`text-foreground min-w-0 break-words ${CHAT_UI_TEXT_CLASS} font-semibold leading-6`} style={{ color: "var(--vscode-foreground)" }}>
           {plan.title}
         </div>
         <button
