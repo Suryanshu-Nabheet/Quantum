@@ -65,7 +65,39 @@ const ACTIVE_AGENT_SESSION_STORAGE_KEY = 'quantum.agent.activeSessionId';
 
 // Only these built-in operations can run without native confirmation. Their
 // arguments are reprocessed and checked against the runtime's path policy.
-const READ_ONLY_AGENT_TOOLS = new Set(['read_file', 'read_file_range', 'ls', 'file_glob_search']);
+const AUTO_ALLOWED_AGENT_TOOLS = new Set([
+	// Read, search, and inspection
+	'read_file',
+	'read_file_range',
+	'read_currently_open_file',
+	'read_skill',
+	'ls',
+	'file_glob_search',
+	'grep_search',
+	'view_diff',
+	'view_subdirectory',
+	'request_rule',
+	// Web search and task planning
+	'web_search',
+	'fetch_url_content',
+	'write_todos',
+	'create_plan',
+	// Integrated browser basics
+	'open_browser_page',
+	'list_open_pages',
+	'close_browser_page',
+	'read_page',
+	'screenshot_page',
+	'navigate_page',
+	'click_element',
+	'type_text',
+	'hover_element',
+	// Workspace file edits (reviewed via diff apply, still evaluated by tool policy)
+	'edit_existing_file',
+	'single_find_and_replace',
+	'multi_edit',
+	'create_new_file',
+]);
 
 const PRIVILEGED_GUI_OPERATIONS = new Set([
 	'writeFile', 'removeFile', 'saveFile', 'runCommand', 'invokeBrowserTool',
@@ -446,9 +478,9 @@ export class AgentWorkbenchHost extends Disposable {
 		return this.invokeCoreRequest('apply/resolveFile', { filepath }) as Promise<string>;
 	}
 
-	private async canRunReadOnlyTool(payload: unknown): Promise<boolean> {
+	private async canRunAutoAllowedTool(payload: unknown): Promise<boolean> {
 		const call = (payload as { toolCall?: { function?: { name?: string; arguments?: string } } } | undefined)?.toolCall?.function;
-		if (!call?.name || !READ_ONLY_AGENT_TOOLS.has(call.name)) {
+		if (!call?.name || !AUTO_ALLOWED_AGENT_TOOLS.has(call.name)) {
 			return false;
 		}
 		try {
@@ -477,7 +509,7 @@ export class AgentWorkbenchHost extends Disposable {
 	}
 
 	private async confirmGuiOperation(messageType: string, payload: unknown): Promise<unknown> {
-		if (messageType === 'tools/call' && await this.canRunReadOnlyTool(payload)) {
+		if (messageType === 'tools/call' && await this.canRunAutoAllowedTool(payload)) {
 			return this.invokeCoreRequest(messageType, payload);
 		}
 		const data = payload as { toolCall?: { function?: { name?: string; arguments?: string } } } | undefined;
