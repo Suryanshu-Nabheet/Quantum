@@ -663,14 +663,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		const sideBarWidth = sideBarVisible ? 260 : 0;
 		const activityBarWidth = activityBarVisible ? this.workbenchGrid.getViewSize(this.activityBarPartView).width : 0;
 
+		// Apply widths in strict left-to-right order ([Manager, Agent, Editor/Panel, Explorer])
+		// so each resize pushes remaining space into the next neighbor without crushing Explorer or Editor.
 		if (managerVisible && force) {
 			this.resizeViewIfChanged(this.agentManagerPartView, managerWidth);
-		}
-		if (sideBarVisible) {
-			const currentSideBarWidth = this.workbenchGrid.getViewSize(this.sideBarPartView).width;
-			if (force || Math.abs(currentSideBarWidth - sideBarWidth) > 20) {
-				this.resizeViewIfChanged(this.sideBarPartView, sideBarWidth);
-			}
 		}
 
 		const remaining = Math.max(
@@ -680,6 +676,9 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		if (!editorVisible && !panelVisible) {
 			this.resizeViewIfChanged(this.auxiliaryBarPartView, remaining);
+			if (sideBarVisible) {
+				this.resizeViewIfChanged(this.sideBarPartView, sideBarWidth);
+			}
 			return;
 		}
 
@@ -695,9 +694,11 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			const currentRightWidth = editorVisible
 				? this.workbenchGrid.getViewSize(this.editorPartView).width
 				: this.workbenchGrid.getViewSize(this.panelPartView).width;
+			const currentSideBarWidth = sideBarVisible ? this.workbenchGrid.getViewSize(this.sideBarPartView).width : 0;
 			const auxOk = Math.abs(currentAuxWidth - targetAuxWidth) <= 80;
 			const rightOk = Math.abs(currentRightWidth - targetRightWidth) <= 80;
-			if (auxOk && rightOk) {
+			const sideBarOk = !sideBarVisible || Math.abs(currentSideBarWidth - sideBarWidth) <= 20;
+			if (auxOk && rightOk && sideBarOk) {
 				return;
 			}
 		}
@@ -707,6 +708,9 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.resizeViewIfChanged(this.editorPartView, targetRightWidth);
 		} else if (panelVisible) {
 			this.resizeViewIfChanged(this.panelPartView, targetRightWidth);
+		}
+		if (sideBarVisible) {
+			this.resizeViewIfChanged(this.sideBarPartView, sideBarWidth);
 		}
 	}
 
