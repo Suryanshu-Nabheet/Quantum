@@ -650,8 +650,12 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.auxiliaryBarPartView.minimumWidth,
 			this._mainContainerDimension.width - managerWidth - sideBarWidth - activityBarWidth
 		);
+		const currentSize = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView);
+		if (Math.abs(currentSize.width - remainingWidth) <= 4) {
+			return;
+		}
 		this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
-			height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
+			height: currentSize.height,
 			width: remainingWidth,
 		});
 	}
@@ -717,22 +721,31 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.auxiliaryBarPartView.minimumWidth,
 			availableWidth - minRightPaneWidth
 		);
-		this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
-			height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
-			width: targetAuxWidth,
-		});
+		const auxSize = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView);
+		if (Math.abs(auxSize.width - targetAuxWidth) > 4) {
+			this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
+				height: auxSize.height,
+				width: targetAuxWidth,
+			});
+		}
 		if (hasEditors && this.isVisible(Parts.EDITOR_PART, mainWindow)) {
+			const editorSize = this.workbenchGrid.getViewSize(this.editorPartView);
 			const targetEditorWidth = Math.max(this.editorPartView.minimumWidth, availableWidth - targetAuxWidth);
-			this.workbenchGrid.resizeView(this.editorPartView, {
-				height: this.workbenchGrid.getViewSize(this.editorPartView).height,
-				width: targetEditorWidth,
-			});
+			if (Math.abs(editorSize.width - targetEditorWidth) > 4) {
+				this.workbenchGrid.resizeView(this.editorPartView, {
+					height: editorSize.height,
+					width: targetEditorWidth,
+				});
+			}
 		} else if (!hasEditors && panelVisible) {
+			const panelSize = this.workbenchGrid.getViewSize(this.panelPartView);
 			const targetPanelWidth = Math.max(this.panelPartView.minimumWidth, availableWidth - targetAuxWidth);
-			this.workbenchGrid.resizeView(this.panelPartView, {
-				height: this.workbenchGrid.getViewSize(this.panelPartView).height,
-				width: targetPanelWidth,
-			});
+			if (Math.abs(panelSize.width - targetPanelWidth) > 4) {
+				this.workbenchGrid.resizeView(this.panelPartView, {
+					height: panelSize.height,
+					width: targetPanelWidth,
+				});
+			}
 		}
 	}
 
@@ -745,7 +758,9 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 		const hasEditors = this.hasOpenMainEditors();
 		if (!hasEditors) {
-			this.setEditorHidden(true);
+			if (this.isVisible(Parts.EDITOR_PART, mainWindow)) {
+				this.setEditorHidden(true);
+			}
 			if (!this.isVisible(Parts.PANEL_PART)) {
 				this.expandAgentToFullWidth();
 			}
@@ -753,11 +768,15 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			const wasHidden = !this.isVisible(Parts.EDITOR_PART, mainWindow);
 			if (wasHidden) {
 				// Opening a file or Browser in Agent mode should show it cleanly without auto-popping Terminal.
-				this.setPanelHidden(true, true);
+				if (this.isVisible(Parts.PANEL_PART)) {
+					this.setPanelHidden(true, true);
+				}
 				this.setEditorHidden(false);
+				this.balanceAgentModeWorkspace(true);
+			} else {
+				// Avoid redundant layout churn/flicker when switching between already-open files.
+				this.balanceAgentModeWorkspace(false);
 			}
-			// Always guarantee Editor/Browser gets comfortable desktop width (never a squeezed ~200px strip).
-			this.balanceAgentModeWorkspace(wasHidden);
 		}
 	}
 
