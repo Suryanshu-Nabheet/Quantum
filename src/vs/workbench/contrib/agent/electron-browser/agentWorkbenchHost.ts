@@ -101,8 +101,25 @@ const AUTO_ALLOWED_AGENT_TOOLS = new Set([
 
 const PRIVILEGED_GUI_OPERATIONS = new Set([
 	'writeFile', 'removeFile', 'saveFile', 'runCommand', 'invokeBrowserTool',
-	'applyToFile', 'insertAtCursor', 'acceptDiff', 'rejectDiff', 'updateAgentPlan',
+	'applyToFile', 'insertAtCursor',
 ]);
+
+const MAX_CONFIRM_DETAIL_LINES = 10;
+const MAX_CONFIRM_DETAIL_CHARS = 480;
+
+function formatConfirmationDetail(raw: string): string {
+	const trimmed = raw.trim();
+	if (!trimmed) {
+		return '';
+	}
+	const lines = trimmed.split(/\r?\n/);
+	const clippedLines = lines.length > MAX_CONFIRM_DETAIL_LINES
+		? lines.slice(0, MAX_CONFIRM_DETAIL_LINES).join('\n') + '\n…'
+		: trimmed;
+	return clippedLines.length > MAX_CONFIRM_DETAIL_CHARS
+		? clippedLines.slice(0, MAX_CONFIRM_DETAIL_CHARS) + '…'
+		: clippedLines;
+}
 
 const NATIVE_IDE_OPERATIONS = new Set([
 	'getIdeInfo', 'getWorkspaceDirs', 'resolveRealPath', 'isWorkspaceRemote', 'getIdeSettings', 'isTelemetryEnabled', 'getUniqueId',
@@ -514,7 +531,8 @@ export class AgentWorkbenchHost extends Disposable {
 		}
 		const data = payload as { toolCall?: { function?: { name?: string; arguments?: string } } } | undefined;
 		const tool = messageType === 'tools/call' ? data?.toolCall?.function : undefined;
-		const detail = tool ? String(tool.arguments ?? '') : JSON.stringify(payload, null, 2);
+		const rawDetail = tool ? String(tool.arguments ?? '') : JSON.stringify(payload, null, 2);
+		const detail = formatConfirmationDetail(rawDetail);
 		const result = await this.dialogService.confirm({
 			message: localize('agent.confirmOperation', "Allow Agent to run {0}?", tool?.name ?? messageType),
 			detail,
