@@ -15,9 +15,11 @@ assets/
 │   └── readme-banner.png
 └── screenshots/              ← product UI demos for docs & README
     ├── demo.png
-    ├── agent-working-in-codebase.png
+    ├── agent-mode.png
     ├── agent-browser-integration.png
-    └── @-attach.png
+    ├── web-search.png
+    ├── plan-mode.png
+    └── todo.png
 ```
 
 ## 1. Brand masters (root of `assets/`)
@@ -58,9 +60,11 @@ Add new README/site banners here (e.g. `og-image.png`, store tiles).
 | File | Purpose |
 |------|---------|
 | `demo.png` | Primary hero screenshot (editor + Agent sidebar) |
-| `agent-working-in-codebase.png` | Agent running tools against the open repo |
+| `agent-mode.png` | Dedicated Agent Mode with Agent Manager sidebar and multi-agent tabs |
 | `agent-browser-integration.png` | Embedded browser + element picker → chat |
-| `@-attach.png` | `@` context attach menu |
+| `web-search.png` | Agent web search with source links |
+| `plan-mode.png` | Plan Mode summary card |
+| `todo.png` | Agent to-do list |
 
 ### Adding a new screenshot
 
