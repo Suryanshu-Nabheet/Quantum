@@ -356,6 +356,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				return;
 			}
 
+			if (this.isAgentModeFullSurfaceAllowed()) {
+				if (this.isVisible(Parts.PANEL_PART)) {
+					this.setPanelHidden(true, true);
+				}
+				this.setEditorHidden(false);
+				return;
+			}
+
 			if (this.isAuxiliaryBarMaximized()) {
 				// Do not unmaximize the auxiliary side bar when the editor was
 				// opened automatically (e.g. by the chat agent applying edits).
@@ -735,7 +743,6 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 					this.setPanelHidden(true, true);
 				}
 				this.setEditorHidden(false);
-				this.applyAgentModeLayout(true);
 			}
 		}
 	}
@@ -799,12 +806,6 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.setAuxiliaryBarHidden(false, true);
 			this.setSideBarHidden(saved?.sideBarHidden ?? true);
 			this.setActivityBarHidden(saved?.activityBarHidden ?? true);
-			if (this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART)) {
-				this.workbenchGrid.resizeView(this.agentManagerPartView, {
-					height: this.workbenchGrid.getViewSize(this.agentManagerPartView).height,
-					width: saved?.agentManagerWidth ?? AgentManagerPart.DEFAULT_WIDTH,
-				});
-			}
 			const hasEditors = this.hasOpenMainEditors();
 			const shouldHideEditor = !hasEditors || (saved?.editorHidden ?? true);
 			this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, false);
@@ -1636,6 +1637,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				return !this.stateModel.getRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN);
 			case Parts.BANNER_PART:
 				return this.initialized ? this.workbenchGrid.isViewVisible(this.bannerPartView) : false;
+			case Parts.AGENT_MANAGER_PART:
+				return this.initialized && this.agentManagerPartView
+					? this.workbenchGrid.isViewVisible(this.agentManagerPartView)
+					: (this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) === Position.RIGHT && !this.stateModel.getRuntimeValue(LayoutStateKeys.AUXILIARYBAR_HIDDEN));
 			default:
 				return false; // any other part cannot be hidden
 		}
@@ -2163,6 +2168,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			return; // return: leaving maximised auxiliary bar made this part visible
 		}
 
+		const wasHidden = this.stateModel.getRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN);
 		this.stateModel.setRuntimeValue(LayoutStateKeys.EDITOR_HIDDEN, hidden);
 
 		// Adjust CSS
@@ -2181,6 +2187,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			}
 		} finally {
 			this.inEditorVisibilityTransition = false;
+		}
+
+		if (!hidden && wasHidden && this.isAgentModeFullSurfaceAllowed() && !this.inMaximizedAuxiliaryBarTransition) {
+			this.applyAgentModeLayout(true);
 		}
 
 		// The editor and panel cannot be hidden at the same time
