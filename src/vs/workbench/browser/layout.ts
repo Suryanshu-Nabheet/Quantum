@@ -789,6 +789,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		activityBarHidden?: boolean;
 		panelHidden?: boolean;
 		auxiliaryBarHidden?: boolean;
+		editorHidden?: boolean;
 		sideBarWidth?: number;
 		auxiliaryBarWidth?: number;
 		agentManagerWidth?: number;
@@ -816,6 +817,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			activityBarHidden: !this.isVisible(Parts.ACTIVITYBAR_PART),
 			panelHidden: !this.isVisible(Parts.PANEL_PART),
 			auxiliaryBarHidden: !this.isVisible(Parts.AUXILIARYBAR_PART),
+			editorHidden: mode === 'agent' ? !this.isVisible(Parts.EDITOR_PART, mainWindow) : false,
 			sideBarWidth: this.isVisible(Parts.SIDEBAR_PART)
 				? this.workbenchGrid.getViewSize(this.sideBarPartView).width
 				: existing?.sideBarWidth,
@@ -844,9 +846,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				});
 			}
 			const hasEditors = this.hasOpenMainEditors();
+			const shouldHideEditor = !hasEditors || (saved?.editorHidden ?? true);
 			this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, false);
 			this.stateModel.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_WAS_LAST_MAXIMIZED, false);
-			if (!hasEditors) {
+			if (shouldHideEditor) {
 				this.setPanelHidden(true, true);
 				this.setEditorHidden(true);
 				this.expandAgentToFullWidth();
