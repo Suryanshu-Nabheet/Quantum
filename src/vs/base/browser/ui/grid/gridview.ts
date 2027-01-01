@@ -590,6 +590,10 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 		this.splitview.resizeView(index, size);
 	}
 
+	setChildSizes(sizes: readonly (number | undefined)[]): void {
+		this.splitview.setViewSizes(sizes);
+	}
+
 	isChildExpanded(index: number): boolean {
 		return this.splitview.isViewExpanded(index);
 	}
@@ -1460,6 +1464,18 @@ export class GridView implements IDisposable {
 		}
 
 		this.trySet2x2();
+	}
+
+	setBranchSizes(location: GridLocation, sizes: readonly (number | undefined)[]): void {
+		if (this.hasMaximizedView()) {
+			this.exitMaximizedView();
+			return;
+		}
+
+		const [, node] = this.getNode(location);
+		if (node instanceof BranchNode) {
+			node.setChildSizes(sizes);
+		}
 	}
 
 	/**

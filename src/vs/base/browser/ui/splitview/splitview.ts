@@ -1055,6 +1055,34 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	}
 
 	/**
+	 * Set explicit sizes for multiple views atomically in a single layout pass,
+	 * avoiding neighbor-stealing from sequential {@link resizeView} calls.
+	 */
+	setViewSizes(sizes: readonly (number | undefined)[]): void {
+		if (this.state !== State.Idle || sizes.length !== this.viewItems.length) {
+			return;
+		}
+
+		this.state = State.Busy;
+
+		try {
+			for (let i = 0; i < this.viewItems.length; i++) {
+				const item = this.viewItems[i];
+				const target = sizes[i];
+				if (!item.visible || target === undefined) {
+					continue;
+				}
+				item.size = clamp(Math.round(target), item.minimumSize, Math.min(item.maximumSize, this.size));
+			}
+			this.distributeEmptySpace();
+			this.layoutViews();
+			this.saveProportions();
+		} finally {
+			this.state = State.Idle;
+		}
+	}
+
+	/**
 	 * Returns whether all other {@link IView views} are at their minimum size.
 	 */
 	isViewExpanded(index: number): boolean {

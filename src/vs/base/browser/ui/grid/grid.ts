@@ -546,6 +546,38 @@ export class Grid<T extends IView = IView> extends Disposable {
 	}
 
 	/**
+	 * Set explicit widths/heights for sibling views sharing a branch atomically
+	 * in a single layout pass without sequential neighbor-stealing.
+	 */
+	setSiblingSizes(anchorView: T, sizes: ReadonlyMap<T, number>): void {
+		const [parentLocation] = tail(this.getViewLocation(anchorView));
+		let branch: GridNode<T> = this.getViews();
+		for (const index of parentLocation) {
+			if (!isGridBranchNode(branch) || !branch.children[index]) {
+				return;
+			}
+			branch = branch.children[index];
+		}
+		if (!isGridBranchNode(branch)) {
+			return;
+		}
+		const findSize = (node: GridNode<T>): number | undefined => {
+			if (!isGridBranchNode(node)) {
+				return sizes.get(node.view);
+			}
+			for (const child of node.children) {
+				const found = findSize(child);
+				if (found !== undefined) {
+					return found;
+				}
+			}
+			return undefined;
+		};
+		const targetArray = branch.children.map(findSize);
+		this.gridview.setBranchSizes(parentLocation, targetArray);
+	}
+
+	/**
 	 * Returns whether all other {@link IView views} are at their minimum size.
 	 *
 	 * @param view The reference {@link IView view}.

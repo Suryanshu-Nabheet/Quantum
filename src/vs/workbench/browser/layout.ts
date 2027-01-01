@@ -633,14 +633,6 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.restoreModeLayoutSnapshot(initialMode);
 	}
 
-	private resizeViewIfChanged(view: ISerializableView, targetWidth: number): void {
-		const size = this.workbenchGrid.getViewSize(view);
-		if (Math.abs(size.width - targetWidth) <= 4) {
-			return;
-		}
-		this.workbenchGrid.resizeView(view, { height: size.height, width: targetWidth });
-	}
-
 	/**
 	 * Single source of truth for Agent-mode column widths.
 	 * Uses one consistent Explorer width (260px) across all states and splits
@@ -663,10 +655,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		const sideBarWidth = sideBarVisible ? 260 : 0;
 		const activityBarWidth = activityBarVisible ? this.workbenchGrid.getViewSize(this.activityBarPartView).width : 0;
 
-		// Apply widths in strict left-to-right order ([Manager, Agent, Editor/Panel, Explorer])
-		// so each resize pushes remaining space into the next neighbor without crushing Explorer or Editor.
-		if (managerVisible && force) {
-			this.resizeViewIfChanged(this.agentManagerPartView, managerWidth);
+		// Compute ALL middle-row column widths upfront and apply them atomically in ONE single
+		// SplitView pass (zero LayoutPriority fighting, zero neighbor-stealing, zero flicker).
+		const targets = new Map<ISerializableView, number>();
+		if (managerVisible) {
+			targets.set(this.agentManagerPartView, managerWidth);
+		}
+		if (sideBarVisible) {
+			targets.set(this.sideBarPartView, sideBarWidth);
 		}
 
 		const remaining = Math.max(
@@ -675,10 +671,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		);
 
 		if (!editorVisible && !panelVisible) {
-			this.resizeViewIfChanged(this.auxiliaryBarPartView, remaining);
-			if (sideBarVisible) {
-				this.resizeViewIfChanged(this.sideBarPartView, sideBarWidth);
-			}
+			targets.set(this.auxiliaryBarPartView, remaining);
+			this.workbenchGrid.setSiblingSizes(this.auxiliaryBarPartView, targets);
 			return;
 		}
 
@@ -695,23 +689,19 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				? this.workbenchGrid.getViewSize(this.editorPartView).width
 				: this.workbenchGrid.getViewSize(this.panelPartView).width;
 			const currentSideBarWidth = sideBarVisible ? this.workbenchGrid.getViewSize(this.sideBarPartView).width : 0;
-			const auxOk = Math.abs(currentAuxWidth - targetAuxWidth) <= 80;
-			const rightOk = Math.abs(currentRightWidth - targetRightWidth) <= 80;
-			const sideBarOk = !sideBarVisible || Math.abs(currentSideBarWidth - sideBarWidth) <= 20;
-			if (auxOk && rightOk && sideBarOk) {
+			const currentManagerWidth = managerVisible ? this.workbenchGrid.getViewSize(this.agentManagerPartView).width : 0;
+			const auxOk = Math.abs(currentAuxWidth - targetAuxWidth) <= 60;
+			const rightOk = Math.abs(currentRightWidth - targetRightWidth) <= 60;
+			const sideBarOk = !sideBarVisible || Math.abs(currentSideBarWidth - sideBarWidth) <= 16;
+			const managerOk = !managerVisible || Math.abs(currentManagerWidth - managerWidth) <= 16;
+			if (auxOk && rightOk && sideBarOk && managerOk) {
 				return;
 			}
 		}
 
-		this.resizeViewIfChanged(this.auxiliaryBarPartView, targetAuxWidth);
-		if (editorVisible) {
-			this.resizeViewIfChanged(this.editorPartView, targetRightWidth);
-		} else if (panelVisible) {
-			this.resizeViewIfChanged(this.panelPartView, targetRightWidth);
-		}
-		if (sideBarVisible) {
-			this.resizeViewIfChanged(this.sideBarPartView, sideBarWidth);
-		}
+		targets.set(this.auxiliaryBarPartView, targetAuxWidth);
+		targets.set(editorVisible ? this.editorPartView : this.panelPartView, targetRightWidth);
+		this.workbenchGrid.setSiblingSizes(this.auxiliaryBarPartView, targets);
 	}
 
 	private expandAgentToFullWidth(): void {
