@@ -29,7 +29,7 @@ Quantum is open source and licensed under the [MIT License](LICENSE.txt).
     </td>
     <td width="50%" valign="top">
       <h3>Connect the browser to your work</h3>
-      <p>Use the integrated browser and element picker to give the Agent direct page context for debugging and implementation.</p>
+      <p>Use the integrated browser, element picker, and console log attachment to give the Agent direct page context via compact inline pills (<code>&lt;div&gt;</code>, <code>Console Logs</code>) with structured, scrollable hover cards showing element tags, dimensions, DOM path, attributes, and parsed log levels.</p>
     </td>
   </tr>
   <tr>
@@ -74,6 +74,17 @@ Quantum is open source and licensed under the [MIT License](LICENSE.txt).
     </td>
     <td width="50%" valign="top">
       <img src="./assets/screenshots/@-attach.png" alt="Context menu showing the types of content users can attach to the Agent" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <h3>Agent Mode</h3>
+      <p>Switch instantly between <strong>Agent</strong> and <strong>Editor</strong> modes from the titlebar. Agent Mode gives you a dedicated Agent Manager sidebar, multi-agent tabs, and a full-width workspace where files and the browser open cleanly on demand without crowding your flow.</p>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <img src="./assets/screenshots/agent-mode.png" alt="Quantum Agent Mode with dedicated Agent Manager sidebar and multi-agent tabs" width="100%" />
     </td>
   </tr>
 </table>
