@@ -680,8 +680,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		if (sideBarVisible) {
 			const saved = this.readModeLayoutSnapshot('agent');
 			const currentSideBarWidth = this.workbenchGrid.getViewSize(this.sideBarPartView).width;
-			const targetSideBarWidth = Math.max(260, Math.min(360, saved?.sideBarWidth ?? 260));
-			if (forceRebalance || currentSideBarWidth < 240) {
+			const targetSideBarWidth = Math.max(AgentManagerPart.DEFAULT_WIDTH, Math.min(380, saved?.sideBarWidth ?? AgentManagerPart.DEFAULT_WIDTH));
+			if (forceRebalance || currentSideBarWidth < AgentManagerPart.DEFAULT_WIDTH - 16) {
 				this.workbenchGrid.resizeView(this.sideBarPartView, {
 					height: this.workbenchGrid.getViewSize(this.sideBarPartView).height,
 					width: targetSideBarWidth,
