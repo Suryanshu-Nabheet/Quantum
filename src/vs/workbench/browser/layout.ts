@@ -633,126 +633,89 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.restoreModeLayoutSnapshot(initialMode);
 	}
 
-	private expandAgentToFullWidth(reservedSideBarWidth?: number): void {
-		if (!this.workbenchGrid || !this.isVisible(Parts.AUXILIARYBAR_PART)) {
+	private resizeViewIfChanged(view: ISerializableView, targetWidth: number): void {
+		const size = this.workbenchGrid.getViewSize(view);
+		if (Math.abs(size.width - targetWidth) <= 4) {
 			return;
 		}
-		const managerWidth = this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART)
-			? Math.max(AgentManagerPart.DEFAULT_WIDTH, this.workbenchGrid.getViewSize(this.agentManagerPartView).width)
-			: 0;
-		const sideBarWidth = this.isVisible(Parts.SIDEBAR_PART)
-			? Math.max(reservedSideBarWidth ?? 0, this.workbenchGrid.getViewSize(this.sideBarPartView).width)
-			: 0;
-		const activityBarWidth = this.isVisible(Parts.ACTIVITYBAR_PART)
-			? this.workbenchGrid.getViewSize(this.activityBarPartView).width
-			: 0;
-		const remainingWidth = Math.max(
-			this.auxiliaryBarPartView.minimumWidth,
-			this._mainContainerDimension.width - managerWidth - sideBarWidth - activityBarWidth
-		);
-		const currentSize = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView);
-		if (Math.abs(currentSize.width - remainingWidth) <= 4) {
-			return;
-		}
-		this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
-			height: currentSize.height,
-			width: remainingWidth,
-		});
+		this.workbenchGrid.resizeView(view, { height: size.height, width: targetWidth });
 	}
 
-	private getAvailableWorkspaceWidthForAgent(): number {
-		const managerWidth = this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART)
-			? this.workbenchGrid.getViewSize(this.agentManagerPartView).width
-			: 0;
-		const sideBarWidth = this.isVisible(Parts.SIDEBAR_PART)
-			? this.workbenchGrid.getViewSize(this.sideBarPartView).width
-			: 0;
-		const activityBarWidth = this.isVisible(Parts.ACTIVITYBAR_PART)
-			? this.workbenchGrid.getViewSize(this.activityBarPartView).width
-			: 0;
-		return Math.max(0, this._mainContainerDimension.width - managerWidth - sideBarWidth - activityBarWidth);
-	}
-
-	private balanceAgentModeWorkspace(forceRebalance = false): void {
+	/**
+	 * Single source of truth for Agent-mode column widths.
+	 * Uses one consistent Explorer width (260px) across all states and splits
+	 * the remaining center width cleanly with zero conflicting magic numbers.
+	 */
+	private applyAgentModeLayout(force = false): void {
 		if (!this.workbenchGrid || !this.isAgentModeFullSurfaceAllowed()) {
 			return;
 		}
+		const managerVisible = Boolean(this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART));
+		const sideBarVisible = this.isVisible(Parts.SIDEBAR_PART);
+		const activityBarVisible = this.isVisible(Parts.ACTIVITYBAR_PART);
 		const editorVisible = this.isVisible(Parts.EDITOR_PART, mainWindow);
 		const panelVisible = this.isVisible(Parts.PANEL_PART);
-		const sideBarVisible = this.isVisible(Parts.SIDEBAR_PART);
 
-		let reservedSideBarWidth = 0;
+		const saved = this.readModeLayoutSnapshot('agent');
+		const managerWidth = managerVisible
+			? Math.max(AgentManagerPart.DEFAULT_WIDTH, Math.min(360, saved?.agentManagerWidth ?? AgentManagerPart.DEFAULT_WIDTH))
+			: 0;
+		const sideBarWidth = sideBarVisible ? 260 : 0;
+		const activityBarWidth = activityBarVisible ? this.workbenchGrid.getViewSize(this.activityBarPartView).width : 0;
+
+		if (managerVisible && force) {
+			this.resizeViewIfChanged(this.agentManagerPartView, managerWidth);
+		}
 		if (sideBarVisible) {
-			const saved = this.readModeLayoutSnapshot('agent');
 			const currentSideBarWidth = this.workbenchGrid.getViewSize(this.sideBarPartView).width;
-			// Keep Explorer comfortable without starving Agent/Editor when all 4 columns are open.
-			const preferredSideBarWidth = editorVisible ? 260 : AgentManagerPart.DEFAULT_WIDTH;
-			reservedSideBarWidth = Math.max(240, Math.min(320, saved?.sideBarWidth ?? preferredSideBarWidth));
-			if (forceRebalance || currentSideBarWidth < 230 || (editorVisible && currentSideBarWidth > 320)) {
-				this.workbenchGrid.resizeView(this.sideBarPartView, {
-					height: this.workbenchGrid.getViewSize(this.sideBarPartView).height,
-					width: reservedSideBarWidth,
-				});
+			if (force || Math.abs(currentSideBarWidth - sideBarWidth) > 20) {
+				this.resizeViewIfChanged(this.sideBarPartView, sideBarWidth);
 			}
 		}
+
+		const remaining = Math.max(
+			this.auxiliaryBarPartView.minimumWidth,
+			this._mainContainerDimension.width - managerWidth - sideBarWidth - activityBarWidth
+		);
 
 		if (!editorVisible && !panelVisible) {
-			this.expandAgentToFullWidth(reservedSideBarWidth);
+			this.resizeViewIfChanged(this.auxiliaryBarPartView, remaining);
 			return;
 		}
 
-		const availableWidth = this.getAvailableWorkspaceWidthForAgent();
-		if (availableWidth <= 0) {
-			return;
-		}
-
-		const currentAuxWidth = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).width;
-		const currentEditorWidth = editorVisible
-			? this.workbenchGrid.getViewSize(this.editorPartView).width
-			: 0;
-		// Balance middle area cleanly: 45% Agent / 55% Editor (or 58% Terminal when no editor is visible).
-		const minRightPaneWidth = !editorVisible && panelVisible
-			? Math.min(availableWidth - 360, Math.max(640, Math.round(availableWidth * 0.58)))
-			: Math.min(availableWidth - 360, Math.round(availableWidth * 0.55));
-		const minAuxWidth = Math.max(this.auxiliaryBarPartView.minimumWidth, Math.min(380, Math.round(availableWidth * 0.42)));
-		const editorIsSqueezed = editorVisible && currentEditorWidth > 0 && currentEditorWidth < minRightPaneWidth - 30;
-		const auxIsSqueezed = currentAuxWidth < minAuxWidth - 20;
-		const panelIsSqueezed = !editorVisible && panelVisible && (availableWidth - currentAuxWidth) < minRightPaneWidth - 30;
-
-		if (!forceRebalance && !editorIsSqueezed && !auxIsSqueezed && !panelIsSqueezed) {
-			return;
-		}
-
-		const targetAuxWidth = Math.max(
-			minAuxWidth,
-			availableWidth - minRightPaneWidth
+		const agentRatio = editorVisible ? 0.45 : 0.42;
+		const targetAuxWidth = Math.max(this.auxiliaryBarPartView.minimumWidth, Math.round(remaining * agentRatio));
+		const targetRightWidth = Math.max(
+			editorVisible ? this.editorPartView.minimumWidth : this.panelPartView.minimumWidth,
+			remaining - targetAuxWidth
 		);
-		const auxSize = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView);
-		if (Math.abs(auxSize.width - targetAuxWidth) > 4) {
-			this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
-				height: auxSize.height,
-				width: targetAuxWidth,
-			});
+
+		if (!force) {
+			const currentAuxWidth = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).width;
+			const currentRightWidth = editorVisible
+				? this.workbenchGrid.getViewSize(this.editorPartView).width
+				: this.workbenchGrid.getViewSize(this.panelPartView).width;
+			const auxOk = Math.abs(currentAuxWidth - targetAuxWidth) <= 80;
+			const rightOk = Math.abs(currentRightWidth - targetRightWidth) <= 80;
+			if (auxOk && rightOk) {
+				return;
+			}
 		}
+
+		this.resizeViewIfChanged(this.auxiliaryBarPartView, targetAuxWidth);
 		if (editorVisible) {
-			const editorSize = this.workbenchGrid.getViewSize(this.editorPartView);
-			const targetEditorWidth = Math.max(this.editorPartView.minimumWidth, availableWidth - targetAuxWidth);
-			if (Math.abs(editorSize.width - targetEditorWidth) > 4) {
-				this.workbenchGrid.resizeView(this.editorPartView, {
-					height: editorSize.height,
-					width: targetEditorWidth,
-				});
-			}
+			this.resizeViewIfChanged(this.editorPartView, targetRightWidth);
 		} else if (panelVisible) {
-			const panelSize = this.workbenchGrid.getViewSize(this.panelPartView);
-			const targetPanelWidth = Math.max(this.panelPartView.minimumWidth, availableWidth - targetAuxWidth);
-			if (Math.abs(panelSize.width - targetPanelWidth) > 4) {
-				this.workbenchGrid.resizeView(this.panelPartView, {
-					height: panelSize.height,
-					width: targetPanelWidth,
-				});
-			}
+			this.resizeViewIfChanged(this.panelPartView, targetRightWidth);
 		}
+	}
+
+	private expandAgentToFullWidth(): void {
+		this.applyAgentModeLayout(false);
+	}
+
+	private balanceAgentModeWorkspace(forceRebalance = false): void {
+		this.applyAgentModeLayout(forceRebalance);
 	}
 
 	private syncAgentModeEditorVisibility(): void {
@@ -768,7 +731,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				this.setEditorHidden(true);
 			}
 			if (!this.isVisible(Parts.PANEL_PART)) {
-				this.expandAgentToFullWidth();
+				this.applyAgentModeLayout(true);
 			}
 		} else {
 			const wasHidden = !this.isVisible(Parts.EDITOR_PART, mainWindow);
@@ -778,10 +741,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 					this.setPanelHidden(true, true);
 				}
 				this.setEditorHidden(false);
-				this.balanceAgentModeWorkspace(true);
-			} else {
-				// Avoid redundant layout churn/flicker when switching between already-open files.
-				this.balanceAgentModeWorkspace(false);
+				this.applyAgentModeLayout(true);
 			}
 		}
 	}
@@ -855,22 +815,9 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			const shouldHideEditor = !hasEditors || (saved?.editorHidden ?? true);
 			this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, false);
 			this.stateModel.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_WAS_LAST_MAXIMIZED, false);
-			if (shouldHideEditor) {
-				this.setPanelHidden(true, true);
-				this.setEditorHidden(true);
-				this.expandAgentToFullWidth();
-			} else {
-				this.setEditorHidden(false);
-				this.setPanelHidden(true, true);
-				if (this.isVisible(Parts.AUXILIARYBAR_PART)) {
-					const targetAuxWidth = saved?.auxiliaryBarWidth
-						?? Math.max(this.auxiliaryBarPartView.minimumWidth, Math.round(this._mainContainerDimension.width * 0.45));
-					this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
-						height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
-						width: targetAuxWidth,
-					});
-				}
-			}
+			this.setPanelHidden(true, true);
+			this.setEditorHidden(shouldHideEditor);
+			this.applyAgentModeLayout(true);
 		} else {
 			const defaultEditorSideBarWidth = 240;
 			const defaultEditorAuxWidth = Math.min(380, Math.max(300, Math.round(this._mainContainerDimension.width * 0.28)));
