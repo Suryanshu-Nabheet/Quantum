@@ -33,11 +33,11 @@ export function getAgentManagerPart(): AgentManagerPart | undefined {
 
 export class AgentManagerPart extends Part implements ISerializableView {
 
-	static readonly DEFAULT_WIDTH = 296;
+	static readonly DEFAULT_WIDTH = 228;
 
 	readonly priority: LayoutPriority = LayoutPriority.Low;
-	readonly minimumWidth: number = 240;
-	readonly maximumWidth: number = 440;
+	readonly minimumWidth: number = 200;
+	readonly maximumWidth: number = 320;
 	readonly minimumHeight: number = 0;
 	readonly maximumHeight: number = Number.POSITIVE_INFINITY;
 

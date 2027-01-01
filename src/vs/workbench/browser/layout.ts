@@ -659,7 +659,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		const saved = this.readModeLayoutSnapshot('agent');
 		const managerWidth = managerVisible
-			? Math.max(AgentManagerPart.DEFAULT_WIDTH, Math.min(360, saved?.agentManagerWidth ?? AgentManagerPart.DEFAULT_WIDTH))
+			? Math.max(AgentManagerPart.DEFAULT_WIDTH, Math.min(256, saved?.agentManagerWidth ?? AgentManagerPart.DEFAULT_WIDTH))
 			: 0;
 		const sideBarWidth = sideBarVisible ? 260 : 0;
 		const activityBarWidth = activityBarVisible ? this.workbenchGrid.getViewSize(this.activityBarPartView).width : 0;
