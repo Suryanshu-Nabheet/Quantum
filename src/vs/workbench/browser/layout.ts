@@ -703,8 +703,11 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		const currentEditorWidth = hasEditors && this.isVisible(Parts.EDITOR_PART, mainWindow)
 			? this.workbenchGrid.getViewSize(this.editorPartView).width
 			: 0;
-		const editorIsSqueezed = hasEditors && currentEditorWidth > 0 && currentEditorWidth < Math.min(460, Math.round(availableWidth * 0.45));
-		const panelIsSqueezed = !hasEditors && panelVisible && (availableWidth - currentAuxWidth) < Math.min(420, Math.round(availableWidth * 0.4));
+		const minRightPaneWidth = !hasEditors && panelVisible
+			? Math.min(availableWidth - this.auxiliaryBarPartView.minimumWidth, Math.max(680, Math.round(availableWidth * 0.58)))
+			: Math.min(availableWidth - this.auxiliaryBarPartView.minimumWidth, Math.max(480, Math.round(availableWidth * 0.52)));
+		const editorIsSqueezed = hasEditors && currentEditorWidth > 0 && currentEditorWidth < minRightPaneWidth - 20;
+		const panelIsSqueezed = !hasEditors && panelVisible && (availableWidth - currentAuxWidth) < minRightPaneWidth - 20;
 
 		if (!forceRebalance && !editorIsSqueezed && !panelIsSqueezed) {
 			return;
@@ -712,10 +715,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		const targetAuxWidth = Math.max(
 			this.auxiliaryBarPartView.minimumWidth,
-			Math.min(
-				Math.round(availableWidth * 0.44),
-				availableWidth - Math.min(460, Math.round(availableWidth * 0.5))
-			)
+			availableWidth - minRightPaneWidth
 		);
 		this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
 			height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
@@ -726,6 +726,12 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.workbenchGrid.resizeView(this.editorPartView, {
 				height: this.workbenchGrid.getViewSize(this.editorPartView).height,
 				width: targetEditorWidth,
+			});
+		} else if (!hasEditors && panelVisible) {
+			const targetPanelWidth = Math.max(this.panelPartView.minimumWidth, availableWidth - targetAuxWidth);
+			this.workbenchGrid.resizeView(this.panelPartView, {
+				height: this.workbenchGrid.getViewSize(this.panelPartView).height,
+				width: targetPanelWidth,
 			});
 		}
 	}
