@@ -633,15 +633,15 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.restoreModeLayoutSnapshot(initialMode);
 	}
 
-	private expandAgentToFullWidth(): void {
+	private expandAgentToFullWidth(reservedSideBarWidth?: number): void {
 		if (!this.workbenchGrid || !this.isVisible(Parts.AUXILIARYBAR_PART)) {
 			return;
 		}
 		const managerWidth = this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART)
-			? this.workbenchGrid.getViewSize(this.agentManagerPartView).width
+			? Math.max(AgentManagerPart.DEFAULT_WIDTH, this.workbenchGrid.getViewSize(this.agentManagerPartView).width)
 			: 0;
 		const sideBarWidth = this.isVisible(Parts.SIDEBAR_PART)
-			? this.workbenchGrid.getViewSize(this.sideBarPartView).width
+			? Math.max(reservedSideBarWidth ?? 0, this.workbenchGrid.getViewSize(this.sideBarPartView).width)
 			: 0;
 		const activityBarWidth = this.isVisible(Parts.ACTIVITYBAR_PART)
 			? this.workbenchGrid.getViewSize(this.activityBarPartView).width
@@ -681,20 +681,21 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		const panelVisible = this.isVisible(Parts.PANEL_PART);
 		const sideBarVisible = this.isVisible(Parts.SIDEBAR_PART);
 
+		let reservedSideBarWidth = 0;
 		if (sideBarVisible) {
 			const saved = this.readModeLayoutSnapshot('agent');
 			const currentSideBarWidth = this.workbenchGrid.getViewSize(this.sideBarPartView).width;
-			const targetSideBarWidth = Math.max(AgentManagerPart.DEFAULT_WIDTH, Math.min(380, saved?.sideBarWidth ?? AgentManagerPart.DEFAULT_WIDTH));
+			reservedSideBarWidth = Math.max(AgentManagerPart.DEFAULT_WIDTH, Math.min(380, saved?.sideBarWidth ?? AgentManagerPart.DEFAULT_WIDTH));
 			if (forceRebalance || currentSideBarWidth < AgentManagerPart.DEFAULT_WIDTH - 16) {
 				this.workbenchGrid.resizeView(this.sideBarPartView, {
 					height: this.workbenchGrid.getViewSize(this.sideBarPartView).height,
-					width: targetSideBarWidth,
+					width: reservedSideBarWidth,
 				});
 			}
 		}
 
 		if (!editorVisible && !panelVisible) {
-			this.expandAgentToFullWidth();
+			this.expandAgentToFullWidth(reservedSideBarWidth);
 			return;
 		}
 
