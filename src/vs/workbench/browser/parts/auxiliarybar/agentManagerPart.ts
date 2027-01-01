@@ -51,7 +51,6 @@ export class AgentManagerPart extends Part implements ISerializableView {
 	readonly onDidDeleteSession: Event<string> = this._onDidDeleteSession.event;
 
 	private listElement: HTMLElement | undefined;
-	private footerElement: HTMLElement | undefined;
 	private searchQuery = '';
 	private pinnedIds = new Set<string>();
 	private signature = '';
@@ -163,11 +162,7 @@ export class AgentManagerPart extends Part implements ISerializableView {
 		listEl.className = 'agent-manager-list';
 		this.listElement = listEl;
 
-		const footerEl = document.createElement('div');
-		footerEl.className = 'agent-manager-footer';
-		this.footerElement = footerEl;
-
-		parent.append(header, listEl, footerEl);
+		parent.append(header, listEl);
 		this.updateStyles();
 
 		if (this.pendingSessions.length > 0) {
@@ -267,33 +262,6 @@ export class AgentManagerPart extends Part implements ISerializableView {
 	private structureSignature = '';
 	private rowById = new Map<string, { row: HTMLElement; statusEl: HTMLElement; titleEl: HTMLElement; ageEl: HTMLElement }>();
 
-	private updateFooter(total: number, filteredCount: number, pinnedCount: number, isFiltered: boolean): void {
-		const footer = this.footerElement;
-		if (!footer) {
-			return;
-		}
-		if (total === 0) {
-			footer.style.display = 'none';
-			return;
-		}
-		footer.style.display = 'flex';
-		const label = isFiltered
-			? `${filteredCount} of ${total} agents`
-			: total === 1
-				? '1 agent'
-				: `${total} agents`;
-		const left = document.createElement('span');
-		left.textContent = label;
-		if (pinnedCount > 0 && !isFiltered) {
-			const right = document.createElement('span');
-			right.className = 'agent-manager-footer-pinned';
-			right.textContent = `${pinnedCount} pinned`;
-			reset(footer, left, right);
-		} else {
-			reset(footer, left);
-		}
-	}
-
 	private renderSessions(sessions: readonly IAgentManagerSessionItem[]): void {
 		const listEl = this.listElement;
 		if (!listEl) {
@@ -311,9 +279,6 @@ export class AgentManagerPart extends Part implements ISerializableView {
 		const filtered = query
 			? sessions.filter(s => s.title.toLowerCase().includes(query))
 			: sessions;
-
-		const pinnedCount = sessions.reduce((acc, s) => acc + (this.pinnedIds.has(s.id) ? 1 : 0), 0);
-		this.updateFooter(sessions.length, filtered.length, pinnedCount, Boolean(query));
 
 		// Fast in-place update when order/grouping hasn't changed (no DOM churn, no scroll jitter)
 		const structureSig = `${query}|${pinnedKey}|${runningKey}|${filtered.map(s => s.id).join(',')}`;
