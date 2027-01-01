@@ -269,6 +269,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	private agentModeAutoVisibilityInitialized = false;
 	private inEditorVisibilityTransition = false;
 	private inPanelVisibilityTransition = false;
+	private inModeSwitchTransition = false;
 	private lastAppliedSideBarPosition: Position | undefined;
 	private workbenchGrid!: SerializableGrid<ISerializableView>;
 
@@ -647,7 +648,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	 * the remaining center width cleanly with zero conflicting magic numbers.
 	 */
 	private applyAgentModeLayout(force = false): void {
-		if (!this.workbenchGrid || !this.isAgentModeFullSurfaceAllowed()) {
+		if (!this.workbenchGrid || this.inModeSwitchTransition || !this.isAgentModeFullSurfaceAllowed()) {
 			return;
 		}
 		const managerVisible = Boolean(this.agentManagerPartView && this.isVisible(Parts.AGENT_MANAGER_PART));
@@ -724,7 +725,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		if (this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) !== Position.RIGHT) {
 			return;
 		}
-		if (this.inMaximizedAuxiliaryBarTransition || !this.isVisible(Parts.AUXILIARYBAR_PART)) {
+		if (this.inMaximizedAuxiliaryBarTransition || this.inModeSwitchTransition || !this.isVisible(Parts.AUXILIARYBAR_PART)) {
 			return;
 		}
 		const hasEditors = this.hasOpenMainEditors();
@@ -802,39 +803,57 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	private restoreModeLayoutSnapshot(mode: 'agent' | 'editor'): void {
 		const saved = this.readModeLayoutSnapshot(mode);
 
+		this.inModeSwitchTransition = true;
+		try {
+			if (mode === 'agent') {
+				this.setAuxiliaryBarHidden(false, true);
+				this.setSideBarHidden(saved?.sideBarHidden ?? true);
+				this.setActivityBarHidden(saved?.activityBarHidden ?? true);
+				const hasEditors = this.hasOpenMainEditors();
+				const shouldHideEditor = !hasEditors || (saved?.editorHidden ?? true);
+				this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, false);
+				this.stateModel.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_WAS_LAST_MAXIMIZED, false);
+				this.setPanelHidden(true, true);
+				this.setEditorHidden(shouldHideEditor);
+			} else {
+				this.setEditorHidden(false);
+				this.setPanelHidden(saved?.panelHidden ?? true, true);
+				this.setSideBarHidden(saved?.sideBarHidden ?? false);
+				this.setActivityBarHidden(saved?.activityBarHidden ?? shouldHideVerticalActivityBar(this.configurationService));
+				this.setAuxiliaryBarHidden(saved?.auxiliaryBarHidden ?? false, true);
+			}
+		} finally {
+			this.inModeSwitchTransition = false;
+		}
+
+		// Apply all column widths atomically in ONE single SplitView pass after visibility settles (zero jitter).
 		if (mode === 'agent') {
-			this.setAuxiliaryBarHidden(false, true);
-			this.setSideBarHidden(saved?.sideBarHidden ?? true);
-			this.setActivityBarHidden(saved?.activityBarHidden ?? true);
-			const hasEditors = this.hasOpenMainEditors();
-			const shouldHideEditor = !hasEditors || (saved?.editorHidden ?? true);
-			this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, false);
-			this.stateModel.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_WAS_LAST_MAXIMIZED, false);
-			this.setPanelHidden(true, true);
-			this.setEditorHidden(shouldHideEditor);
 			this.applyAgentModeLayout(true);
 		} else {
 			const defaultEditorSideBarWidth = 240;
 			const defaultEditorAuxWidth = Math.min(380, Math.max(300, Math.round(this._mainContainerDimension.width * 0.28)));
 			const maxEditorAuxWidth = Math.max(this.auxiliaryBarPartView.minimumWidth, Math.round(this._mainContainerDimension.width * 0.45));
+			const sideBarVisible = this.isVisible(Parts.SIDEBAR_PART);
+			const auxVisible = this.isVisible(Parts.AUXILIARYBAR_PART);
+			const activityBarWidth = this.isVisible(Parts.ACTIVITYBAR_PART) ? this.workbenchGrid.getViewSize(this.activityBarPartView).width : 0;
+			const targetSideBarWidth = sideBarVisible ? (saved?.sideBarWidth ?? defaultEditorSideBarWidth) : 0;
+			const targetAuxWidth = auxVisible ? Math.min(saved?.auxiliaryBarWidth ?? defaultEditorAuxWidth, maxEditorAuxWidth) : 0;
+			const targetEditorWidth = Math.max(
+				this.editorPartView.minimumWidth,
+				this._mainContainerDimension.width - activityBarWidth - targetSideBarWidth - targetAuxWidth
+			);
 
-			this.setEditorHidden(false);
-			this.setPanelHidden(saved?.panelHidden ?? true, true);
-			this.setSideBarHidden(saved?.sideBarHidden ?? false);
-			this.setActivityBarHidden(saved?.activityBarHidden ?? shouldHideVerticalActivityBar(this.configurationService));
-			this.setAuxiliaryBarHidden(saved?.auxiliaryBarHidden ?? false, true);
-			if (this.isVisible(Parts.SIDEBAR_PART)) {
-				this.workbenchGrid.resizeView(this.sideBarPartView, {
-					height: this.workbenchGrid.getViewSize(this.sideBarPartView).height,
-					width: saved?.sideBarWidth ?? defaultEditorSideBarWidth,
-				});
+			const targets = new Map<ISerializableView, number>();
+			if (sideBarVisible) {
+				targets.set(this.sideBarPartView, targetSideBarWidth);
 			}
-			if (this.isVisible(Parts.AUXILIARYBAR_PART)) {
-				this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
-					height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
-					width: Math.min(saved?.auxiliaryBarWidth ?? defaultEditorAuxWidth, maxEditorAuxWidth),
-				});
+			if (auxVisible) {
+				targets.set(this.auxiliaryBarPartView, targetAuxWidth);
 			}
+			targets.set(this.editorPartView, targetEditorWidth);
+			// Anchor on auxiliaryBarPartView (direct child of the horizontal middle row [2]),
+			// NOT editorPartView (nested inside the vertical [editor, panel] branch).
+			this.workbenchGrid.setSiblingSizes(this.auxiliaryBarPartView, targets);
 		}
 	}
 
@@ -886,11 +905,17 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		sideBar.updateStyles();
 		auxiliaryBar.updateStyles();
 
-		// Move activity bar and side bars
-		this.adjustPartPositions(position, panelAlignment, panelPosition);
-
+		// Move activity bar and side bars (skip restoring old mode widths when switching modes — snapshot handles sizing atomically)
 		if (modeChanged) {
+			this.inModeSwitchTransition = true;
+			try {
+				this.adjustPartPositions(position, panelAlignment, panelPosition, true);
+			} finally {
+				this.inModeSwitchTransition = false;
+			}
 			this.restoreModeLayoutSnapshot(position === Position.RIGHT ? 'agent' : 'editor');
+		} else {
+			this.adjustPartPositions(position, panelAlignment, panelPosition, false);
 		}
 	}
 
@@ -2189,7 +2214,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.inEditorVisibilityTransition = false;
 		}
 
-		if (!hidden && wasHidden && this.isAgentModeFullSurfaceAllowed() && !this.inMaximizedAuxiliaryBarTransition) {
+		if (!hidden && wasHidden && this.isAgentModeFullSurfaceAllowed() && !this.inMaximizedAuxiliaryBarTransition && !this.inModeSwitchTransition) {
 			this.applyAgentModeLayout(true);
 		}
 
@@ -2247,10 +2272,12 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 
 		// When opening the Explorer in Agent mode, guarantee comfortable widths for Explorer, Editor/Browser, and Agent.
-		if (!hidden && this.isAgentModeFullSurfaceAllowed()) {
-			this.balanceAgentModeWorkspace(true);
-		} else if (this.isAgentModeFullSurfaceAllowed() && !this.hasOpenMainEditors() && !this.isVisible(Parts.PANEL_PART)) {
-			this.expandAgentToFullWidth();
+		if (!this.inModeSwitchTransition) {
+			if (!hidden && this.isAgentModeFullSurfaceAllowed()) {
+				this.balanceAgentModeWorkspace(true);
+			} else if (this.isAgentModeFullSurfaceAllowed() && !this.hasOpenMainEditors() && !this.isVisible(Parts.PANEL_PART)) {
+				this.expandAgentToFullWidth();
+			}
 		}
 	}
 
@@ -2268,7 +2295,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		return viewContainerModel.activeViewDescriptors.length >= 1;
 	}
 
-	private adjustPartPositions(sideBarPosition: Position, panelAlignment: PanelAlignment, panelPosition: Position): void {
+	private adjustPartPositions(sideBarPosition: Position, panelAlignment: PanelAlignment, panelPosition: Position, skipRestoreResize = false): void {
 
 		// Move activity bar and side bars
 		const isPanelVertical = !isHorizontal(panelPosition);
@@ -2318,19 +2345,21 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 
 		// Moving views in the grid can cause them to re-distribute sizing unnecessarily
-		// Resize visible parts to the width they were before the operation
-		if (this.isVisible(Parts.SIDEBAR_PART)) {
-			this.workbenchGrid.resizeView(this.sideBarPartView, {
-				height: this.workbenchGrid.getViewSize(this.sideBarPartView).height,
-				width: preMoveSideBarSize as number
-			});
-		}
+		// Resize visible parts to the width they were before the operation (unless switching modes, where snapshot restores final widths atomically)
+		if (!skipRestoreResize) {
+			if (this.isVisible(Parts.SIDEBAR_PART)) {
+				this.workbenchGrid.resizeView(this.sideBarPartView, {
+					height: this.workbenchGrid.getViewSize(this.sideBarPartView).height,
+					width: preMoveSideBarSize as number
+				});
+			}
 
-		if (this.isVisible(Parts.AUXILIARYBAR_PART)) {
-			this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
-				height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
-				width: preMoveAuxiliaryBarSize as number
-			});
+			if (this.isVisible(Parts.AUXILIARYBAR_PART)) {
+				this.workbenchGrid.resizeView(this.auxiliaryBarPartView, {
+					height: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).height,
+					width: preMoveAuxiliaryBarSize as number
+				});
+			}
 		}
 	}
 
