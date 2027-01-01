@@ -677,7 +677,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		if (!this.workbenchGrid || !this.isAgentModeFullSurfaceAllowed()) {
 			return;
 		}
-		const hasEditors = this.hasOpenMainEditors();
+		const editorVisible = this.isVisible(Parts.EDITOR_PART, mainWindow);
 		const panelVisible = this.isVisible(Parts.PANEL_PART);
 		const sideBarVisible = this.isVisible(Parts.SIDEBAR_PART);
 
@@ -693,7 +693,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			}
 		}
 
-		if (!hasEditors && !panelVisible) {
+		if (!editorVisible && !panelVisible) {
 			this.expandAgentToFullWidth();
 			return;
 		}
@@ -704,14 +704,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 
 		const currentAuxWidth = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).width;
-		const currentEditorWidth = hasEditors && this.isVisible(Parts.EDITOR_PART, mainWindow)
+		const currentEditorWidth = editorVisible
 			? this.workbenchGrid.getViewSize(this.editorPartView).width
 			: 0;
-		const minRightPaneWidth = !hasEditors && panelVisible
+		const minRightPaneWidth = !editorVisible && panelVisible
 			? Math.min(availableWidth - this.auxiliaryBarPartView.minimumWidth, Math.max(680, Math.round(availableWidth * 0.58)))
 			: Math.min(availableWidth - this.auxiliaryBarPartView.minimumWidth, Math.max(480, Math.round(availableWidth * 0.52)));
-		const editorIsSqueezed = hasEditors && currentEditorWidth > 0 && currentEditorWidth < minRightPaneWidth - 20;
-		const panelIsSqueezed = !hasEditors && panelVisible && (availableWidth - currentAuxWidth) < minRightPaneWidth - 20;
+		const editorIsSqueezed = editorVisible && currentEditorWidth > 0 && currentEditorWidth < minRightPaneWidth - 20;
+		const panelIsSqueezed = !editorVisible && panelVisible && (availableWidth - currentAuxWidth) < minRightPaneWidth - 20;
 
 		if (!forceRebalance && !editorIsSqueezed && !panelIsSqueezed) {
 			return;
@@ -728,7 +728,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				width: targetAuxWidth,
 			});
 		}
-		if (hasEditors && this.isVisible(Parts.EDITOR_PART, mainWindow)) {
+		if (editorVisible) {
 			const editorSize = this.workbenchGrid.getViewSize(this.editorPartView);
 			const targetEditorWidth = Math.max(this.editorPartView.minimumWidth, availableWidth - targetAuxWidth);
 			if (Math.abs(editorSize.width - targetEditorWidth) > 4) {
@@ -737,7 +737,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 					width: targetEditorWidth,
 				});
 			}
-		} else if (!hasEditors && panelVisible) {
+		} else if (panelVisible) {
 			const panelSize = this.workbenchGrid.getViewSize(this.panelPartView);
 			const targetPanelWidth = Math.max(this.panelPartView.minimumWidth, availableWidth - targetAuxWidth);
 			if (Math.abs(panelSize.width - targetPanelWidth) > 4) {
