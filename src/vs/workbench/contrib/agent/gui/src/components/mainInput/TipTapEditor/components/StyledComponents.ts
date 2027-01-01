@@ -11,10 +11,10 @@ import {
 import { getFontSize } from "../../../../util";
 
 export const InputBoxDiv = styled.div<{ bigger?: boolean }>`
-  min-height: ${(props) => (props.bigger ? "156px" : "auto")};
+  min-height: ${(props) => (props.bigger ? "186px" : "auto")};
   resize: none;
   font-family: inherit;
-  border-radius: 10px;
+  border-radius: 12px;
   padding-bottom: 1px;
   margin: 0;
   height: auto;
