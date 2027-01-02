@@ -108,7 +108,7 @@ export const config = {
 	tag: product.electronRepository ? `v${electronVersion}-${msBuildId}` : undefined,
 	productAppName: product.nameLong,
 	companyName: 'Suryanshu Nabheet',
-	copyright: 'Copyright (C) 2026 Suryanshu Nabheet. All rights reserved',
+	copyright: 'Copyright (C) 2027 Suryanshu Nabheet. All rights reserved',
 	darwinExecutable: product.nameShort,
 	darwinIcon: 'resources/darwin/code.icns',
 	darwinBundleIdentifier: product.darwinBundleIdentifier,

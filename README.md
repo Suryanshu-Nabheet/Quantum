@@ -127,7 +127,7 @@ On Windows, run `scripts\setup.bat`. For subsequent launches, use `./scripts/set
 
 ## License
 
-Copyright (c) 2026 Suryanshu Nabheet
+Copyright (c) 2027 Suryanshu Nabheet
 Copyright (c) 2015-present Microsoft Corporation
 
 Licensed under the **[MIT](LICENSE.txt)** license.
